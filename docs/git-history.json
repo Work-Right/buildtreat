@@ -1,11 +1,11 @@
 [
   {
-    "hash": "57643ecf20d470b273e93a8296d8ae2b5ebd88a6",
-    "short_hash": "57643ec",
+    "hash": "f17132c38d594a10bbbce5c740605bd0417272e6",
+    "short_hash": "f17132c",
     "author": "Bryan Guffey",
-    "date": "2026-12-04T23:06:05-08:00",
-    "message": "chore: backfill decision node for 589397c so the git-history export keeps it\n\nThe record on main came from a node that only existed in PR #64's session database;\nregenerating the export here dropped it (PR-Agent finding on #67).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 2
+    "date": "2026-12-04T23:09:06-08:00",
+    "message": "chore: regenerate git-history export without the duplicated c6a6d6b record\n\nA manual deciduous sync followed by the pre-commit sync appended it twice. Regenerated\nfrom scratch: no duplicates, nothing from main or this branch missing.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 1
   },
   {
     "hash": "c6a6d6bf7b463b135577acd64193b1d4cc7da672",

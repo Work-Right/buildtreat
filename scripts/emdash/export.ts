@@ -121,33 +121,33 @@ export async function exportFromD1(db: RowSource, formId: string): Promise<Gathe
 	});
 }
 
-/** Every result set from `cf d1 query --sql …` output (`[{ results, success, meta }, …]`), in statement order. */
+/**
+ * Every result set from `cf d1 query --sql …` output (`[{ results, success, meta }, …]`),
+ * in statement order. Errors never quote the output: it is the export, so it
+ * holds registrant PII.
+ */
 export function parseCfQueryResultSets(stdout: string): Row[][] {
-	const parsed: unknown = JSON.parse(stdout);
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(stdout);
+	} catch {
+		throw new Error(`Unexpected cf d1 query output: not JSON (${stdout.length} bytes).`);
+	}
 	const envelope = Array.isArray(parsed)
 		? parsed
 		: parsed !== null && typeof parsed === 'object' && Array.isArray((parsed as { result?: unknown }).result)
 			? (parsed as { result: unknown[] }).result
 			: null;
 	if (!envelope || envelope.length === 0 || !envelope.every((e) => Array.isArray((e as { results?: unknown })?.results))) {
-		throw new Error(`Unexpected cf d1 query output: ${stdout.slice(0, 200)}`);
+		const keys = parsed !== null && typeof parsed === 'object' ? Object.keys(parsed).join(', ') : typeof parsed;
+		throw new Error(`Unexpected cf d1 query output shape (top-level: ${keys}).`);
 	}
 	return envelope.map((e) => (e as { results: Row[] }).results);
 }
 
-/** Rows from `cf d1 query --sql …` output (`[{ results, success, meta }]`). */
+/** Rows from a single-statement `cf d1 query --sql …` call. */
 export function parseCfQueryOutput(stdout: string): Row[] {
-	const parsed: unknown = JSON.parse(stdout);
-	const envelope = Array.isArray(parsed)
-		? parsed
-		: parsed !== null && typeof parsed === 'object' && Array.isArray((parsed as { result?: unknown }).result)
-			? (parsed as { result: unknown[] }).result
-			: null;
-	const first = envelope?.[0] as { results?: unknown } | undefined;
-	if (!first || !Array.isArray(first.results)) {
-		throw new Error(`Unexpected cf d1 query output: ${stdout.slice(0, 200)}`);
-	}
-	return first.results as Row[];
+	return parseCfQueryResultSets(stdout)[0]!;
 }
 
 /**

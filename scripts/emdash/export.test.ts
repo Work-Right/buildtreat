@@ -98,6 +98,22 @@ describe('parseCfQueryOutput', () => {
 		expect(parseCfQueryResultSets('[{"results":[{"a":1}]},{"results":[]},{"results":[{"c":3}]}]')).toEqual([[{ a: 1 }], [], [{ c: 3 }]]);
 		expect(() => parseCfQueryResultSets('[{"results":[]},{"nope":1}]')).toThrow(/unexpected/i);
 	});
+	it('never quotes the output in errors (it is the PII export)', () => {
+		const leaky = '[{"results":[{"email":"secret@example.com"}]},{"nope":"555-0100"}]';
+		const notJson = 'warning: blah\n[{"results":[{"email":"secret@example.com"}]}]';
+		for (const out of [leaky, notJson]) {
+			const error = (() => {
+				try {
+					parseCfQueryResultSets(out);
+				} catch (e) {
+					return String(e);
+				}
+				return '';
+			})();
+			expect(error).toMatch(/unexpected cf d1 query output/i);
+			expect(error).not.toMatch(/secret@example\.com|555-0100/);
+		}
+	});
 	it('throws on an unexpected payload', () => {
 		expect(() => parseCfQueryOutput('{"errors":[{"message":"nope"}]}')).toThrow(/unexpected/i);
 	});
