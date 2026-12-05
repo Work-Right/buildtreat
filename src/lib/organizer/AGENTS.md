@@ -11,7 +11,7 @@ arrives already shaped from `routes/organizer/+page.server.ts` (types in
 |---|---|---|
 | `aggregate.ts` | Pure half-day-slot math over responses: `slotSet`, `dayLoads`, `windowSlots`, `fullOverlap`, `windowFitCount`, `windowRoster`, `bestWindows`, `locationTallies`. A "slot" is one half of one day; a range with `first_half`/`second_half` portions maps to a subset of slots. | — |
 | `OrganizerGate.svelte` | Signed-out state: minimal handle field + sign-in. Self-contained. | none |
-| `OrganizerRail.svelte` | Left rail: response stats, location tally bars, late-pass management, reopen toggle, deadline line. | `responses` (all), `filtered` (for the tally), `latePasses`, `reopened`, `deadlinePassed`, `deadlineLine`, `preview` |
+| `OrganizerRail.svelte` | Left rail: response stats, location tally bars, late-pass management, reopen toggle, deadline line; rail end: export, links, sign out (`logout()`). | `responses` (all), `filtered` (for the tally), `latePasses`, `reopened`, `deadlinePassed`, `deadlineLine`, `preview` |
 | `AvailabilitySection.svelte` | Heatmap + best windows + roster drawer. Renders the all/yes toggle but the page owns `filter` (prop + `onfilter` callback, **not** `bind:` — a component binding wraps the page's SSR in a settle loop that drops its `<title>`) so the rail's tally follows it. Anchors derive from **all** responses regardless of filter. | `responses`, `anchors`, `anchorBusy`, `anchorsLocked`, `onclear`, `filter`, `onfilter` |
 | `Heatmap.svelte` | Day-load strip. | `loads`, `total`, `overlap?` |
 | `ResponsesTable.svelte` | Every respondent, avatars, and the anchor toggle. | `responses`, `avatars`, `anchors`, `ontoggleanchor(did)`, `anchorsLocked?` |

@@ -1,19 +1,19 @@
 [
   {
-    "hash": "4cba8883e15016c0833ce1cfb7c74f22416e8a1a",
-    "short_hash": "4cba888",
-    "author": "Bryan Guffey",
-    "date": "2026-12-04T18:50:53-08:00",
-    "message": "feat(site): hide the public sign-in pill during the retreat; /attendee link\n\nFrom Dec 4 the hero shows no sign-in pill. /attendee is the link to hand\nattendees: signed in → /, signed out → /?signin, which opens the sign-in\nsheet on mount (as does a failed OAuth return with ?error=).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 8
-  },
-  {
     "hash": "8a7d704ac78cc96e75ea44b586b7e693ecd8aa66",
     "short_hash": "8a7d704",
     "author": "Bryan Guffey",
     "date": "2026-12-04T18:41:10-08:00",
     "message": "fix(site): retreat-week hero wording; stop shipping design notes in HTML\n\nThe hero switches on the Pacific date: Dec 4–7 the When row reads\n\"Happening now\" and the costs row becomes a follow row (a link to the\nposts stream once it has entries); after Dec 7 it reads \"That's a wrap\".\nBefore the retreat nothing changes.\n\nThe impeccable direction contracts were emitted into every page via\n{@html}; they now stay as source-only comments the compiler strips.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 13
+  },
+  {
+    "hash": "7195ffaa26f9bf31c21101591224f4aecc1d3fe0",
+    "short_hash": "7195ffa",
+    "author": "Bryan Guffey",
+    "date": "2026-11-20T22:01:01-08:00",
+    "message": "chore(template): sync B3 PR-Agent review settings (#61)\n\nSyncs project-template#81: num_max_findings 8, adaptive thinking,\nextra_instructions review checklist, large-PR chunking only as\noverflow, 32k reply cap, 160k max_model_tokens, updated cost notes.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 2
   },
   {
     "hash": "0fe24cccf3876cfa5fb789d826f6fd1969723ac7",

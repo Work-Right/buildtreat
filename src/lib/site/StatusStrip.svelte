@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { logout } from '@svelte-atproto/oauth/client';
 	import { retreat, retreatDates, siteHome, waitlist } from '$lib/content';
 
 	let {
@@ -24,6 +25,13 @@
 
 	const stay = `${retreatDates.short} · ${retreat.facts.find((f) => f.label === 'What')?.value ?? ''}`;
 	let joining = $state(false);
+	let signingOut = $state(false);
+
+	// Revokes the server session, then the library reloads `/`.
+	function signOut() {
+		signingOut = true;
+		void logout();
+	}
 </script>
 
 {#if signedIn}
@@ -72,6 +80,11 @@
 				<p class="muted">{stay}</p>
 				<a class="pill cta" href="/?register">{siteHome.registerCta}</a>
 			{/if}
+		</div>
+		<!-- Own row so it never competes with the register pill or the waitlist form. -->
+		<div class="account">
+			{#if invited && handle}<span class="who">@{handle}</span>{/if}
+			<button class="signout" onclick={signOut} disabled={signingOut}>{siteHome.signOut}</button>
 		</div>
 	</div>
 {/if}
@@ -135,6 +148,36 @@
 	}
 	.quiet:hover {
 		color: var(--ink);
+	}
+	/* Account line: who's signed in + the way out, dim and right-aligned
+	   under the status row (the row's bottom hairline separates them). */
+	.account {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		justify-content: flex-end;
+		align-items: baseline;
+		gap: 0.75rem;
+		padding: 0.55rem 0 0.7rem;
+		font-size: var(--text-author);
+		color: var(--ink-45);
+	}
+	.signout {
+		background: none;
+		border: none;
+		padding: 0;
+		font: inherit;
+		color: var(--ink-70);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		cursor: pointer;
+	}
+	.signout:hover {
+		color: var(--ink);
+	}
+	.signout:disabled {
+		opacity: 0.6;
+		cursor: default;
 	}
 	.cta {
 		width: auto;

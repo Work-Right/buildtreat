@@ -173,6 +173,7 @@ export const siteHome = {
 		after: { tag: 'That’s a wrap', follow: 'Read how it went — posts are below', quiet: 'Thank you to everyone who came' }
 	},
 	registerCta: 'Register',
+	signOut: 'Sign out',
 	registeredLine: 'You’re registered',
 	editDetails: 'Edit details',
 	declinedLine: 'You said you can’t make it',
