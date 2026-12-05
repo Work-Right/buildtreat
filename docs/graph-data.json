@@ -2628,6 +2628,17 @@
       "created_at": "2026-11-20T23:25:56.047206-08:00",
       "updated_at": "2026-11-20T23:25:56.047206-08:00",
       "metadata_json": "{\"branch\":\"sesh/log-in-and-fill-info-for-users\",\"confidence\":90,\"prompt\":\"Let Chris Pardy (@pardy.at) log in and fill any info he wants for himself as he is also attending now. This is also true for christian.bsky.social and aka.dad\"}"
+    },
+    {
+      "id": 240,
+      "change_id": "8b9ad97e-3fea-454b-b8b3-36a482742f3e",
+      "node_type": "action",
+      "title": "Retreat-week hero phase + stop emitting design contract",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T18:41:33.911520-08:00",
+      "updated_at": "2026-12-04T18:41:33.911520-08:00",
+      "metadata_json": "{\"branch\":\"fix/retreat-week-hero\",\"commit\":\"8a7d704\",\"confidence\":90}"
     }
   ],
   "edges": [

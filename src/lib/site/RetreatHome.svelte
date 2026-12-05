@@ -56,7 +56,7 @@
 
 <div class="retreat-home" style:--rail-top={headH ? `${headH}px` : null}>
 	<div bind:clientHeight={headH}>
-		<HomeHero compact={site.tier === 'invited'} showSignIn={!data.user} editor={site.editor} phase={site.phase} hasPosts={site.posts.length > 0} {onsignin} />
+		<HomeHero compact={site.tier === 'invited'} showSignIn={!data.user && site.phase === 'before'} editor={site.editor} phase={site.phase} hasPosts={site.posts.length > 0} {onsignin} />
 		<StatusStrip
 			signedIn={data.user !== null}
 			invited={(site.tier === 'invited' && data.allowed) || site.organizer}

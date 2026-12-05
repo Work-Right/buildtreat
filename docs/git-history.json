@@ -1,11 +1,19 @@
 [
   {
-    "hash": "1cb94fb43f5d339064d403e35414336baf1fe5a7",
-    "short_hash": "1cb94fb",
+    "hash": "8a7d704ac78cc96e75ea44b586b7e693ecd8aa66",
+    "short_hash": "8a7d704",
     "author": "Bryan Guffey",
-    "date": "2026-11-15T22:17:25-08:00",
-    "message": "chore(template): ignore .dev.vars, raise PR-Agent reply cap and request budget (#59)\n\n* chore(template): ignore .dev.vars and raise PR-Agent reply cap\n\nSyncs project-template#76:\n- .gitignore: ignore .dev.vars* (Cloudflare Workers local secrets), keep\n  .dev.vars.example. .gitignore.local is per-clone, so fresh clones\n  could otherwise commit the file.\n- review workflows: config.max_output_tokens \"16000\". Unset, litellm\n  sends the 4,096 default and PR-Agent drops truncated reviews of larger\n  diffs, failing the check (message-me#1).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* chore(template): raise review max_model_tokens to 144k\n\nSyncs project-template#78 (closes project-template#77). PR-Agent\nsubtracts config.max_output_tokens from max_model_tokens when sizing\nthe diff, so the 16k reply cap cut ~14.5k tokens of diff room. 144k\nrestores room for a ~100k-token diff in one call.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 3
+    "date": "2026-12-04T18:41:10-08:00",
+    "message": "fix(site): retreat-week hero wording; stop shipping design notes in HTML\n\nThe hero switches on the Pacific date: Dec 4–7 the When row reads\n\"Happening now\" and the costs row becomes a follow row (a link to the\nposts stream once it has entries); after Dec 7 it reads \"That's a wrap\".\nBefore the retreat nothing changes.\n\nThe impeccable direction contracts were emitted into every page via\n{@html}; they now stay as source-only comments the compiler strips.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 13
+  },
+  {
+    "hash": "7195ffaa26f9bf31c21101591224f4aecc1d3fe0",
+    "short_hash": "7195ffa",
+    "author": "Bryan Guffey",
+    "date": "2026-11-20T22:01:01-08:00",
+    "message": "chore(template): sync B3 PR-Agent review settings (#61)\n\nSyncs project-template#81: num_max_findings 8, adaptive thinking,\nextra_instructions review checklist, large-PR chunking only as\noverflow, 32k reply cap, 160k max_model_tokens, updated cost notes.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 2
   },
   {
     "hash": "0fe24cccf3876cfa5fb789d826f6fd1969723ac7",
