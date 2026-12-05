@@ -2837,6 +2837,28 @@
       "created_at": "2026-12-04T20:58:48.953061-08:00",
       "updated_at": "2026-12-04T20:58:48.953061-08:00",
       "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"confidence\":90}"
+    },
+    {
+      "id": 259,
+      "change_id": "0823960c-b0d1-4d85-8f97-85eaa619bf7f",
+      "node_type": "action",
+      "title": "Wrote EmDash plugin extraction spec",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T21:00:08.447041-08:00",
+      "updated_at": "2026-12-04T21:00:08.447041-08:00",
+      "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"commit\":\"7b5eef1\",\"confidence\":85}"
+    },
+    {
+      "id": 260,
+      "change_id": "6414697b-8110-48b0-a04e-99ef6a483b7c",
+      "node_type": "decision",
+      "title": "Port to EmDash now; form builder for registration; upstream auth-atproto PR first (static allowedDIDs of attendees is fine meanwhile); name Work-Right/emdash-plugin-gathering",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T21:08:54.805342-08:00",
+      "updated_at": "2026-12-04T21:08:54.805342-08:00",
+      "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"confidence\":90,\"prompt\":\"1. We're porting now\\n2. Build the form builder - we should do it. \\n3. Yes, upstream first, that should be fine now, we're not going to have anyone who isn't already an attendee signing in at this point. \\n4. Works for me. \\n5. Let's do that tomorrow.\"}"
     }
   ],
   "edges": [
@@ -5578,6 +5600,28 @@
       "weight": 1.0,
       "rationale": "spike result",
       "created_at": "2026-12-04T20:58:50.893207-08:00"
+    },
+    {
+      "id": 253,
+      "from_node_id": 253,
+      "to_node_id": 259,
+      "from_change_id": "14f44e72-0e70-4e47-8e2e-b67cdbcae683",
+      "to_change_id": "0823960c-b0d1-4d85-8f97-85eaa619bf7f",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "spec",
+      "created_at": "2026-12-04T21:00:14.243245-08:00"
+    },
+    {
+      "id": 254,
+      "from_node_id": 259,
+      "to_node_id": 260,
+      "from_change_id": "0823960c-b0d1-4d85-8f97-85eaa619bf7f",
+      "to_change_id": "6414697b-8110-48b0-a04e-99ef6a483b7c",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Bryan's answers to spec §8",
+      "created_at": "2026-12-04T21:08:54.819785-08:00"
     }
   ]
 }

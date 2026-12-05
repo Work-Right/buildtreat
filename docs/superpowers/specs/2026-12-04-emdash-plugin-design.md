@@ -1,7 +1,7 @@
 # EmDash plugin extraction + site port — design
 
 **Date:** 2026-12-04
-**Status:** Draft. Spike done; awaiting Bryan's call on the open decisions (§8).
+**Status:** Approved by Bryan, 2026-12-04. Decisions are recorded in §8.
 **Tracking:** chainlink #150 (spike subissues #151–#154 closed with findings),
 #155 (upstream auth-atproto PR).
 **Scope:** Move what buildtreat does into a reusable plugin for EmDash CMS, then
@@ -164,18 +164,34 @@ credentials, and the comail key (in the comail plugin).
 These are rough working-time estimates. Most of the risk is in Phase 3 (no
 Svelte in EmDash's admin) and in §5's fallback path, if we have to take it.
 
-## 8. Decisions needed from Bryan
+## 8. Decisions (Bryan, 2026-12-04)
 
-1. **Go or no-go** on a post-retreat port at all. The site's main job ends Dec 7;
-   the plugin's value is reuse for future gatherings.
-2. **Generic vs retreat-shaped.** Should registration fields be
-   organizer-configurable (a form builder: 3–4x the work, as noted in the
-   registration spec) or a fixed schema with editable copy? Recommendation:
-   **fixed schema** plus copy in settings for v1.
-3. **Upstream first.** Recommendation: open #155 before writing plugin code;
-   don't build the fallback OAuth layer unless upstream says no.
-4. Package scope and name: `Work-Right/emdash-plugin-gathering` is the
-   working name.
+1. **Port now.** Build the plugin and the new site alongside the live one. The
+   live SvelteKit site stays untouched on `main` until cutover (Phase 5).
+2. **Form builder: yes.** Registration fields are organizer-configurable.
+   We reuse the field model of `@emdash-cms/plugin-forms` (MIT): pages,
+   13 field types, `{field, op: eq|neq|filled|empty}` conditions. We add an
+   `agreement` field type (versioned document + checkbox) for the waiver and
+   code of conduct. The admin builder UI adapts that plugin's React editor
+   with attribution. We still own the registration record: keyed by DID,
+   confirm/decline, owner and organizer edits, CSV. Their submissions are
+   anonymous, so they can't be used directly. Today's fixed form ships as the
+   seed definition.
+3. **Upstream first, but not blocking.** Only existing attendees will sign
+   in, so Atmosphere Login with a static `allowedDIDs` list of attendees
+   works today. The post-sign-in landing in `/_emdash/admin` gets a
+   site-side middleware fix, the same trick as today's `returnToFix`. The
+   upstream change goes through EmDash's process (`proposals/README.md`):
+   - Features need an accepted design PR before any implementation PR.
+   - Their AI policy says **agents may not open design PRs**. Claude drafts
+     the feature plan (`docs/upstream/emdash-atproto-visitor-sign-in.md`),
+     and Bryan reviews, edits and opens it himself.
+   - Exposing the DID on plugin `UserInfo` touches the plugin surface, which
+     means an RFC path (Ideas Discussion first), so it's a separate track.
+   - Until then, the plugin reads the DID from the synthetic
+     `did-…@atproto.invalid` email, behind a single `didFromUser()` function.
+4. **Name:** `Work-Right/emdash-plugin-gathering`.
+5. Learning exercise on the plugin trust model: Dec 5.
 
 ## Appendix: spike checks (scratch project, not committed)
 
