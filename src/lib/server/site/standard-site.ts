@@ -461,7 +461,12 @@ async function withdrawUnpublishable(
 	}
 	for (const rkey of candidates) {
 		if (ours.has(rkey)) continue;
-		if (known.has(rkey) || (await isOurDocument(session, rkey, fetchFn))) ours.add(rkey);
+		if (known.has(rkey)) {
+			ours.add(rkey);
+			continue;
+		}
+		const owner = await ownership(session, rkey, fetchFn);
+		if (owner === 'ours' || owner === 'unknown') ours.add(rkey);
 	}
 	for (const rkey of ours) {
 		const del = await deleteDocument(session, rkey, fetchFn);
@@ -470,11 +475,14 @@ async function withdrawUnpublishable(
 }
 
 /**
- * A derived key is only deleted after the record itself says it belongs to
- * this publication — the same rule as the listing, so another publication's
- * document in the same repo is never touched. Missing or unreadable → no.
+ * Whose is the record at a derived key? Kept only on an affirmative answer:
+ * it doesn't exist, or its `site` is another publication. Anything
+ * indeterminate (network, server error, unreadable body) counts as ours and
+ * is withdrawn — a withdrawn update must not stay public, and a key derived
+ * from this site's own TID scheme colliding with another app's record would
+ * need the same microsecond and clock id.
  */
-async function isOurDocument(session: PublishSession, rkey: string, fetchFn: FetchLike): Promise<boolean> {
+async function ownership(session: PublishSession, rkey: string, fetchFn: FetchLike): Promise<'ours' | 'absent' | 'theirs' | 'unknown'> {
 	const got = await repoCall(
 		session,
 		'com.atproto.repo.getRecord',
@@ -482,8 +490,11 @@ async function isOurDocument(session: PublishSession, rkey: string, fetchFn: Fet
 		fetchFn
 	);
 	if (!got.ok) {
-		if (got.code !== 'RecordNotFound') console.error('standard.site fail-closed pass: getRecord failed', rkey, got.code);
-		return false;
+		if (got.code === 'RecordNotFound') return 'absent';
+		console.error('standard.site fail-closed pass: getRecord failed; withdrawing anyway', rkey, got.code);
+		return 'unknown';
 	}
-	return (got.body as { value?: { site?: unknown } }).value?.site === publicationUri(session.did);
+	const site = (got.body as { value?: { site?: unknown } }).value?.site;
+	if (typeof site !== 'string') return 'unknown';
+	return site === publicationUri(session.did) ? 'ours' : 'theirs';
 }

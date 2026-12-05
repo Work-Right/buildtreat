@@ -118,7 +118,7 @@ function fakePds(
 		sessionDid?: string;
 		/** Runs inside each document putRecord: a concurrent edit landing mid-sync. */
 		onPut?: (body: Record<string, unknown>) => Promise<void>;
-		/** getRecord answers: rkey → the record's `site` (absent → RecordNotFound). */
+		/** getRecord answers: rkey → the record's `site`, or 'ERROR' for a 502 (absent → RecordNotFound). */
 		records?: Record<string, string>;
 	} = {}
 ) {
@@ -144,6 +144,7 @@ function fakePds(
 				return json(200, {});
 			case 'com.atproto.repo.getRecord': {
 				const site = opts.records?.[url.searchParams.get('rkey') ?? ''];
+				if (site === 'ERROR') return json(502, { error: 'UpstreamFailure' });
 				return site ? json(200, { value: { site } }) : json(400, { error: 'RecordNotFound' });
 			}
 			case 'com.atproto.repo.listRecords':
@@ -295,6 +296,17 @@ describe('syncStandardSite', () => {
 			expect(deletes).not.toContain(documentRkey(pub));
 		}
 	);
+
+	it('fail-closed pass withdraws when ownership can’t be determined, keeps only an affirmative other-site record', async () => {
+		const { db, inv, hidden } = await seeded();
+		const { calls, fetchFn } = fakePds({
+			failOn: 'com.atproto.repo.listRecords',
+			records: { [documentRkey(inv)]: 'ERROR', [documentRkey(hidden)]: 'at://did:plc:other/site.standard.publication/x' }
+		});
+		await syncStandardSite(db, ENV, ORIGIN, fetchFn);
+		const deletes = calls.filter((c) => c.url.endsWith('deleteRecord')).map((c) => c.body?.rkey);
+		expect(deletes).toEqual([documentRkey(inv)]);
+	});
 
 	it('stops and reports the first failure', async () => {
 		const { db } = await seeded();

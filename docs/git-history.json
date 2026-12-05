@@ -1,11 +1,11 @@
 [
   {
-    "hash": "a920c58b4914c948c6baf45cfc1c38b17a9b4c8f",
-    "short_hash": "a920c58",
+    "hash": "ed0936a11ae5aafc2d51574a1cd073c696ed32b0",
+    "short_hash": "ed0936a",
     "author": "Bryan Guffey",
-    "date": "2026-12-04T19:53:10-08:00",
-    "message": "fix(site): standard.site sync fails closed on error or UNSETTLED\n\nA run that errors part-way (including a put whose response was lost) or\ngives up re-reads D1 and withdraws every document it knows of that isn't\npublishable now. Security review follow-up on #64.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 5
+    "date": "2026-12-04T19:56:49-08:00",
+    "message": "fix(site): standard.site fail-closed pass runs even before the repo listing\n\nIf the publication put or listRecords fails, the sync still withdraws\nevery non-publishable update (keys derived from D1) plus ids the delete\naction just removed. Also regenerates the decision-graph exports\n(duplicate history entry). PR-Agent review on #64.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 6
   },
   {
     "hash": "055d52453c26045564ef4197e20395e8d92727f0",
