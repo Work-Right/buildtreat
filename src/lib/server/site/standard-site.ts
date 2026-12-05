@@ -350,6 +350,37 @@ const deleteDocument = (session: PublishSession, rkey: string, fetchFn: FetchLik
  * deleted update public. (A failed sign-in can't write or delete anything;
  * the next save or Sync now reconciles.)
  */
+/**
+ * Sessions are reused across requests in this isolate (memory only — the
+ * token is never stored at rest) so a burst of saves doesn't trip the PDS's
+ * createSession rate limit. Reference PDS access tokens last ~2 h; reuse
+ * stops well before, and an expired-token answer re-signs once.
+ */
+const SESSION_REUSE_MS = 60 * 60 * 1000;
+let cachedSession: { key: string; session: PublishSession; until: number } | null = null;
+
+/** Test hook: forget the isolate's cached session. */
+export function resetPublishSessionCache(): void {
+	cachedSession = null;
+}
+
+async function publishSession(
+	env: StandardSiteEnv,
+	fetchFn: FetchLike,
+	fresh: boolean
+): Promise<{ ok: true; session: PublishSession; reused: boolean } | { ok: false; code: string; detail?: string }> {
+	const key = `${publisherDid(env)}|${env.STANDARD_SITE_PDS ?? ''}|${env.STANDARD_SITE_APP_PASSWORD ?? ''}`;
+	if (!fresh && cachedSession && cachedSession.key === key && cachedSession.until > Date.now()) {
+		return { ok: true, session: cachedSession.session, reused: true };
+	}
+	const created = await createPublishSession(env, fetchFn);
+	if (!created.ok) return created;
+	cachedSession = { key, session: created.session, until: Date.now() + SESSION_REUSE_MS };
+	return { ok: true, session: created.session, reused: false };
+}
+
+const TOKEN_ERRORS = new Set(['ExpiredToken', 'InvalidToken', 'AuthMissing', 'HTTP_401']);
+
 export async function syncStandardSite(
 	db: D1Database,
 	env: StandardSiteEnv,
@@ -358,10 +389,25 @@ export async function syncStandardSite(
 	/** Ids of updates just deleted from D1: their keys can't be derived from D1 any more. */
 	opts: { deletedIds?: number[] } = {}
 ): Promise<SyncResult> {
-	const signedIn = await createPublishSession(env, fetchFn);
+	let signedIn = await publishSession(env, fetchFn, false);
 	if (!signedIn.ok) return signedIn;
-	const session = signedIn.session;
+	let result = await syncWith(db, signedIn.session, origin, fetchFn, opts);
+	// A reused token that has gone stale: sign in again once and redo the run.
+	if (!result.ok && signedIn.reused && TOKEN_ERRORS.has(result.code)) {
+		signedIn = await publishSession(env, fetchFn, true);
+		if (!signedIn.ok) return signedIn;
+		result = await syncWith(db, signedIn.session, origin, fetchFn, opts);
+	}
+	return result;
+}
 
+async function syncWith(
+	db: D1Database,
+	session: PublishSession,
+	origin: string,
+	fetchFn: FetchLike,
+	opts: { deletedIds?: number[] }
+): Promise<SyncResult> {
 	// What this run knows may be in the repo: rkey → the record JSON it
 	// wrote, or null when it can't be sure (listed, or a put that failed —
 	// the write may still have landed).
@@ -372,6 +418,47 @@ export async function syncStandardSite(
 		await withdrawUnpublishable(db, session, known, deleted, fetchFn);
 	}
 	return result;
+}
+
+/* ── last background result, for the console ─────────────────────────── */
+
+export const LAST_SYNC_KEY = 'standard-site:last-sync';
+
+export interface LastSync {
+	ok: boolean;
+	/** ISO instant the run finished. */
+	at: string;
+	code?: string;
+}
+
+/** Minimal KV surface (PROFILE_CACHE in production). */
+export interface LastSyncStore {
+	get(key: string): Promise<string | null>;
+	put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void>;
+}
+
+/** Record a run's outcome (no detail text — codes only). Never throws. */
+export async function recordLastSync(kv: LastSyncStore | undefined, result: SyncResult, now = new Date()): Promise<void> {
+	if (!kv) return;
+	const value: LastSync = { ok: result.ok, at: now.toISOString(), ...(result.ok ? {} : { code: result.code }) };
+	try {
+		await kv.put(LAST_SYNC_KEY, JSON.stringify(value), { expirationTtl: 60 * 60 * 24 * 30 });
+	} catch (e) {
+		console.error('standard.site: could not record last sync', e);
+	}
+}
+
+export async function readLastSync(kv: LastSyncStore | undefined): Promise<LastSync | null> {
+	if (!kv) return null;
+	try {
+		const raw = await kv.get(LAST_SYNC_KEY);
+		if (!raw) return null;
+		const v = JSON.parse(raw) as Partial<LastSync>;
+		if (typeof v.ok !== 'boolean' || typeof v.at !== 'string') return null;
+		return { ok: v.ok, at: v.at, ...(typeof v.code === 'string' ? { code: v.code } : {}) };
+	} catch {
+		return null;
+	}
 }
 
 async function run(

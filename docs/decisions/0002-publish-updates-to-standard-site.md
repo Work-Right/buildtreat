@@ -55,6 +55,13 @@ Constraints:
   another publication; an indeterminate answer (network/server error) is
   treated as ours and withdrawn — privacy over a practically impossible
   key collision.
+- **One sign-in per isolate, failures visible.** The app-password session
+  is reused in memory for up to an hour (never stored at rest), so a burst
+  of saves doesn't hit the PDS's createSession rate limit; an expired token
+  re-signs once. Every run records its outcome (code only) in KV, and the
+  console's standard.site band calls out a failed last sync ("an update you
+  withdrew may still be public there — Sync now"). A failed *sign-in* can't
+  withdraw anything, so it relies on that warning.
 - **Per-update pages.** `/updates/[id]` is each document's canonical URL
   (`path`), carrying the verification link for public updates. It honours
   the same visibility tiers as `/`.

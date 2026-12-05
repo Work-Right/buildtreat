@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { D1Database } from '@cloudflare/workers-types';
 import { sqliteD1 } from '$lib/server/test/sqlite-d1';
 import { createSection, getSection } from './sections';
 import { isTid } from './tid';
 import {
+	readLastSync,
+	recordLastSync,
+	resetPublishSessionCache,
 	resolvePds,
 	documentRecord,
 	documentRkey,
@@ -21,6 +24,9 @@ import {
 const DID = 'did:plc:h3wpawnrlptr4534chevddo6';
 const ORIGIN = 'https://buildersretre.at';
 const ENV = { STANDARD_SITE_DID: DID, STANDARD_SITE_APP_PASSWORD: 'app-pass' };
+
+// The publish session is cached per isolate; every test starts signed out.
+beforeEach(() => resetPublishSessionCache());
 
 describe('configuration', () => {
 	it('needs a well-formed DID and the app password', () => {
@@ -118,11 +124,14 @@ function fakePds(
 		sessionDid?: string;
 		/** Runs inside each document putRecord: a concurrent edit landing mid-sync. */
 		onPut?: (body: Record<string, unknown>) => Promise<void>;
+		/** Tokens the fake PDS treats as expired (401 ExpiredToken on repo calls). */
+		expired?: Set<string>;
 		/** getRecord answers: rkey → the record's `site`, or 'ERROR' for a 502 (absent → RecordNotFound). */
 		records?: Record<string, string>;
 	} = {}
 ) {
 	const calls: Call[] = [];
+	let sessions = 0;
 	const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 	const fetchFn = async (input: string, init?: RequestInit) => {
 		const url = new URL(input);
@@ -134,9 +143,12 @@ function fakePds(
 		const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null;
 		calls.push({ url: input, method: init?.method ?? 'GET', body });
 		if (opts.failOn === nsid) return json(400, { error: 'InvalidRequest', message: 'nope' });
+		const auth = new Headers(init?.headers).get('Authorization')?.replace('Bearer ', '');
+		if (auth && opts.expired?.has(auth)) return json(401, { error: 'ExpiredToken' });
 		switch (nsid) {
 			case 'com.atproto.server.createSession':
-				return json(200, { did: opts.sessionDid ?? DID, accessJwt: 'jwt' });
+				sessions++;
+				return json(200, { did: opts.sessionDid ?? DID, accessJwt: `jwt${sessions}` });
 			case 'com.atproto.repo.putRecord':
 				if (opts.onPut && body?.collection === 'site.standard.document') await opts.onPut(body);
 				return json(200, {});
@@ -360,5 +372,51 @@ describe('resolvePds', () => {
 	it('fails clearly when the document has no https PDS or the lookup fails', async () => {
 		expect(await resolvePds(DID, {}, doc('http://insecure.example'))).toMatchObject({ ok: false, code: 'DID_RESOLUTION' });
 		expect(await resolvePds(DID, {}, async () => new Response('nope', { status: 404 }))).toMatchObject({ ok: false, code: 'DID_RESOLUTION' });
+	});
+});
+
+describe('session reuse', () => {
+	it('signs in once across back-to-back syncs', async () => {
+		const { db } = await seeded();
+		const { calls, fetchFn } = fakePds();
+		await syncStandardSite(db, ENV, ORIGIN, fetchFn);
+		await syncStandardSite(db, ENV, ORIGIN, fetchFn);
+		expect(calls.filter((c) => c.url.endsWith('createSession'))).toHaveLength(1);
+	});
+
+	it('re-signs once when a reused token has expired, then completes', async () => {
+		const { db } = await seeded();
+		const expired = new Set<string>();
+		const { calls, fetchFn } = fakePds({ expired });
+		await syncStandardSite(db, ENV, ORIGIN, fetchFn);
+		expired.add('jwt1');
+		expect(await syncStandardSite(db, ENV, ORIGIN, fetchFn)).toMatchObject({ ok: true, published: 1 });
+		expect(calls.filter((c) => c.url.endsWith('createSession'))).toHaveLength(2);
+	});
+});
+
+describe('last sync record', () => {
+	const store = () => {
+		const m = new Map<string, string>();
+		return { m, kv: { get: async (k: string) => m.get(k) ?? null, put: async (k: string, v: string) => void m.set(k, v) } };
+	};
+
+	it('round-trips ok and failure outcomes without detail text', async () => {
+		const { m, kv } = store();
+		await recordLastSync(kv, { ok: false, code: 'RateLimitExceeded', detail: 'secret-ish detail' }, new Date('2026-12-05T04:00:00Z'));
+		expect(await readLastSync(kv)).toEqual({ ok: false, at: '2026-12-05T04:00:00.000Z', code: 'RateLimitExceeded' });
+		expect([...m.values()].join()).not.toContain('detail');
+		await recordLastSync(kv, { ok: true, published: 2, removed: 0 }, new Date('2026-12-05T05:00:00Z'));
+		expect(await readLastSync(kv)).toEqual({ ok: true, at: '2026-12-05T05:00:00.000Z' });
+	});
+
+	it('tolerates no store, junk, and a store that throws', async () => {
+		expect(await readLastSync(undefined)).toBeNull();
+		const { m, kv } = store();
+		m.set('standard-site:last-sync', '{nope');
+		expect(await readLastSync(kv)).toBeNull();
+		await expect(
+			recordLastSync({ get: async () => null, put: async () => Promise.reject(new Error('kv down')) }, { ok: true, published: 0, removed: 0 })
+		).resolves.toBeUndefined();
 	});
 });

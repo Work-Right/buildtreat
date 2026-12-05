@@ -458,7 +458,7 @@ describe('Bluesky posts', () => {
 describe('standard.site', () => {
 	it('load reports publishing off when the env has no publisher', async () => {
 		const data = await runLoad({ db: sqliteD1(), method: 'GET' });
-		expect(data.standardSite).toEqual({ configured: false, publication: null });
+		expect(data.standardSite).toEqual({ configured: false, publication: null, lastSync: null });
 	});
 
 	it('Sync now refuses when not configured and reports in its own panel', async () => {

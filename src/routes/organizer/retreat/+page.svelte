@@ -98,7 +98,7 @@
 			<BskyPostsManager posts={data.bskyPosts} message={bskyMessage} note="Picked posts appear in the Posts stream." />
 		</div>
 		<div class="std-band">
-			<StandardSitePanel configured={data.standardSite.configured} publication={data.standardSite.publication} message={stdMessage} />
+			<StandardSitePanel configured={data.standardSite.configured} publication={data.standardSite.publication} lastSync={data.standardSite.lastSync} message={stdMessage} />
 		</div>
 
 		<!-- Focus target (no role) wrapping an always-present live region, so

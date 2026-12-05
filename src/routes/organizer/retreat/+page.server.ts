@@ -44,7 +44,15 @@ import {
 import { imageSize } from '$lib/server/site/image-size';
 import { stripReason } from '$lib/server/site/strip-metadata';
 import { consolePreview } from '$lib/server/site/console-preview';
-import { publicationUri, publisherDid, standardSiteConfigured, syncStandardSite, type SyncResult } from '$lib/server/site/standard-site';
+import {
+	publicationUri,
+	publisherDid,
+	readLastSync,
+	recordLastSync,
+	standardSiteConfigured,
+	syncStandardSite,
+	type SyncResult
+} from '$lib/server/site/standard-site';
 
 /**
  * /organizer/retreat — edit the retreat home's sections, updates, photos
@@ -60,15 +68,17 @@ const sectionId = (form: FormData) => {
 };
 /**
  * After a save or delete, bring standard.site in line in the background
- * (waitUntil): the editor isn't held up by the PDS, and a failure only
- * logs — Sync now reports it. Inert until publishing is configured.
+ * (waitUntil): the editor isn't held up by the PDS. The outcome is
+ * recorded so a failure shows in the console's standard.site band (and in
+ * the logs). Inert until publishing is configured.
  */
 function syncInBackground(platform: App.Platform | undefined, origin: string, deletedId?: number): void {
 	const env = platform?.env;
 	if (!env?.DB || !standardSiteConfigured(env)) return;
 	const task = syncStandardSite(env.DB, env, env.ORIGIN ?? origin, fetch, deletedId ? { deletedIds: [deletedId] } : {})
-		.then((r) => {
+		.then(async (r) => {
 			if (!r.ok) console.error('standard.site sync failed', r.code, r.detail ?? '');
+			await recordLastSync(env.PROFILE_CACHE, r);
 		})
 		.catch((e) => console.error('standard.site sync threw', e));
 	platform?.ctx?.waitUntil(task);
@@ -91,7 +101,7 @@ export const load: PageServerLoad = async ({ locals, platform, url }) => {
 	// Dev-only design preview with synthetic data; `dev` is compile-time false
 	// in production builds, so this path (and its skipped auth) cannot ship.
 	// Actions still require an organizer.
-	if (dev && url.searchParams.has('preview')) return { ...consolePreview(), standardSite: { configured: false, publication: null }, preview: true };
+	if (dev && url.searchParams.has('preview')) return { ...consolePreview(), standardSite: { configured: false, publication: null, lastSync: null }, preview: true };
 	const by = requireEditorOrGate(locals, platform);
 	const db = platform?.env?.DB;
 	if (!db) error(503, { message: 'Storage is not available right now' });
@@ -110,12 +120,11 @@ export const load: PageServerLoad = async ({ locals, platform, url }) => {
 		today: retreatToday(),
 		bskyPosts: consoleItems(uris, views),
 		mediaConfigured: Boolean(platform?.env?.SITE_MEDIA),
-		standardSite: (() => {
-			const env = platform!.env;
-			const did = publisherDid(env);
-			const configured = standardSiteConfigured(env);
-			return { configured, publication: configured && did ? publicationUri(did) : null };
-		})(),
+		standardSite: {
+			configured: standardSiteConfigured(platform.env),
+			publication: standardSiteConfigured(platform.env) ? publicationUri(publisherDid(platform.env)!) : null,
+			lastSync: standardSiteConfigured(platform.env) ? await readLastSync(platform.env.PROFILE_CACHE) : null
+		},
 		organizer: isOrganizer(platform?.env?.ORGANIZER_DIDS, by),
 		preview: false
 	};
@@ -199,6 +208,7 @@ export const actions: Actions = {
 		if (!env?.DB) return fail(503, { message: 'Storage is not available right now', std: true });
 		if (!standardSiteConfigured(env)) return fail(400, { message: 'standard.site publishing isn’t set up', std: true });
 		const result = await syncStandardSite(env.DB, env, env.ORIGIN ?? url.origin);
+		await recordLastSync(env.PROFILE_CACHE, result);
 		if (!result.ok) {
 			console.error('standard.site sync failed', result.code, result.detail ?? '');
 			return fail(502, { message: syncMessage(result), std: true });
