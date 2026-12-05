@@ -44,6 +44,7 @@ import {
 import { imageSize } from '$lib/server/site/image-size';
 import { stripReason } from '$lib/server/site/strip-metadata';
 import { consolePreview } from '$lib/server/site/console-preview';
+import { publicationUri, publisherDid, standardSiteConfigured, syncStandardSite, type SyncResult } from '$lib/server/site/standard-site';
 
 /**
  * /organizer/retreat — edit the retreat home's sections, updates, photos
@@ -57,13 +58,39 @@ const sectionId = (form: FormData) => {
 	const n = Number(form.get('id'));
 	return Number.isInteger(n) && n > 0 ? n : null;
 };
+/**
+ * After a save or delete, bring standard.site in line in the background
+ * (waitUntil): the editor isn't held up by the PDS, and a failure only
+ * logs — Sync now reports it. Inert until publishing is configured.
+ */
+function syncInBackground(platform: App.Platform | undefined, origin: string): void {
+	const env = platform?.env;
+	if (!env?.DB || !standardSiteConfigured(env)) return;
+	const task = syncStandardSite(env.DB, env, env.ORIGIN ?? origin)
+		.then((r) => {
+			if (!r.ok) console.error('standard.site sync failed', r.code, r.detail ?? '');
+		})
+		.catch((e) => console.error('standard.site sync threw', e));
+	platform?.ctx?.waitUntil(task);
+}
+
+function syncMessage(r: SyncResult): string {
+	if (r.ok) {
+		const docs = `${r.published} public update${r.published === 1 ? '' : 's'} published`;
+		return r.removed ? `${docs}; ${r.removed} withdrawn` : docs;
+	}
+	if (r.code === 'AuthenticationRequired' || r.code === 'AuthFactorTokenRequired') return 'Couldn’t sign in to the publishing account — check the app password';
+	if (r.code === 'NETWORK') return 'Couldn’t reach the PDS — try again';
+	return `Sync failed (${r.code})`;
+}
+
 const direction = (form: FormData) => (form.get('direction') === 'up' ? 'up' : form.get('direction') === 'down' ? 'down' : null);
 
 export const load: PageServerLoad = async ({ locals, platform, url }) => {
 	// Dev-only design preview with synthetic data; `dev` is compile-time false
 	// in production builds, so this path (and its skipped auth) cannot ship.
 	// Actions still require an organizer.
-	if (dev && url.searchParams.has('preview')) return { ...consolePreview(), preview: true };
+	if (dev && url.searchParams.has('preview')) return { ...consolePreview(), standardSite: { configured: false, publication: null }, preview: true };
 	const by = requireEditorOrGate(locals, platform);
 	const db = platform?.env?.DB;
 	if (!db) error(503, { message: 'Storage is not available right now' });
@@ -82,6 +109,12 @@ export const load: PageServerLoad = async ({ locals, platform, url }) => {
 		today: retreatToday(),
 		bskyPosts: consoleItems(uris, views),
 		mediaConfigured: Boolean(platform?.env?.SITE_MEDIA),
+		standardSite: (() => {
+			const env = platform!.env;
+			const did = publisherDid(env);
+			const configured = standardSiteConfigured(env);
+			return { configured, publication: configured && did ? publicationUri(did) : null };
+		})(),
 		organizer: isOrganizer(platform?.env?.ORGANIZER_DIDS, by),
 		preview: false
 	};
@@ -103,7 +136,7 @@ export const actions: Actions = {
 		return { message: `${asUpdate ? 'Update' : 'Section'} added (hidden until you change who can see it)`, sectionId: id };
 	},
 
-	save: async ({ locals, platform, request }) => {
+	save: async ({ locals, platform, request, url }) => {
 		const by = requireEditorOrGate(locals, platform);
 		const db = platform?.env?.DB;
 		if (!db) return fail(503, { message: 'Storage is not available right now' });
@@ -121,6 +154,7 @@ export const actions: Actions = {
 		const result = await updateSection(db, id, checked.value, by, String(form.get('updatedAt') ?? ''));
 		if (result === 'conflict') return fail(409, { message: 'Changed elsewhere — reload first', sectionId: id });
 		if (result === 'missing') return fail(404, { message: 'That section no longer exists' });
+		syncInBackground(platform, url.origin);
 		return { message: 'Saved', sectionId: id };
 	},
 
@@ -136,7 +170,7 @@ export const actions: Actions = {
 		return { sectionId: id };
 	},
 
-	delete: async ({ locals, platform, request }) => {
+	delete: async ({ locals, platform, request, url }) => {
 		requireEditorOrGate(locals, platform);
 		const db = platform?.env?.DB;
 		const bucket = platform?.env?.SITE_MEDIA;
@@ -150,10 +184,25 @@ export const actions: Actions = {
 				return fail(503, { message: 'Photo storage is unavailable — can’t delete a section with photos yet', sectionId: id });
 			}
 			if (!r) return fail(404, { message: 'That section no longer exists' });
+			syncInBackground(platform, url.origin);
 			return { message: 'Section deleted' };
 		}
 		if (!(await deleteSection(db, bucket, id))) return fail(404, { message: 'That section no longer exists' });
+		syncInBackground(platform, url.origin);
 		return { message: 'Section deleted' };
+	},
+
+	standardSync: async ({ locals, platform, url }) => {
+		requireEditorOrGate(locals, platform);
+		const env = platform?.env;
+		if (!env?.DB) return fail(503, { message: 'Storage is not available right now', std: true });
+		if (!standardSiteConfigured(env)) return fail(400, { message: 'standard.site publishing isn’t set up', std: true });
+		const result = await syncStandardSite(env.DB, env, env.ORIGIN ?? url.origin);
+		if (!result.ok) {
+			console.error('standard.site sync failed', result.code, result.detail ?? '');
+			return fail(502, { message: syncMessage(result), std: true });
+		}
+		return { message: syncMessage(result), std: true };
 	},
 
 	upload: async ({ locals, platform, request }) => {

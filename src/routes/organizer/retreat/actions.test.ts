@@ -454,3 +454,21 @@ describe('Bluesky posts', () => {
 		expect(await run('bskyRemove', { db, form: { uri: '' } })).toMatchObject({ status: 400 });
 	});
 });
+
+describe('standard.site', () => {
+	it('load reports publishing off when the env has no publisher', async () => {
+		const data = await runLoad({ db: sqliteD1(), method: 'GET' });
+		expect(data.standardSite).toEqual({ configured: false, publication: null });
+	});
+
+	it('Sync now refuses when not configured and reports in its own panel', async () => {
+		expect(await run('standardSync', { db: sqliteD1() })).toMatchObject({
+			status: 400,
+			data: { message: 'standard.site publishing isn’t set up', std: true }
+		});
+	});
+
+	it('Sync now is organizer/developer only', async () => {
+		await expect(run('standardSync', { db: sqliteD1(), did: 'did:plc:stranger' })).rejects.toMatchObject({ status: 404 });
+	});
+});

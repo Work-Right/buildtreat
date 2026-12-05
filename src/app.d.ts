@@ -25,6 +25,10 @@ declare global {
 				BSKY_DM_HANDLE?: string;
 				BSKY_DM_APP_PASSWORD?: string;
 				BSKY_DM_PDS?: string;
+				/** standard.site publisher DID (var) + app password (secret); see lib/server/site/standard-site.ts. */
+				STANDARD_SITE_DID?: string;
+				STANDARD_SITE_APP_PASSWORD?: string;
+				STANDARD_SITE_PDS?: string;
 				OAUTH_SESSIONS: KVNamespace;
 				OAUTH_STATES: KVNamespace;
 				PROFILE_CACHE: KVNamespace;

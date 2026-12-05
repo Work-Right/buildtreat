@@ -1,0 +1,369 @@
+import type { D1Database } from '@cloudflare/workers-types';
+import { retreat, siteHome } from '$lib/content';
+import { listUpdates, type Section } from './sections';
+import { encodeTid } from './tid';
+
+/**
+ * standard.site publishing (https://standard.site): the retreat site as a
+ * `site.standard.publication` record and each **public** update as a
+ * `site.standard.document`, written to the publisher's repo.
+ *
+ * Shape of the integration:
+ * - Records live in the repo of `STANDARD_SITE_DID`, written with an app
+ *   password (`STANDARD_SITE_APP_PASSWORD`). The organizer's OAuth session
+ *   is identity-only (`atproto` scope), so it can't write records — the same
+ *   reason DM broadcasts use an app password (`messaging/bsky-dm.ts`).
+ * - Record keys are deterministic TIDs (`tid.ts`): the publication has one
+ *   fixed key, each update's key comes from its row id. Publishing is an
+ *   idempotent `putRecord`, and the site never stores what it wrote.
+ * - `syncStandardSite` reconciles the repo with the database: put the
+ *   publication, put every public update, delete this publication's
+ *   documents that are no longer public (or no longer exist).
+ * - Invited and hidden updates are never written. Records are public.
+ * - Verification: `/.well-known/site.standard.publication` returns
+ *   `publicationUri`, and `/updates/[id]` carries
+ *   `<link rel="site.standard.document">` for public updates.
+ * - No `content` union entry: standard.site leaves the format open and no
+ *   markdown type is standard; readers get `textContent` + the canonical URL.
+ */
+
+export const PUBLICATION_NSID = 'site.standard.publication';
+export const DOCUMENT_NSID = 'site.standard.document';
+
+/** The slice of Platform env this module reads. */
+export interface StandardSiteEnv {
+	/** Publisher's DID; records live in this repo. Public (a wrangler var). */
+	STANDARD_SITE_DID?: string;
+	/** App password for that account (a wrangler secret). */
+	STANDARD_SITE_APP_PASSWORD?: string;
+	/** PDS origin override; by default it's read from the DID document. */
+	STANDARD_SITE_PDS?: string;
+}
+
+/** Fixed host for did:plc documents (never derived from input). */
+const PLC_DIRECTORY = 'https://plc.directory';
+const DID_RE = /^did:(plc:[a-z2-7]{24}|web:[a-zA-Z0-9.%-]+)$/;
+
+/** Publication key: a fixed TID (the project's start, 2026-08-04). */
+const PUBLICATION_MICROS = BigInt(Date.UTC(2026, 7, 4)) * 1000n;
+/** Document keys: a fixed base (the retreat's first day) plus the update id. */
+const DOCUMENT_BASE_MICROS = BigInt(Date.UTC(2026, 11, 4)) * 1000n;
+
+export function publisherDid(env: StandardSiteEnv): string | null {
+	const did = env.STANDARD_SITE_DID?.trim();
+	return did && DID_RE.test(did) ? did : null;
+}
+
+/** Both the DID and the app password are set: the integration is on. */
+export function standardSiteConfigured(env: StandardSiteEnv): boolean {
+	return publisherDid(env) !== null && Boolean(env.STANDARD_SITE_APP_PASSWORD);
+}
+
+export const publicationRkey = (): string => encodeTid(PUBLICATION_MICROS, 0);
+export const documentRkey = (updateId: number): string => encodeTid(DOCUMENT_BASE_MICROS + BigInt(updateId), 1);
+
+export const publicationUri = (did: string): string => `at://${did}/${PUBLICATION_NSID}/${publicationRkey()}`;
+export const documentUri = (did: string, updateId: number): string => `at://${did}/${DOCUMENT_NSID}/${documentRkey(updateId)}`;
+
+/** The update's own page; also the document's `path`. */
+export const updatePath = (updateId: number): string => `/updates/${updateId}`;
+
+/** Only public updates are published. */
+export function isPublishable(s: Section): s is Section & { publishedAt: string } {
+	return s.kind === 'update' && s.visibility === 'public' && s.publishedAt !== null;
+}
+
+/**
+ * Markdown → plain text for `textContent` / `description`: links keep their
+ * text, emphasis and heading/quote markers go, list items become "• ",
+ * paragraphs stay separated by a blank line.
+ */
+export function plainText(markdown: string): string {
+	return markdown
+		.replace(/\r\n?/g, '\n')
+		.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+		.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+		.split('\n')
+		.map((line) =>
+			line
+				.replace(/^\s{0,3}#{1,6}\s+/, '')
+				.replace(/^\s{0,3}>\s?/, '')
+				.replace(/^(\s*)[-*+]\s+/, '$1• ')
+				.replace(/(\*\*|__)(.+?)\1/g, '$2')
+				.replace(/(^|[^\w*])[*_]([^*_\n]+)[*_](?=[^\w*]|$)/g, '$1$2')
+				.replace(/`([^`]*)`/g, '$1')
+				.trimEnd()
+		)
+		.join('\n')
+		.replace(/\n{3,}/g, '\n\n')
+		.trim();
+}
+
+/** Short excerpt: the first paragraph, cut at a word near `max` chars. */
+export function excerpt(text: string, max = 280): string {
+	const first = text.split('\n\n')[0].replace(/\s+/g, ' ').trim();
+	if (first.length <= max) return first;
+	const cut = first.slice(0, max);
+	const space = cut.lastIndexOf(' ');
+	return `${(space > max * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+/** Noon Pacific (20:00 UTC in December) on the update's calendar date. */
+export function publishedAtIso(date: string): string {
+	return `${date}T20:00:00.000Z`;
+}
+
+/** Strip trailing slashes from the site origin (standard.site asks for none). */
+const baseUrl = (origin: string): string => origin.replace(/\/+$/, '');
+
+export function publicationRecord(origin: string): Record<string, unknown> {
+	return {
+		$type: PUBLICATION_NSID,
+		url: baseUrl(origin),
+		name: retreat.name,
+		description: siteHome.fallbackDescription,
+		preferences: { showInDiscover: true }
+	};
+}
+
+export function documentRecord(update: Section & { publishedAt: string }, did: string): Record<string, unknown> {
+	const text = plainText(update.body);
+	const description = excerpt(text);
+	const edited = new Date(update.updatedAt);
+	return {
+		$type: DOCUMENT_NSID,
+		site: publicationUri(did),
+		path: updatePath(update.id),
+		title: update.title,
+		publishedAt: publishedAtIso(update.publishedAt),
+		...(Number.isNaN(edited.getTime()) ? {} : { updatedAt: edited.toISOString() }),
+		...(description ? { description } : {}),
+		...(text ? { textContent: text } : {})
+	};
+}
+
+/* ── XRPC with an app-password session ─────────────────────────────── */
+
+export interface PublishSession {
+	/** The publisher's PDS: sign-in and repo writes both go here. */
+	pds: string;
+	did: string;
+	accessJwt: string;
+}
+
+export type SyncResult =
+	| { ok: true; published: number; removed: number }
+	| { ok: false; code: string; detail?: string };
+
+type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+async function xrpcErrorCode(res: Response): Promise<{ code: string; detail?: string }> {
+	try {
+		const body = (await res.json()) as { error?: unknown; message?: unknown };
+		return {
+			code: typeof body.error === 'string' ? body.error : `HTTP_${res.status}`,
+			...(typeof body.message === 'string' ? { detail: body.message } : {})
+		};
+	} catch {
+		return { code: `HTTP_${res.status}` };
+	}
+}
+
+/**
+ * Where the publisher's repo lives: the override, else the `#atproto_pds`
+ * service in the DID document — plc.directory for did:plc, the domain's
+ * did.json for did:web (the DID itself comes from config, not input).
+ */
+export async function resolvePds(
+	did: string,
+	env: StandardSiteEnv,
+	fetchFn: FetchLike = fetch
+): Promise<{ ok: true; pds: string } | { ok: false; code: string; detail?: string }> {
+	const override = env.STANDARD_SITE_PDS?.trim();
+	if (override) {
+		try {
+			const url = new URL(override);
+			if (url.protocol === 'https:') return { ok: true, pds: url.origin };
+		} catch {
+			/* reported below */
+		}
+		return { ok: false, code: 'BAD_CONFIG', detail: 'STANDARD_SITE_PDS must be an https URL' };
+	}
+	const docUrl = did.startsWith('did:plc:')
+		? `${PLC_DIRECTORY}/${did}`
+		: `https://${decodeURIComponent(did.slice('did:web:'.length))}/.well-known/did.json`;
+	let res: Response;
+	try {
+		res = await fetchFn(docUrl, { signal: AbortSignal.timeout(10_000), headers: { Accept: 'application/json' } });
+	} catch (e) {
+		return { ok: false, code: 'NETWORK', detail: String(e) };
+	}
+	if (!res.ok) return { ok: false, code: 'DID_RESOLUTION', detail: `HTTP ${res.status} from ${new URL(docUrl).host}` };
+	let doc: unknown;
+	try {
+		doc = await res.json();
+	} catch {
+		return { ok: false, code: 'DID_RESOLUTION', detail: 'DID document is not JSON' };
+	}
+	const pds = pdsFromDidDoc(doc);
+	return pds ? { ok: true, pds } : { ok: false, code: 'DID_RESOLUTION', detail: 'DID document names no https PDS' };
+}
+
+/** The `#atproto_pds` endpoint from a DID document, if it has one. */
+function pdsFromDidDoc(doc: unknown): string | null {
+	const services = (doc as { service?: unknown })?.service;
+	if (!Array.isArray(services)) return null;
+	for (const s of services as Array<{ id?: unknown; type?: unknown; serviceEndpoint?: unknown }>) {
+		if ((s.id === '#atproto_pds' || s.type === 'AtprotoPersonalDataServer') && typeof s.serviceEndpoint === 'string') {
+			try {
+				const url = new URL(s.serviceEndpoint);
+				if (url.protocol === 'https:') return url.origin;
+			} catch {
+				/* malformed endpoint: try the next service entry */
+			}
+		}
+	}
+	return null;
+}
+
+export async function createPublishSession(
+	env: StandardSiteEnv,
+	fetchFn: FetchLike = fetch
+): Promise<{ ok: true; session: PublishSession } | { ok: false; code: string; detail?: string }> {
+	const did = publisherDid(env);
+	if (!did || !env.STANDARD_SITE_APP_PASSWORD) return { ok: false, code: 'NOT_CONFIGURED' };
+	const resolved = await resolvePds(did, env, fetchFn);
+	if (!resolved.ok) return resolved;
+	const host = resolved.pds;
+	let res: Response;
+	try {
+		res = await fetchFn(`${host}/xrpc/com.atproto.server.createSession`, {
+			method: 'POST',
+			signal: AbortSignal.timeout(10_000),
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ identifier: did, password: env.STANDARD_SITE_APP_PASSWORD })
+		});
+	} catch (e) {
+		return { ok: false, code: 'NETWORK', detail: String(e) };
+	}
+	if (!res.ok) return { ok: false, ...(await xrpcErrorCode(res)) };
+	let body: { did?: unknown; accessJwt?: unknown; didDoc?: unknown };
+	try {
+		body = (await res.json()) as typeof body;
+	} catch {
+		return { ok: false, code: 'BAD_RESPONSE', detail: 'createSession returned non-JSON' };
+	}
+	if (typeof body.accessJwt !== 'string' || body.did !== did) {
+		// A session for some other account would write records under the wrong DID.
+		return { ok: false, code: 'BAD_RESPONSE', detail: 'createSession returned no token or a different account' };
+	}
+	return { ok: true, session: { pds: host, did, accessJwt: body.accessJwt } };
+}
+
+async function repoCall(
+	session: PublishSession,
+	nsid: string,
+	init: { method: 'GET'; query: Record<string, string> } | { method: 'POST'; body: unknown },
+	fetchFn: FetchLike
+): Promise<{ ok: true; body: unknown } | { ok: false; code: string; detail?: string }> {
+	const query = init.method === 'GET' ? `?${new URLSearchParams(init.query)}` : '';
+	let res: Response;
+	try {
+		res = await fetchFn(`${session.pds}/xrpc/${nsid}${query}`, {
+			method: init.method,
+			signal: AbortSignal.timeout(10_000),
+			headers: {
+				Authorization: `Bearer ${session.accessJwt}`,
+				...(init.method === 'POST' ? { 'Content-Type': 'application/json' } : {})
+			},
+			...(init.method === 'POST' ? { body: JSON.stringify(init.body) } : {})
+		});
+	} catch (e) {
+		return { ok: false, code: 'NETWORK', detail: String(e) };
+	}
+	if (!res.ok) return { ok: false, ...(await xrpcErrorCode(res)) };
+	try {
+		return { ok: true, body: await res.json() };
+	} catch {
+		return { ok: false, code: 'BAD_RESPONSE', detail: `${nsid} returned non-JSON` };
+	}
+}
+
+const putRecord = (s: PublishSession, collection: string, rkey: string, record: unknown, f: FetchLike) =>
+	repoCall(s, 'com.atproto.repo.putRecord', { method: 'POST', body: { repo: s.did, collection, rkey, record } }, f);
+
+/** Record keys of every document in the repo whose `site` is this publication. */
+async function ourDocumentRkeys(
+	session: PublishSession,
+	fetchFn: FetchLike
+): Promise<{ ok: true; rkeys: string[] } | { ok: false; code: string; detail?: string }> {
+	const site = publicationUri(session.did);
+	const rkeys: string[] = [];
+	let cursor: string | undefined;
+	// 100 per page; a retreat's worth of updates fits in one, the cap is a guard.
+	for (let page = 0; page < 50; page++) {
+		const listed = await repoCall(
+			session,
+			'com.atproto.repo.listRecords',
+			{ method: 'GET', query: { repo: session.did, collection: DOCUMENT_NSID, limit: '100', ...(cursor ? { cursor } : {}) } },
+			fetchFn
+		);
+		if (!listed.ok) return listed;
+		const body = listed.body as { records?: Array<{ uri?: unknown; value?: { site?: unknown } }>; cursor?: unknown };
+		for (const r of body.records ?? []) {
+			if (typeof r.uri !== 'string' || r.value?.site !== site) continue;
+			rkeys.push(r.uri.slice(r.uri.lastIndexOf('/') + 1));
+		}
+		if (typeof body.cursor !== 'string' || !body.records?.length) break;
+		cursor = body.cursor;
+	}
+	return { ok: true, rkeys };
+}
+
+/**
+ * Bring the publisher's repo in line with the database. Safe to run any
+ * time and repeatedly: puts are idempotent, and only documents whose `site`
+ * is this publication are ever deleted.
+ */
+export async function syncStandardSite(
+	db: D1Database,
+	env: StandardSiteEnv,
+	origin: string,
+	fetchFn: FetchLike = fetch
+): Promise<SyncResult> {
+	const signedIn = await createPublishSession(env, fetchFn);
+	if (!signedIn.ok) return signedIn;
+	const session = signedIn.session;
+
+	const pub = await putRecord(session, PUBLICATION_NSID, publicationRkey(), publicationRecord(origin), fetchFn);
+	if (!pub.ok) return pub;
+
+	let updates: Section[];
+	try {
+		updates = await listUpdates(db);
+	} catch (e) {
+		return { ok: false, code: 'DB_ERROR', detail: String(e) };
+	}
+	const publishable = updates.filter(isPublishable);
+	for (const u of publishable) {
+		const put = await putRecord(session, DOCUMENT_NSID, documentRkey(u.id), documentRecord(u, session.did), fetchFn);
+		if (!put.ok) return put;
+	}
+
+	const existing = await ourDocumentRkeys(session, fetchFn);
+	if (!existing.ok) return existing;
+	const keep = new Set(publishable.map((u) => documentRkey(u.id)));
+	let removed = 0;
+	for (const rkey of existing.rkeys) {
+		if (keep.has(rkey)) continue;
+		const del = await repoCall(
+			session,
+			'com.atproto.repo.deleteRecord',
+			{ method: 'POST', body: { repo: session.did, collection: DOCUMENT_NSID, rkey } },
+			fetchFn
+		);
+		if (!del.ok) return del;
+		removed++;
+	}
+	return { ok: true, published: publishable.length, removed };
+}
