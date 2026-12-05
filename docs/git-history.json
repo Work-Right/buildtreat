@@ -8,12 +8,12 @@
     "files_changed": 4
   },
   {
-    "hash": "7b5eef12c5022dea46f01722e9c4e8a268d44c8b",
-    "short_hash": "7b5eef1",
+    "hash": "02cd9f2c30e8bbc088ce1d3cbb722cd8b7158248",
+    "short_hash": "02cd9f2",
     "author": "Bryan Guffey",
-    "date": "2026-12-04T21:00:01-08:00",
-    "message": "docs: spec + spike findings for EmDash plugin extraction and site port\n\nRefs chainlink #150.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 3
+    "date": "2026-12-04T21:11:10-08:00",
+    "message": "docs: record EmDash port decisions; draft upstream atproto visitor sign-in feature plan\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 4
   },
   {
     "hash": "7b5eef12c5022dea46f01722e9c4e8a268d44c8b",

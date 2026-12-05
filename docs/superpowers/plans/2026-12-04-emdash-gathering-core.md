@@ -511,3 +511,20 @@ TDD, then commit `feat: import buildtreat D1 export`.
 - Plan 4: React admin pages, including the form builder adapted from plugin-forms.
 - Plan 5: site repo, which covers the Astro theme, Svelte islands, the seed form, plugin-atproto config and the return-to middleware.
 - Plan 6: cutover.
+
+## Execution notes (2026-12-04)
+
+Tasks 1–12 are implemented on `Work-Right/emdash-plugin-gathering` branch `feat/core`: 18 commits, 99 tests, `tsc` clean. Deviations from the plan above:
+
+- **`validation.pattern` was removed**, along with the `safe-pattern` heuristic that briefly replaced it. Security review showed that any heuristic check for nested quantifiers can be bypassed. With the feature gone, no organizer-written regex runs on visitor input. The schema is strict, so a posted `pattern` gets a 400.
+- **`registrations/export` declares `response: "raw"`.** Without it, EmDash wraps `pluginResponse()` in `{ success, data }`. The end-to-end smoke test caught this; the unit fakes couldn't.
+- **`didFromUser` requires a base32 did:plc id.** The trust boundary is documented: only Admins can change a user's email.
+- **End-to-end smoke test** in the scratch EmDash 1.7.0 site:
+  - form save and activate;
+  - DID invite;
+  - visitor `me` / `register` (with a 400 when the agreement is missing) / `decline` / re-register;
+  - Subscriber calling an admin route gets 403;
+  - anonymous call gets 401;
+  - missing CSRF header gets `CSRF_REJECTED`;
+  - an invalid form gets a 400 with the issues listed;
+  - CSV export returns `text/csv`.
