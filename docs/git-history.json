@@ -1,11 +1,11 @@
 [
   {
-    "hash": "0edd2838e1bde291ee3a6c3b142fcd82e7959e37",
-    "short_hash": "0edd283",
+    "hash": "86ed6625a33a35de1c7e9db0e77164b78eee91cc",
+    "short_hash": "86ed662",
     "author": "Bryan Guffey",
-    "date": "2026-12-05T12:20:32-08:00",
-    "message": "Merge remote-tracking branch 'origin/main' into sesh/extract-and-convert-to-plugin",
-    "files_changed": 0
+    "date": "2026-12-05T12:21:04-08:00",
+    "message": "chore: keep main's git-history records after merging main\n\nThe keep-ours export driver kept this branch's copy, dropping 3 records from main.\nUnion of main's and the regenerated records, deduplicated by hash (exporter quirk: #156).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 2
   },
   {
     "hash": "fbda0ff559bc94779ce1ba97269d7dcbe975e20f",

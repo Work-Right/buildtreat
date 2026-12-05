@@ -128,8 +128,11 @@ export function isDid(s: string): boolean { return /^did:(plc|web):[a-z0-9._:%-]
 export function didFromUser(user: { email: string } | null | undefined): string | null {
   const m = user ? SYNTHETIC.exec(user.email) : null;
   if (!m) return null;
-  // did:web ids encode ':' as '-' too, but did:plc ids never contain '-'; only plc is lossless.
-  const did = m[1] === "plc" ? `did:plc:${m[2]}` : `did:web:${m[2]!.replaceAll("-", ":")}`;
+  // ':' and '-' both became '-'. did:plc ids are base32 (no '-'), so they round-trip.
+  // A did:web id containing '-' is ambiguous: refuse it rather than guess.
+  if (m[1] === "plc") return /^[a-z2-7]+$/i.test(m[2]!) ? `did:plc:${m[2]}` : null;
+  if (m[2]!.includes("-")) return null;
+  const did = `did:web:${m[2]}`;
   return isDid(did) ? did : null;
 }
 export type Tier = "organizer" | "invited" | "public";
@@ -183,7 +186,8 @@ Tests:
 - `matchInvite(coll, kind, who: {did: string; verifiedHandle: string | null}): Promise<boolean>`
   - First: a query with `{kind, did}` that finds a row means a match.
   - Else, when `verifiedHandle` is set: query `{kind, handle: verifiedHandle}`.
-  - If that row's `did === null`, pin it with `updateIf(id, {where: {did: null}, set: {did}})` and treat it as a match, even when the pin raced and lost but the winner's DID is the same.
+  - If that row's `did === null`, pin it with `updateIf(id, {where: {did: null}, set: {did}})`. If the pin applied, it's a match.
+  - If the pin didn't apply (another sign-in won the race), re-read the row and match **only** when `row.did === who.did`. A row pinned to any other DID never matches.
   - If `row.did === who.did`, it's a match.
   - Otherwise (the handle is pinned to a different DID) there's no match.
 
@@ -221,7 +225,7 @@ export type FieldType = "text" | "email" | "textarea" | "number" | "tel" | "url"
   | "select" | "radio" | "checkbox" | "checkbox-group" | "hidden" | "agreement" | "heading";
 export interface FieldOption { label: string; value: string }
 export interface FieldCondition { field: string; op: "eq" | "neq" | "filled" | "empty"; value?: string }
-export interface FieldValidation { minLength?: number; maxLength?: number; min?: number; max?: number; pattern?: string; patternMessage?: string }
+export interface FieldValidation { minLength?: number; maxLength?: number; min?: number; max?: number }
 export interface AgreementDoc { title: string; body: string; version: string }
 export interface FormField {
   id: string; type: FieldType; label: string; name: string; placeholder?: string; helpText?: string;
@@ -243,7 +247,7 @@ export type Answers = Record<string, AnswerValue>;
 - `select`, `radio` and `checkbox-group` need ≥1 option, with unique values;
 - `agreement` needs `agreement` with a non-empty title, body ≤ 20,000 chars and version ≤ 64;
 - a `condition.field` must name a field that appears **earlier** in page order, which blocks cycles;
-- `validation.pattern` ≤ 200 chars and must compile (`new RegExp`);
+- no `validation.pattern`: the validation object is strict, so a posted `pattern` is a 400 (organizer regexes would run on visitor input; see the execution notes);
 - ≤ 20 pages and ≤ 200 fields total;
 - `settings.deadline` is null or an ISO date-time.
 
@@ -307,7 +311,7 @@ Rules:
 - `url`: only `https:` and `http:` URLs (checked with `URL.canParse`).
 - `date`: `/^\d{4}-\d{2}-\d{2}$/`.
 - `select` / `radio`: the value must be one of the options.
-- `validation.minLength` / `maxLength` / `min` / `max` / `pattern` are applied, using `patternMessage` as the error.
+- `validation.minLength` / `maxLength` / `min` / `max` are applied. There is no regex rule.
 - Agreements: each accepted `agreement` field records `agreements[field.name] = field.agreement.version` and is **not** copied into `answers`.
 - With `skipAgreements`, agreement fields are neither required nor recorded. Organizer edits use this.
 - Error messages are short, human sentences ("Required.", "Enter a valid email.", "Choose one of the listed options.").
@@ -319,7 +323,7 @@ Tests:
 - unknown keys in `raw` are ignored;
 - an agreement records its version and stays out of `answers`;
 - `skipAgreements`;
-- pattern with a custom message.
+- length and range rules.
 
 TDD, then commit `feat: validate and coerce registration answers`.
 
