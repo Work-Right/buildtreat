@@ -2716,6 +2716,193 @@
       "created_at": "2026-12-04T19:48:15.189342-08:00",
       "updated_at": "2026-12-04T19:48:15.189342-08:00",
       "metadata_json": "{\"branch\":\"feat/standard-site\",\"commit\":\"055d524\",\"confidence\":85}"
+    },
+    {
+      "id": 248,
+      "change_id": "49396b28-4581-497a-8c7d-fb24a407e532",
+      "node_type": "goal",
+      "title": "Builder photos + bios in opening post; evaluate rich composer",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T20:15:46.465995-08:00",
+      "updated_at": "2026-12-04T20:15:46.465995-08:00",
+      "metadata_json": "{\"branch\":\"sesh/format-post-with-photos-and-bios\",\"confidence\":80,\"prompt\":\"Okay, one other thing I want to do. I want to be able to put in photos and bios for each of the builders of the retreat in this opening post, and I don't know if the Markdown we have is going to cut it for formatting. How should we build this initial post, and do we need to upgrade our composer to something more WYSIWYG, since we will have media and such going forward? Don't necessarily build something yourself, look at what's out there that we can adapt.\"}"
+    },
+    {
+      "id": 249,
+      "change_id": "ac69e8ce-cda1-4adb-83b8-10dbb85ac395",
+      "node_type": "option",
+      "title": "Keep markdown; add builders directive rendering profile cards from DIDs",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T20:15:46.509886-08:00",
+      "updated_at": "2026-12-04T20:15:46.509886-08:00",
+      "metadata_json": "{\"branch\":\"sesh/format-post-with-photos-and-bios\",\"confidence\":70}"
+    },
+    {
+      "id": 250,
+      "change_id": "1526a0d1-99d8-49fb-b436-73dd2362c9c2",
+      "node_type": "option",
+      "title": "Swap composer to Edra/Tiptap WYSIWYG storing ProseMirror JSON",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T20:15:46.537772-08:00",
+      "updated_at": "2026-12-04T20:15:46.537772-08:00",
+      "metadata_json": "{\"branch\":\"sesh/format-post-with-photos-and-bios\",\"confidence\":70}"
+    },
+    {
+      "id": 251,
+      "change_id": "2afa0915-925a-457d-86b9-dca13eee6af7",
+      "node_type": "option",
+      "title": "Markdown-first WYSIWYG (Milkdown/Tiptap markdown ext) + publish blog.atmo.content.markdown",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T20:15:46.564967-08:00",
+      "updated_at": "2026-12-04T20:15:46.564967-08:00",
+      "metadata_json": "{\"branch\":\"sesh/format-post-with-photos-and-bios\",\"confidence\":70}"
+    },
+    {
+      "id": 252,
+      "change_id": "5950f201-52a9-4fa9-96a2-9de720927d31",
+      "node_type": "decision",
+      "title": "Keep markdown; builders fenced block w/ Bluesky-bio fallback + overrides; WYSIWYG deferred",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T20:17:51.912291-08:00",
+      "updated_at": "2026-12-04T20:17:51.912291-08:00",
+      "metadata_json": "{\"branch\":\"sesh/format-post-with-photos-and-bios\",\"confidence\":85}"
+    },
+    {
+      "id": 253,
+      "change_id": "14f44e72-0e70-4e47-8e2e-b67cdbcae683",
+      "node_type": "goal",
+      "title": "Assess extracting buildtreat into an EmDash CMS plugin + porting site to EmDash",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T20:21:02.753016-08:00",
+      "updated_at": "2026-12-04T20:21:02.753016-08:00",
+      "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"confidence\":70,\"prompt\":\"Look at what it would take to extract everything we built and turn it into a plugin for emdash cms by Cloudflare, which is built on atproto. We'd then also port this site over to emdash overall.\"}"
+    },
+    {
+      "id": 254,
+      "change_id": "e4511af4-7625-4f8f-bcb5-a44f795c5efa",
+      "node_type": "action",
+      "title": "Implemented builders fenced block + appview profile loader",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T20:23:29.166324-08:00",
+      "updated_at": "2026-12-04T20:23:29.166324-08:00",
+      "metadata_json": "{\"branch\":\"feat/builders-block\",\"commit\":\"3a96baa\",\"confidence\":90}"
+    },
+    {
+      "id": 255,
+      "change_id": "9336246b-dc5c-4657-bae4-85e58de26618",
+      "node_type": "observation",
+      "title": "EmDash sandboxed plugins can't see visitor identity on public routes, can't query raw SQL, and have 50ms CPU / 30 subrequests. Only a native plugin fits.",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T20:23:54.600815-08:00",
+      "updated_at": "2026-12-04T20:23:54.600815-08:00",
+      "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"confidence\":80}"
+    },
+    {
+      "id": 256,
+      "change_id": "2015c340-9ddb-438b-8252-c6dd3ea80e25",
+      "node_type": "outcome",
+      "title": "PR-Agent: negative cache for unresolved builders",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T20:54:47.734011-08:00",
+      "updated_at": "2026-12-04T20:54:47.734011-08:00",
+      "metadata_json": "{\"branch\":\"feat/builders-block\",\"commit\":\"749e166\",\"confidence\":90}"
+    },
+    {
+      "id": 257,
+      "change_id": "c2875627-3594-4f04-9113-54223ff61370",
+      "node_type": "outcome",
+      "title": "PR-Agent: per-request builders loader dedupes lookups",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T20:58:00.344707-08:00",
+      "updated_at": "2026-12-04T20:58:00.344707-08:00",
+      "metadata_json": "{\"branch\":\"feat/builders-block\",\"commit\":\"abe7b3d\",\"confidence\":90}"
+    },
+    {
+      "id": 258,
+      "change_id": "65c02683-e7b9-42d8-b47b-0c57e28e5cb3",
+      "node_type": "outcome",
+      "title": "Spike: Q1 DID reachable (yes), Q2 Atmosphere visitor signup (no — upstream PR or own OAuth), Q3 Svelte islands (yes, builds on CF), Q4 import via putMany route",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T20:58:48.953061-08:00",
+      "updated_at": "2026-12-04T20:58:48.953061-08:00",
+      "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"confidence\":90}"
+    },
+    {
+      "id": 259,
+      "change_id": "0823960c-b0d1-4d85-8f97-85eaa619bf7f",
+      "node_type": "action",
+      "title": "Wrote EmDash plugin extraction spec",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T21:00:08.447041-08:00",
+      "updated_at": "2026-12-04T21:00:08.447041-08:00",
+      "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"commit\":\"7b5eef1\",\"confidence\":85}"
+    },
+    {
+      "id": 260,
+      "change_id": "6414697b-8110-48b0-a04e-99ef6a483b7c",
+      "node_type": "decision",
+      "title": "Port to EmDash now; form builder for registration; upstream auth-atproto PR first (static allowedDIDs of attendees is fine meanwhile); name Work-Right/emdash-plugin-gathering",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T21:08:54.805342-08:00",
+      "updated_at": "2026-12-04T21:08:54.805342-08:00",
+      "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"confidence\":90,\"prompt\":\"1. We're porting now\\n2. Build the form builder - we should do it. \\n3. Yes, upstream first, that should be fine now, we're not going to have anyone who isn't already an attendee signing in at this point. \\n4. Works for me. \\n5. Let's do that tomorrow.\"}"
+    },
+    {
+      "id": 261,
+      "change_id": "13a5dbf3-e20b-474a-87a1-6385d838a970",
+      "node_type": "action",
+      "title": "Recorded port decisions + drafted upstream feature plan for Bryan to post",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T21:11:17.295807-08:00",
+      "updated_at": "2026-12-04T21:11:17.295807-08:00",
+      "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"commit\":\"02cd9f2\",\"confidence\":85}"
+    },
+    {
+      "id": 262,
+      "change_id": "55bce201-38cc-4a15-a7fc-e8f18de60303",
+      "node_type": "outcome",
+      "title": "Phase 1 plugin core implemented: 99 tests, E2E smoke against EmDash 1.7.0 passed",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T21:32:23.197022-08:00",
+      "updated_at": "2026-12-04T21:32:23.197022-08:00",
+      "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"confidence\":90}"
+    },
+    {
+      "id": 263,
+      "change_id": "9a96c429-bf2b-4d7a-902e-f955dea7ae30",
+      "node_type": "action",
+      "title": "D1 export + seed registration form for EmDash port (PR #67)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T23:00:48.993898-08:00",
+      "updated_at": "2026-12-04T23:00:48.993898-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-export-seed\",\"commit\":\"c6a6d6b\",\"confidence\":85}"
+    },
+    {
+      "id": 264,
+      "change_id": "d3436bf5-25d7-4ca0-a087-5956ed68c502",
+      "node_type": "action",
+      "title": "Fail-closed pass deletes a derived key only if the record is ours (PR #64 review fix)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T23:06:00.956314-08:00",
+      "updated_at": "2026-12-04T23:06:00.956314-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-export-seed\",\"commit\":\"589397c\",\"confidence\":85}"
     }
   ],
   "edges": [
@@ -5358,6 +5545,171 @@
       "weight": 1.0,
       "rationale": "implementation",
       "created_at": "2026-12-04T19:48:19.545983-08:00"
+    },
+    {
+      "id": 243,
+      "from_node_id": 248,
+      "to_node_id": 249,
+      "from_change_id": "49396b28-4581-497a-8c7d-fb24a407e532",
+      "to_change_id": "ac69e8ce-cda1-4adb-83b8-10dbb85ac395",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "candidate approach",
+      "created_at": "2026-12-04T20:15:46.518983-08:00"
+    },
+    {
+      "id": 244,
+      "from_node_id": 248,
+      "to_node_id": 250,
+      "from_change_id": "49396b28-4581-497a-8c7d-fb24a407e532",
+      "to_change_id": "1526a0d1-99d8-49fb-b436-73dd2362c9c2",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "candidate approach",
+      "created_at": "2026-12-04T20:15:46.546569-08:00"
+    },
+    {
+      "id": 245,
+      "from_node_id": 248,
+      "to_node_id": 251,
+      "from_change_id": "49396b28-4581-497a-8c7d-fb24a407e532",
+      "to_change_id": "2afa0915-925a-457d-86b9-dca13eee6af7",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "candidate approach",
+      "created_at": "2026-12-04T20:15:46.573748-08:00"
+    },
+    {
+      "id": 246,
+      "from_node_id": 249,
+      "to_node_id": 252,
+      "from_change_id": "ac69e8ce-cda1-4adb-83b8-10dbb85ac395",
+      "to_change_id": "5950f201-52a9-4fa9-96a2-9de720927d31",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "chosen: Bryan approved, bio fallback to Bluesky profile",
+      "created_at": "2026-12-04T20:17:51.918556-08:00"
+    },
+    {
+      "id": 247,
+      "from_node_id": 252,
+      "to_node_id": 254,
+      "from_change_id": "5950f201-52a9-4fa9-96a2-9de720927d31",
+      "to_change_id": "e4511af4-7625-4f8f-bcb5-a44f795c5efa",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "implementation",
+      "created_at": "2026-12-04T20:23:29.173152-08:00"
+    },
+    {
+      "id": 248,
+      "from_node_id": 253,
+      "to_node_id": 255,
+      "from_change_id": "14f44e72-0e70-4e47-8e2e-b67cdbcae683",
+      "to_change_id": "9336246b-dc5c-4657-bae4-85e58de26618",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "feasibility finding",
+      "created_at": "2026-12-04T20:23:54.614901-08:00"
+    },
+    {
+      "id": 250,
+      "from_node_id": 254,
+      "to_node_id": 256,
+      "from_change_id": "e4511af4-7625-4f8f-bcb5-a44f795c5efa",
+      "to_change_id": "2015c340-9ddb-438b-8252-c6dd3ea80e25",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "review fix",
+      "created_at": "2026-12-04T20:54:59.141774-08:00"
+    },
+    {
+      "id": 251,
+      "from_node_id": 254,
+      "to_node_id": 257,
+      "from_change_id": "e4511af4-7625-4f8f-bcb5-a44f795c5efa",
+      "to_change_id": "c2875627-3594-4f04-9113-54223ff61370",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "review fix",
+      "created_at": "2026-12-04T20:58:00.351375-08:00"
+    },
+    {
+      "id": 252,
+      "from_node_id": 255,
+      "to_node_id": 258,
+      "from_change_id": "9336246b-dc5c-4657-bae4-85e58de26618",
+      "to_change_id": "65c02683-e7b9-42d8-b47b-0c57e28e5cb3",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "spike result",
+      "created_at": "2026-12-04T20:58:50.893207-08:00"
+    },
+    {
+      "id": 253,
+      "from_node_id": 253,
+      "to_node_id": 259,
+      "from_change_id": "14f44e72-0e70-4e47-8e2e-b67cdbcae683",
+      "to_change_id": "0823960c-b0d1-4d85-8f97-85eaa619bf7f",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "spec",
+      "created_at": "2026-12-04T21:00:14.243245-08:00"
+    },
+    {
+      "id": 254,
+      "from_node_id": 259,
+      "to_node_id": 260,
+      "from_change_id": "0823960c-b0d1-4d85-8f97-85eaa619bf7f",
+      "to_change_id": "6414697b-8110-48b0-a04e-99ef6a483b7c",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Bryan's answers to spec §8",
+      "created_at": "2026-12-04T21:08:54.819785-08:00"
+    },
+    {
+      "id": 255,
+      "from_node_id": 260,
+      "to_node_id": 261,
+      "from_change_id": "6414697b-8110-48b0-a04e-99ef6a483b7c",
+      "to_change_id": "13a5dbf3-e20b-474a-87a1-6385d838a970",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "implements decisions",
+      "created_at": "2026-12-04T21:11:28.958416-08:00"
+    },
+    {
+      "id": 256,
+      "from_node_id": 261,
+      "to_node_id": 262,
+      "from_change_id": "13a5dbf3-e20b-474a-87a1-6385d838a970",
+      "to_change_id": "55bce201-38cc-4a15-a7fc-e8f18de60303",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Phase 1 execution",
+      "created_at": "2026-12-04T21:32:25.945958-08:00"
+    },
+    {
+      "id": 257,
+      "from_node_id": 260,
+      "to_node_id": 263,
+      "from_change_id": "6414697b-8110-48b0-a04e-99ef6a483b7c",
+      "to_change_id": "9a96c429-bf2b-4d7a-902e-f955dea7ae30",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Plan 5a",
+      "created_at": "2026-12-04T23:00:49.009048-08:00"
+    },
+    {
+      "id": 258,
+      "from_node_id": 247,
+      "to_node_id": 264,
+      "from_change_id": "0d419f1f-727f-4999-b3a4-0f3e58e62fc3",
+      "to_change_id": "d3436bf5-25d7-4ca0-a087-5956ed68c502",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "PR #64 review fix (backfilled)",
+      "created_at": "2026-12-04T23:06:00.978104-08:00"
     }
   ]
 }

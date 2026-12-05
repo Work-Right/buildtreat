@@ -1,0 +1,341 @@
+{
+	"name": "Registration",
+	"slug": "registration",
+	"settings": {
+		"deadline": "2026-09-21T06:59:59Z",
+		"submitLabel": "Register",
+		"declineLabel": "I can’t make it",
+		"confirmationMessage": "You’re registered."
+	},
+	"pages": [
+		{
+			"title": "You’re in.",
+			"fields": [
+				{
+					"id": "h_contact",
+					"type": "heading",
+					"label": "Contact",
+					"name": "h_contact",
+					"required": false,
+					"width": "full"
+				},
+				{
+					"id": "name",
+					"type": "text",
+					"label": "Name",
+					"name": "name",
+					"required": true,
+					"width": "full"
+				},
+				{
+					"id": "email",
+					"type": "email",
+					"label": "Email",
+					"name": "email",
+					"required": true,
+					"width": "full"
+				},
+				{
+					"id": "phone",
+					"type": "tel",
+					"label": "Phone",
+					"name": "phone",
+					"required": false,
+					"width": "full",
+					"placeholder": "For day-of texts"
+				},
+				{
+					"id": "h_food",
+					"type": "heading",
+					"label": "Food",
+					"name": "h_food",
+					"required": false,
+					"width": "full",
+					"helpText": "Pick any"
+				},
+				{
+					"id": "dietary",
+					"type": "checkbox-group",
+					"label": "Food",
+					"name": "dietary",
+					"required": false,
+					"width": "full",
+					"options": [
+						{
+							"label": "Vegetarian",
+							"value": "vegetarian"
+						},
+						{
+							"label": "Vegan",
+							"value": "vegan"
+						},
+						{
+							"label": "Gluten-free",
+							"value": "gluten_free"
+						},
+						{
+							"label": "Dairy-free",
+							"value": "dairy_free"
+						},
+						{
+							"label": "Kosher",
+							"value": "kosher"
+						},
+						{
+							"label": "Halal",
+							"value": "halal"
+						},
+						{
+							"label": "Nut allergy",
+							"value": "nut_allergy"
+						},
+						{
+							"label": "Shellfish allergy",
+							"value": "shellfish_allergy"
+						}
+					]
+				},
+				{
+					"id": "dietary_other",
+					"type": "text",
+					"label": "Anything else about food",
+					"name": "dietary_other",
+					"required": false,
+					"width": "full",
+					"placeholder": "Allergies, strong dislikes, coffee opinions"
+				},
+				{
+					"id": "h_emergency",
+					"type": "heading",
+					"label": "Emergency contact",
+					"name": "h_emergency",
+					"required": false,
+					"width": "full"
+				},
+				{
+					"id": "emergency_name",
+					"type": "text",
+					"label": "Name",
+					"name": "emergency_name",
+					"required": true,
+					"width": "half",
+					"placeholder": "Who we call"
+				},
+				{
+					"id": "emergency_phone",
+					"type": "tel",
+					"label": "Phone",
+					"name": "emergency_phone",
+					"required": true,
+					"width": "half",
+					"placeholder": "+1"
+				},
+				{
+					"id": "h_accessibility",
+					"type": "heading",
+					"label": "Accessibility",
+					"name": "h_accessibility",
+					"required": false,
+					"width": "full",
+					"helpText": "Optional"
+				},
+				{
+					"id": "accessibility",
+					"type": "textarea",
+					"label": "Anything we should plan for",
+					"name": "accessibility",
+					"required": false,
+					"width": "full",
+					"placeholder": "Mobility, sensory, sleep, medical — whatever helps us set the house up right"
+				},
+				{
+					"id": "h_notes",
+					"type": "heading",
+					"label": "Anything else",
+					"name": "h_notes",
+					"required": false,
+					"width": "full",
+					"helpText": "Optional"
+				},
+				{
+					"id": "notes",
+					"type": "text",
+					"label": "Anything else",
+					"name": "notes",
+					"required": false,
+					"width": "full",
+					"placeholder": "Notes for the organizers"
+				},
+				{
+					"id": "h_travel",
+					"type": "heading",
+					"label": "Travel",
+					"name": "h_travel",
+					"required": false,
+					"width": "full",
+					"helpText": "Optional now · update anytime"
+				},
+				{
+					"id": "travel_mode",
+					"type": "radio",
+					"label": "Travel",
+					"name": "travel_mode",
+					"required": false,
+					"width": "full",
+					"options": [
+						{
+							"label": "Flying",
+							"value": "flying"
+						},
+						{
+							"label": "Driving",
+							"value": "driving"
+						},
+						{
+							"label": "Train",
+							"value": "train"
+						},
+						{
+							"label": "Other",
+							"value": "other"
+						}
+					]
+				},
+				{
+					"id": "travel_arrival",
+					"type": "text",
+					"label": "Arriving",
+					"name": "travel_arrival",
+					"required": false,
+					"width": "half",
+					"placeholder": "Fri afternoon, PSP"
+				},
+				{
+					"id": "travel_departure",
+					"type": "text",
+					"label": "Leaving",
+					"name": "travel_departure",
+					"required": false,
+					"width": "half",
+					"placeholder": "Mon morning"
+				},
+				{
+					"id": "travel_details",
+					"type": "text",
+					"label": "Details",
+					"name": "travel_details",
+					"required": false,
+					"width": "full",
+					"placeholder": "Flight numbers, rideshare offers"
+				},
+				{
+					"id": "h_support",
+					"type": "heading",
+					"label": "Travel support",
+					"name": "h_support",
+					"required": false,
+					"width": "full",
+					"helpText": "Lodging and food are covered. If getting here is the hard part, say so — we’re taking real numbers to Bluesky to size a travel fund."
+				},
+				{
+					"id": "support_need",
+					"type": "radio",
+					"label": "Getting to Palm Springs",
+					"name": "support_need",
+					"required": true,
+					"width": "full",
+					"options": [
+						{
+							"label": "I can cover it",
+							"value": "none"
+						},
+						{
+							"label": "I can cover some",
+							"value": "partial"
+						},
+						{
+							"label": "I can’t cover it",
+							"value": "full"
+						}
+					]
+				},
+				{
+					"id": "support_amount",
+					"type": "number",
+					"label": "Roughly how much would help?",
+					"name": "support_amount",
+					"required": true,
+					"width": "full",
+					"helpText": "US dollars — a best guess is fine",
+					"placeholder": "600",
+					"validation": {
+						"min": 1,
+						"max": 100000
+					},
+					"condition": {
+						"field": "support_need",
+						"op": "neq",
+						"value": "none"
+					}
+				},
+				{
+					"id": "support_contingent",
+					"type": "radio",
+					"label": "Does coming depend on it?",
+					"name": "support_contingent",
+					"required": true,
+					"width": "full",
+					"options": [
+						{
+							"label": "Yes — I can’t come without it",
+							"value": "yes"
+						},
+						{
+							"label": "No — I’ll come either way",
+							"value": "no"
+						}
+					],
+					"condition": {
+						"field": "support_need",
+						"op": "neq",
+						"value": "none"
+					}
+				},
+				{
+					"id": "h_agreements",
+					"type": "heading",
+					"label": "Agreements",
+					"name": "h_agreements",
+					"required": false,
+					"width": "full"
+				},
+				{
+					"id": "waiver",
+					"type": "agreement",
+					"label": "I agree to complete the waivers provided to me in a timely manner to attend the Builders’ Retreat",
+					"name": "waiver",
+					"required": true,
+					"width": "full",
+					"agreement": {
+						"title": "Waivers",
+						"body": "I agree to complete the waivers provided to me in a timely manner to attend the Builders’ Retreat",
+						"version": "v2"
+					}
+				},
+				{
+					"id": "coc",
+					"type": "agreement",
+					"label": "I’ll follow the code of conduct",
+					"name": "coc",
+					"required": true,
+					"width": "full",
+					"agreement": {
+						"title": "Code of conduct",
+						"body": "The retreat is a small group of builders living and working together for three nights. It only works if everyone feels safe and welcome.\n\nBe kind and generous. Assume good faith. Make room for people quieter than you.\n\nHarassment of any kind isn't tolerated — including unwelcome comments about someone's identity, unwanted physical contact or attention, deliberate intimidation, and photographing or recording people without consent. If someone asks you to stop, stop.\n\nRespect boundaries in shared space: quiet hours, closed doors, other people's food and belongings, and anyone's choice not to drink.\n\nIf something happens — to you or to someone else — tell Bryan (@chaosgreml.in) in person, by DM, or by text at the number on the itinerary. Reports are handled discreetly. Anyone asked to leave for violating this code covers their own way home.",
+						"version": "v1"
+					}
+				}
+			]
+		}
+	]
+}

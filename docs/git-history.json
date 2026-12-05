@@ -1,5 +1,61 @@
 [
   {
+    "hash": "fbda0ff559bc94779ce1ba97269d7dcbe975e20f",
+    "short_hash": "fbda0ff",
+    "author": "Bryan Guffey",
+    "date": "2026-12-04T23:12:25-08:00",
+    "message": "fix(emdash): read the export in one batched cf query for a consistent snapshot\n\nAddresses PR-Agent 'Inconsistent Snapshot' on #67: the three SELECTs now go in one\ncf d1 query call (one D1 batch) instead of three separate reads.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 3
+  },
+  {
+    "hash": "c6a6d6bf7b463b135577acd64193b1d4cc7da672",
+    "short_hash": "c6a6d6b",
+    "author": "Bryan Guffey",
+    "date": "2026-12-04T23:00:17-08:00",
+    "message": "fix(emdash): ignore GIT_* env when checking the export path\n\nInside git hooks GIT_DIR points at this repo, so the probe answered for it instead of\nthe output path. Caught by the pre-push test run.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 3
+  },
+  {
+    "hash": "02cd9f2c30e8bbc088ce1d3cbb722cd8b7158248",
+    "short_hash": "02cd9f2",
+    "author": "Bryan Guffey",
+    "date": "2026-12-04T21:11:10-08:00",
+    "message": "docs: record EmDash port decisions; draft upstream atproto visitor sign-in feature plan\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 4
+  },
+  {
+    "hash": "7b5eef12c5022dea46f01722e9c4e8a268d44c8b",
+    "short_hash": "7b5eef1",
+    "author": "Bryan Guffey",
+    "date": "2026-12-04T21:00:01-08:00",
+    "message": "docs: spec + spike findings for EmDash plugin extraction and site port\n\nRefs chainlink #150.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 3
+  },
+  {
+    "hash": "abe7b3da7d4b845cf4add5a3c3e3c06f204ee2da",
+    "short_hash": "abe7b3d",
+    "author": "Bryan Guffey",
+    "date": "2026-12-04T20:57:53-08:00",
+    "message": "perf(site): share builder profile lookups across a request\n\nSections and updates on / now use one per-request loader, so an actor is\nfetched at most once per render even on a cold cache.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 6
+  },
+  {
+    "hash": "749e166183cead5a06db07f392c4c6b96543a770",
+    "short_hash": "749e166",
+    "author": "Bryan Guffey",
+    "date": "2026-12-04T20:54:39-08:00",
+    "message": "perf(site): cache builder misses for 10 min after an answered lookup\n\nTypos and deleted accounts no longer hit the appview on every render.\nA failed or timed-out batch caches nothing, so an outage can't hide people.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 5
+  },
+  {
+    "hash": "3a96baa0a205bfd4431096d67be909a6ac91c5c6",
+    "short_hash": "3a96baa",
+    "author": "Bryan Guffey",
+    "date": "2026-12-04T20:23:14-08:00",
+    "message": "feat(site): builders block — people cards with Bluesky avatars and bio fallback\n\nA ```builders fence in section/update markdown renders one card per\nline (@handle (Name) — bio). Avatar, display name and verified handle come\nfrom the public appview (fixed host, KV-cached, timeout, never throws);\na written name or bio overrides the profile, and no bio falls back to the\nBluesky bio. Unresolved people show the typed handle unlinked. The console\npreview flags bad lines; standard.site text gets Name (@handle) — bio.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 17
+  },
+  {
     "hash": "589397cd592f077da61523c29008a339256334f5",
     "short_hash": "589397c",
     "author": "Bryan Guffey",
