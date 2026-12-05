@@ -15,6 +15,9 @@ import { cleanHandle } from './verified-handle';
 
 const CACHE_PREFIX = 'builder:v1:';
 const CACHE_TTL = 3600;
+/** A person the appview answered without (typo, deleted, invalid handle): don't ask again for 10 min. */
+const MISS_TTL = 600;
+const MISS = '{"miss":true}';
 const BATCH = 25;
 /** Upper bound on lookups per render; a post naming more shows the rest unhydrated. */
 export const MAX_BUILDERS = 100;
@@ -45,17 +48,19 @@ export function toBuilderProfile(raw: unknown): BuilderProfile | null {
 	};
 }
 
-async function fetchBatch(actors: string[], fetchFn: FetchLike, signal: AbortSignal): Promise<BuilderProfile[]> {
+/** The batch's profiles, or null when the appview didn't answer (nothing may be cached as a miss). */
+async function fetchBatch(actors: string[], fetchFn: FetchLike, signal: AbortSignal): Promise<BuilderProfile[] | null> {
 	const url = new URL('/xrpc/app.bsky.actor.getProfiles', APPVIEW);
 	for (const a of actors) url.searchParams.append('actors', a);
 	try {
 		const res = await fetchFn(url.href, { signal });
-		if (!res.ok) return [];
+		if (!res.ok) return null;
 		const body = (await res.json()) as { profiles?: unknown };
-		return Array.isArray(body.profiles) ? body.profiles.map(toBuilderProfile).filter((p): p is BuilderProfile => p !== null) : [];
+		if (!Array.isArray(body.profiles)) return null;
+		return body.profiles.map(toBuilderProfile).filter((p): p is BuilderProfile => p !== null);
 	} catch (e) {
 		console.error('builder profiles batch failed', e);
-		return [];
+		return null;
 	}
 }
 
@@ -80,6 +85,7 @@ export async function loadBuilderProfiles(
 			wanted.map(async (actor) => {
 				try {
 					const hit = deps.kv ? await deps.kv.get(CACHE_PREFIX + actor) : null;
+					if (hit === MISS) return;
 					const profile = hit ? toBuilderProfile(JSON.parse(hit)) : null;
 					if (profile) out[actor] = profile;
 					else misses.push(actor);
@@ -90,19 +96,25 @@ export async function loadBuilderProfiles(
 		);
 		const batches: string[][] = [];
 		for (let i = 0; i < misses.length; i += BATCH) batches.push(misses.slice(i, i + BATCH));
-		const found = (await Promise.all(batches.map((b) => fetchBatch(b, deps.fetch, controller.signal)))).flat();
+		const results = await Promise.all(batches.map((b) => fetchBatch(b, deps.fetch, controller.signal)));
 		const byKey = new Map<string, BuilderProfile>();
-		for (const p of found) {
-			byKey.set(p.did, p);
-			byKey.set(p.handle, p);
-		}
+		const answered = new Set<string>();
+		results.forEach((found, i) => {
+			if (!found) return;
+			for (const a of batches[i]) answered.add(a);
+			for (const p of found) {
+				byKey.set(p.did, p);
+				byKey.set(p.handle, p);
+			}
+		});
 		await Promise.all(
 			misses.map(async (actor) => {
 				const p = byKey.get(actor);
-				if (!p) return;
-				out[actor] = p;
+				if (p) out[actor] = p;
+				// Only a batch the appview answered can say someone is missing.
+				if (!p && !answered.has(actor)) return;
 				try {
-					await deps.kv?.put(CACHE_PREFIX + actor, JSON.stringify(p), { expirationTtl: CACHE_TTL });
+					await deps.kv?.put(CACHE_PREFIX + actor, p ? JSON.stringify(p) : MISS, { expirationTtl: p ? CACHE_TTL : MISS_TTL });
 				} catch (e) {
 					console.error('builder profile cache write failed', e);
 				}

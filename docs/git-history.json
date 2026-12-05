@@ -1,19 +1,27 @@
 [
   {
+    "hash": "3a96baa0a205bfd4431096d67be909a6ac91c5c6",
+    "short_hash": "3a96baa",
+    "author": "Bryan Guffey",
+    "date": "2026-12-04T20:23:14-08:00",
+    "message": "feat(site): builders block — people cards with Bluesky avatars and bio fallback\n\nA ```builders fence in section/update markdown renders one card per\nline (@handle (Name) — bio). Avatar, display name and verified handle come\nfrom the public appview (fixed host, KV-cached, timeout, never throws);\na written name or bio overrides the profile, and no bio falls back to the\nBluesky bio. Unresolved people show the typed handle unlinked. The console\npreview flags bad lines; standard.site text gets Name (@handle) — bio.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 17
+  },
+  {
+    "hash": "ee022d9acccf18f44618a9b5aa397a6ec7494331",
+    "short_hash": "ee022d9",
+    "author": "Bryan Guffey",
+    "date": "2026-12-04T20:11:11-08:00",
+    "message": "feat(site): publish public updates to standard.site (#64)\n\n* feat(site): publish public updates to standard.site\n\nEach public retreat update becomes a site.standard.document in the\npublisher's repo (STANDARD_SITE_DID, written with the\nSTANDARD_SITE_APP_PASSWORD secret), under a site.standard.publication\nfor buildersretre.at.\n\n- syncStandardSite reconciles the repo with D1: puts the publication and\n  every public update, deletes this publication's documents that are no\n  longer public. Record keys are deterministic TIDs (fixed for the\n  publication, derived from the update id), so writes are idempotent and\n  nothing is stored. The PDS comes from the DID document.\n- Runs in the background after each save/delete in the retreat console;\n  \"Sync now\" runs it on demand and reports.\n- /updates/[id]: each update's own page (the document's canonical URL),\n  same visibility tiers as /, with the site.standard.document link tag\n  for published updates. Stream titles link to it.\n- /.well-known/site.standard.publication returns the publication AT-URI\n  once publishing is configured.\n- ADR 0002 records the design.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(site): make standard.site sync converge when runs overlap\n\nA background sync per save plus Sync now can overlap. Each run now loops:\nread D1, delete withdrawn documents, put changed ones, and finishes only\non a round whose post-write read needs no writes (max 4, else\nUNSETTLED). A withdrawn update can no longer be left public, nor an old\nversion left on top, by a slower run. PR-Agent review on #64.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(site): standard.site sync fails closed on error or UNSETTLED\n\nA run that errors part-way (including a put whose response was lost) or\ngives up re-reads D1 and withdraws every document it knows of that isn't\npublishable now. Security review follow-up on #64.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(site): standard.site fail-closed pass runs even before the repo listing\n\nIf the publication put or listRecords fails, the sync still withdraws\nevery non-publishable update (keys derived from D1) plus ids the delete\naction just removed. Also regenerates the decision-graph exports\n(duplicate history entry). PR-Agent review on #64.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(site): fail-closed pass deletes a derived key only if the record is ours\n\nKeys derived from D1 ids are checked with getRecord; only a record whose\nsite is this publication is deleted, so another publication's document\nin the same repo is never touched. PR-Agent review on #64.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(site): fail-closed pass withdraws when record ownership is indeterminate\n\nA derived key is kept only when getRecord says it's absent or another\npublication's; a network/server error counts as ours and is withdrawn.\nSecurity review follow-up on #64.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(site): reuse the standard.site session and surface failed syncs\n\nThe app-password session is reused per isolate (memory only, <= 1 h,\none re-sign on an expired token) so bursts of saves don't hit the PDS's\ncreateSession rate limit. Each run's outcome is recorded in KV and the\nconsole calls out a failed last sync. PR-Agent review on #64.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 25
+  },
+  {
     "hash": "055d52453c26045564ef4197e20395e8d92727f0",
     "short_hash": "055d524",
     "author": "Bryan Guffey",
     "date": "2026-12-04T19:47:41-08:00",
     "message": "feat(site): publish public updates to standard.site\n\nEach public retreat update becomes a site.standard.document in the\npublisher's repo (STANDARD_SITE_DID, written with the\nSTANDARD_SITE_APP_PASSWORD secret), under a site.standard.publication\nfor buildersretre.at.\n\n- syncStandardSite reconciles the repo with D1: puts the publication and\n  every public update, deletes this publication's documents that are no\n  longer public. Record keys are deterministic TIDs (fixed for the\n  publication, derived from the update id), so writes are idempotent and\n  nothing is stored. The PDS comes from the DID document.\n- Runs in the background after each save/delete in the retreat console;\n  \"Sync now\" runs it on demand and reports.\n- /updates/[id]: each update's own page (the document's canonical URL),\n  same visibility tiers as /, with the site.standard.document link tag\n  for published updates. Stream titles link to it.\n- /.well-known/site.standard.publication returns the publication AT-URI\n  once publishing is configured.\n- ADR 0002 records the design.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 24
-  },
-  {
-    "hash": "37b574c2925de9a8aed26e0b5042385dda8fbe54",
-    "short_hash": "37b574c",
-    "author": "Bryan Guffey",
-    "date": "2026-12-04T19:13:20-08:00",
-    "message": "fix(site): add sign out to the retreat home and organizer rail (#63)\n\n* fix(site): add sign out to the retreat home and organizer rail\n\nThe survey pages had sign-out buttons, but the retreat home and the\norganizer console never did, so a signed-in visitor had no way out.\nThe home's status strip gains an account line (@handle for invited\nbuilders + Sign out); the organizer rail gets a quiet \"sign out\" link.\nBoth call logout() from @svelte-atproto/oauth/client, which revokes the\nserver session and reloads /.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(site): re-enable Sign out after logout() settles\n\nPR-Agent review on #63.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 7
   },
   {
     "hash": "64262a03ac413501eabc48c9e39118ec494a5c5f",

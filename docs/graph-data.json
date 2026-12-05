@@ -2782,6 +2782,28 @@
       "created_at": "2026-12-04T20:21:02.753016-08:00",
       "updated_at": "2026-12-04T20:21:02.753016-08:00",
       "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"confidence\":70,\"prompt\":\"Look at what it would take to extract everything we built and turn it into a plugin for emdash cms by Cloudflare, which is built on atproto. We'd then also port this site over to emdash overall.\"}"
+    },
+    {
+      "id": 254,
+      "change_id": "e4511af4-7625-4f8f-bcb5-a44f795c5efa",
+      "node_type": "action",
+      "title": "Implemented builders fenced block + appview profile loader",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T20:23:29.166324-08:00",
+      "updated_at": "2026-12-04T20:23:29.166324-08:00",
+      "metadata_json": "{\"branch\":\"feat/builders-block\",\"commit\":\"3a96baa\",\"confidence\":90}"
+    },
+    {
+      "id": 255,
+      "change_id": "9336246b-dc5c-4657-bae4-85e58de26618",
+      "node_type": "observation",
+      "title": "EmDash sandboxed plugins can't see visitor identity on public routes, can't query raw SQL, and have 50ms CPU / 30 subrequests. Only a native plugin fits.",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T20:23:54.600815-08:00",
+      "updated_at": "2026-12-04T20:23:54.600815-08:00",
+      "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"confidence\":80}"
     }
   ],
   "edges": [
@@ -5468,6 +5490,28 @@
       "weight": 1.0,
       "rationale": "chosen: Bryan approved, bio fallback to Bluesky profile",
       "created_at": "2026-12-04T20:17:51.918556-08:00"
+    },
+    {
+      "id": 247,
+      "from_node_id": 252,
+      "to_node_id": 254,
+      "from_change_id": "5950f201-52a9-4fa9-96a2-9de720927d31",
+      "to_change_id": "e4511af4-7625-4f8f-bcb5-a44f795c5efa",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "implementation",
+      "created_at": "2026-12-04T20:23:29.173152-08:00"
+    },
+    {
+      "id": 248,
+      "from_node_id": 253,
+      "to_node_id": 255,
+      "from_change_id": "14f44e72-0e70-4e47-8e2e-b67cdbcae683",
+      "to_change_id": "9336246b-dc5c-4657-bae4-85e58de26618",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "feasibility finding",
+      "created_at": "2026-12-04T20:23:54.614901-08:00"
     }
   ]
 }

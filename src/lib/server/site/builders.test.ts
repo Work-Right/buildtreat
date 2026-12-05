@@ -63,6 +63,20 @@ describe('loadBuilderProfiles', () => {
 		expect(out['alice.example']?.displayName).toBe('Alice');
 	});
 
+	it('caches a miss only when the appview answered', async () => {
+		const kv = memKv();
+		await loadBuilderProfiles(['typo.example'], { fetch: fakeFetch([]), kv });
+		expect(kv.data.get('builder:v1:typo.example')).toBe('{"miss":true}');
+		const calls: string[] = [];
+		expect(await loadBuilderProfiles(['typo.example'], { fetch: fakeFetch([view()], calls), kv })).toEqual({});
+		expect(calls).toHaveLength(0);
+
+		const down = memKv();
+		const failing: FetchLike = async () => new Response('nope', { status: 503 });
+		await loadBuilderProfiles(['alice.example'], { fetch: failing, kv: down });
+		expect(down.data.size).toBe(0);
+	});
+
 	it('never throws: failures give written cards', async () => {
 		const failing: FetchLike = async () => {
 			throw new Error('down');
