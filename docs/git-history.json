@@ -1,5 +1,13 @@
 [
   {
+    "hash": "ce4221df7d1bf19a723b343ae010f54b4741fd0e",
+    "short_hash": "ce4221d",
+    "author": "Bryan Guffey",
+    "date": "2026-12-05T12:21:21-08:00",
+    "message": "chore: backfill decision node for fbda0ff so regenerated exports keep it\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 2
+  },
+  {
     "hash": "fbda0ff559bc94779ce1ba97269d7dcbe975e20f",
     "short_hash": "fbda0ff",
     "author": "Bryan Guffey",
