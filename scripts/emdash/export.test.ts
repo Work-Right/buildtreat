@@ -82,4 +82,14 @@ describe('insideGitWorkTree', () => {
 		expect(insideGitWorkTree(`${process.cwd()}/nested/new/dir/x.json`)).toBe(true);
 		expect(insideGitWorkTree('/tmp/gathering-import-test/x.json')).toBe(false);
 	});
+	it('answers for the target path even when GIT_DIR points elsewhere (inside git hooks)', () => {
+		const saved = process.env.GIT_DIR;
+		process.env.GIT_DIR = `${process.cwd()}/.git`;
+		try {
+			expect(insideGitWorkTree('/tmp/gathering-import-test/x.json')).toBe(false);
+		} finally {
+			if (saved === undefined) delete process.env.GIT_DIR;
+			else process.env.GIT_DIR = saved;
+		}
+	});
 });

@@ -167,8 +167,11 @@ export function insideGitWorkTree(path: string): boolean {
 	let dir = dirname(path);
 	while (!existsSync(dir)) dir = dirname(dir);
 	try {
+		// Drop GIT_DIR and friends (set inside git hooks), or git answers for that repo instead of `dir`.
+		const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
 		return execFileSync('git', ['-C', dir, 'rev-parse', '--is-inside-work-tree'], {
 			encoding: 'utf8',
+			env,
 			stdio: ['ignore', 'pipe', 'ignore']
 		}).trim() === 'true';
 	} catch {
