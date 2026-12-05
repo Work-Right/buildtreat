@@ -447,17 +447,43 @@ async function withdrawUnpublishable(
 	deleted: Set<string>,
 	fetchFn: FetchLike
 ): Promise<void> {
-	const doomed = new Set<string>(deleted);
+	// `known` keys are this publication's (listed with a matching `site`, or
+	// written by this run); keys derived from ids are only candidates.
+	const ours = new Set<string>();
+	const candidates = new Set<string>(deleted);
 	try {
 		const updates = await listUpdates(db);
 		const live = new Set(updates.filter(isPublishable).map((u) => documentRkey(u.id)));
-		for (const u of updates) if (!isPublishable(u)) doomed.add(documentRkey(u.id));
-		for (const rkey of known.keys()) if (!live.has(rkey)) doomed.add(rkey);
+		for (const u of updates) if (!isPublishable(u)) candidates.add(documentRkey(u.id));
+		for (const rkey of known.keys()) if (!live.has(rkey)) ours.add(rkey);
 	} catch (e) {
 		console.error('standard.site fail-closed pass: D1 unreadable; withdrawing only just-deleted updates', e);
 	}
-	for (const rkey of doomed) {
+	for (const rkey of candidates) {
+		if (ours.has(rkey)) continue;
+		if (known.has(rkey) || (await isOurDocument(session, rkey, fetchFn))) ours.add(rkey);
+	}
+	for (const rkey of ours) {
 		const del = await deleteDocument(session, rkey, fetchFn);
 		if (!del.ok) console.error('standard.site fail-closed pass: delete failed', rkey, del.code);
 	}
+}
+
+/**
+ * A derived key is only deleted after the record itself says it belongs to
+ * this publication — the same rule as the listing, so another publication's
+ * document in the same repo is never touched. Missing or unreadable → no.
+ */
+async function isOurDocument(session: PublishSession, rkey: string, fetchFn: FetchLike): Promise<boolean> {
+	const got = await repoCall(
+		session,
+		'com.atproto.repo.getRecord',
+		{ method: 'GET', query: { repo: session.did, collection: DOCUMENT_NSID, rkey } },
+		fetchFn
+	);
+	if (!got.ok) {
+		if (got.code !== 'RecordNotFound') console.error('standard.site fail-closed pass: getRecord failed', rkey, got.code);
+		return false;
+	}
+	return (got.body as { value?: { site?: unknown } }).value?.site === publicationUri(session.did);
 }

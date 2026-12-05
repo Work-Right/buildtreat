@@ -1,11 +1,11 @@
 [
   {
-    "hash": "360c6c48994b76a819daf1c38192ec135fad0a6f",
-    "short_hash": "360c6c4",
+    "hash": "a920c58b4914c948c6baf45cfc1c38b17a9b4c8f",
+    "short_hash": "a920c58",
     "author": "Bryan Guffey",
-    "date": "2026-12-04T19:51:27-08:00",
-    "message": "fix(site): make standard.site sync converge when runs overlap\n\nA background sync per save plus Sync now can overlap. Each run now loops:\nread D1, delete withdrawn documents, put changed ones, and finishes only\non a round whose post-write read needs no writes (max 4, else\nUNSETTLED). A withdrawn update can no longer be left public, nor an old\nversion left on top, by a slower run. PR-Agent review on #64.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 7
+    "date": "2026-12-04T19:53:10-08:00",
+    "message": "fix(site): standard.site sync fails closed on error or UNSETTLED\n\nA run that errors part-way (including a put whose response was lost) or\ngives up re-reads D1 and withdraws every document it knows of that isn't\npublishable now. Security review follow-up on #64.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 5
   },
   {
     "hash": "055d52453c26045564ef4197e20395e8d92727f0",

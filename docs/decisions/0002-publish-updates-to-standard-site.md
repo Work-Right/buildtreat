@@ -50,7 +50,8 @@ Constraints:
   be left public by a slower run. A run that errors or gives up at any
   point after signing in fails closed: it withdraws every update that isn't
   publishable at that moment (keys derived from D1, so it works even if the
-  repo was never listed) plus any just-deleted update ids.
+  repo was never listed) plus any just-deleted update ids. A derived key is
+  deleted only after `getRecord` shows its `site` is this publication.
 - **Per-update pages.** `/updates/[id]` is each document's canonical URL
   (`path`), carrying the verification link for public updates. It honours
   the same visibility tiers as `/`.

@@ -118,6 +118,8 @@ function fakePds(
 		sessionDid?: string;
 		/** Runs inside each document putRecord: a concurrent edit landing mid-sync. */
 		onPut?: (body: Record<string, unknown>) => Promise<void>;
+		/** getRecord answers: rkey → the record's `site` (absent → RecordNotFound). */
+		records?: Record<string, string>;
 	} = {}
 ) {
 	const calls: Call[] = [];
@@ -140,6 +142,10 @@ function fakePds(
 				return json(200, {});
 			case 'com.atproto.repo.deleteRecord':
 				return json(200, {});
+			case 'com.atproto.repo.getRecord': {
+				const site = opts.records?.[url.searchParams.get('rkey') ?? ''];
+				return site ? json(200, { value: { site } }) : json(400, { error: 'RecordNotFound' });
+			}
 			case 'com.atproto.repo.listRecords':
 				return json(200, {
 					records: (opts.existing ?? []).map((r) => ({
@@ -274,13 +280,18 @@ describe('syncStandardSite', () => {
 	});
 
 	it.each(['com.atproto.repo.listRecords', 'com.atproto.repo.putRecord'])(
-		'fails closed even when %s fails before the repo is listed: non-public keys come from D1',
+		'fails closed even when %s fails before the repo is listed, deleting only records that are ours',
 		async (failOn) => {
 			const { db, pub, inv, hidden } = await seeded();
-			const { calls, fetchFn } = fakePds({ failOn });
+			const ours = publicationUri(DID);
+			const { calls, fetchFn } = fakePds({
+				failOn,
+				// inv: ours → withdrawn; hidden: another publication's → kept; 42 (just deleted): ours → withdrawn.
+				records: { [documentRkey(inv)]: ours, [documentRkey(hidden)]: 'at://did:plc:other/site.standard.publication/x', [documentRkey(42)]: ours }
+			});
 			expect(await syncStandardSite(db, ENV, ORIGIN, fetchFn, { deletedIds: [42] })).toMatchObject({ ok: false, code: 'InvalidRequest' });
 			const deletes = calls.filter((c) => c.url.endsWith('deleteRecord')).map((c) => c.body?.rkey as string);
-			expect(deletes.sort()).toEqual([documentRkey(inv), documentRkey(hidden), documentRkey(42)].sort());
+			expect(deletes.sort()).toEqual([documentRkey(inv), documentRkey(42)].sort());
 			expect(deletes).not.toContain(documentRkey(pub));
 		}
 	);
