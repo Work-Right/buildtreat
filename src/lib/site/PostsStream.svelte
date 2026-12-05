@@ -30,7 +30,7 @@
 					</p>
 					{#if item.kind === 'update'}
 						<article class="update" aria-labelledby={`u-${item.update.id}`}>
-							<h3 class="place" id={`u-${item.update.id}`}>{item.update.title}</h3>
+							<h3 class="place" id={`u-${item.update.id}`}><a href={`/updates/${item.update.id}`}>{item.update.title}</a></h3>
 							<Prose html={item.update.html} measure="60ch" />
 							<PhotoGallery photos={item.update.photos} />
 						</article>
@@ -86,6 +86,17 @@
 		text-transform: uppercase;
 		text-wrap: balance;
 		overflow-wrap: anywhere;
+	}
+	/* The title is the permalink: ink like the heading, underline on hover. */
+	.place a {
+		color: inherit;
+		text-decoration: none;
+	}
+	.place a:hover,
+	.place a:focus-visible {
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 4px;
 	}
 	@media (min-width: 900px) {
 		.entry {

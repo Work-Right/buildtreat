@@ -71,7 +71,7 @@ function previewFrom(publicSections: Section[], origin: string): SiteData['previ
 	return { title: retreat.name, description, image: `${origin}/media/hero-landscape.png` };
 }
 
-function sectionView(s: Section, photos: Map<number, Photo[]>): SiteSectionView {
+export function sectionView(s: Section, photos: Map<number, Photo[]>): SiteSectionView {
 	return {
 		id: s.id,
 		title: s.title,
@@ -87,6 +87,9 @@ function sectionView(s: Section, photos: Map<number, Photo[]>): SiteSectionView 
 // Bluesky posts carry an instant (format it at the retreat, Pacific).
 const dayLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const instantLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' });
+
+/** "Dec 4, 2026" for an update's calendar date. */
+export const updateDayLabel = (day: string): string => dayLabel.format(new Date(`${day}T12:00:00Z`));
 
 /** Who's coming never breaks the page: any failure renders no cards. */
 async function loadAttendees(db: D1Database, profiles: ProfileLoader | undefined): Promise<AttendeeView[]> {
@@ -122,7 +125,7 @@ async function loadPosts(
 				key: `u:${u.id}`,
 				sortKey: `${day}|1|`,
 				datetime: day,
-				dateLabel: dayLabel.format(new Date(`${day}T12:00:00Z`)),
+				dateLabel: updateDayLabel(day),
 				update: sectionView(u, photos)
 			};
 		});

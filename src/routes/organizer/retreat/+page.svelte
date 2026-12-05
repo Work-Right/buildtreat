@@ -4,6 +4,7 @@
 	import SectionList from '$lib/site/console/SectionList.svelte';
 	import SectionEditor from '$lib/site/console/SectionEditor.svelte';
 	import BskyPostsManager from '$lib/site/console/BskyPostsManager.svelte';
+	import StandardSitePanel from '$lib/site/console/StandardSitePanel.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
 	import type { ActionData, PageData } from './$types';
 
@@ -21,9 +22,11 @@
 	);
 	// Bluesky add/remove results report in their own panel, not the editor's flash.
 	const fromBsky = $derived(Boolean(form && 'bsky' in form && form.bsky));
+	const fromStd = $derived(Boolean(form && 'std' in form && form.std));
 	const formMessage = $derived(form && 'message' in form && typeof form.message === 'string' ? form.message : null);
-	const message = $derived(fromBsky ? null : formMessage);
+	const message = $derived(fromBsky || fromStd ? null : formMessage);
 	const bskyMessage = $derived(fromBsky ? formMessage : null);
+	const stdMessage = $derived(fromStd ? formMessage : null);
 	const withCount = <T extends { photos: unknown[] }>(rows: T[]) => rows.map((s) => ({ ...s, photoCount: s.photos.length }));
 	const listed = $derived(withCount(data.sections));
 	const listedUpdates = $derived(withCount(data.updates));
@@ -93,6 +96,9 @@
 		<!-- Site-wide, so it sits above the per-section editor as its own band. -->
 		<div class="bsky">
 			<BskyPostsManager posts={data.bskyPosts} message={bskyMessage} note="Picked posts appear in the Posts stream." />
+		</div>
+		<div class="std-band">
+			<StandardSitePanel configured={data.standardSite.configured} publication={data.standardSite.publication} lastSync={data.standardSite.lastSync} message={stdMessage} />
 		</div>
 
 		<!-- Focus target (no role) wrapping an always-present live region, so
@@ -218,6 +224,11 @@
 	   rule brightens to Ink 45 to end the band (one rule, not two). */
 	.bsky {
 		padding-bottom: var(--space-3);
+	}
+
+	.std-band {
+		padding-bottom: var(--space-3);
+		border-bottom: 1px solid var(--ink-45);
 	}
 
 	.bsky :global(.list),
