@@ -8,12 +8,12 @@
     "files_changed": 3
   },
   {
-    "hash": "c68e47e196ce1da0154a6fe20c8b261437be3f93",
-    "short_hash": "c68e47e",
+    "hash": "c6a6d6bf7b463b135577acd64193b1d4cc7da672",
+    "short_hash": "c6a6d6b",
     "author": "Bryan Guffey",
-    "date": "2026-12-04T22:59:52-08:00",
-    "message": "feat(emdash): seed registration form definition for the gathering plugin\n\nToday's form (content.ts copy, registration.ts rules) as a plugin form definition;\nfield names equal the D1 columns so the plugin import maps rows 1:1. Validated\nagainst the plugin's real schema and importer (see PR). Adds emdash/AGENTS.md\nwith the cutover data path.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 7
+    "date": "2026-12-04T23:00:17-08:00",
+    "message": "fix(emdash): ignore GIT_* env when checking the export path\n\nInside git hooks GIT_DIR points at this repo, so the probe answered for it instead of\nthe output path. Caught by the pre-push test run.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 3
   },
   {
     "hash": "02cd9f2c30e8bbc088ce1d3cbb722cd8b7158248",
@@ -54,6 +54,14 @@
     "date": "2026-12-04T20:23:14-08:00",
     "message": "feat(site): builders block — people cards with Bluesky avatars and bio fallback\n\nA ```builders fence in section/update markdown renders one card per\nline (@handle (Name) — bio). Avatar, display name and verified handle come\nfrom the public appview (fixed host, KV-cached, timeout, never throws);\na written name or bio overrides the profile, and no bio falls back to the\nBluesky bio. Unresolved people show the typed handle unlinked. The console\npreview flags bad lines; standard.site text gets Name (@handle) — bio.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 17
+  },
+  {
+    "hash": "589397cd592f077da61523c29008a339256334f5",
+    "short_hash": "589397c",
+    "author": "Bryan Guffey",
+    "date": "2026-12-04T19:59:52-08:00",
+    "message": "fix(site): fail-closed pass deletes a derived key only if the record is ours\n\nKeys derived from D1 ids are checked with getRecord; only a record whose\nsite is this publication is deleted, so another publication's document\nin the same repo is never touched. PR-Agent review on #64.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 5
   },
   {
     "hash": "055d52453c26045564ef4197e20395e8d92727f0",

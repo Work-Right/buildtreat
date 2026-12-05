@@ -2892,6 +2892,17 @@
       "created_at": "2026-12-04T23:00:48.993898-08:00",
       "updated_at": "2026-12-04T23:00:48.993898-08:00",
       "metadata_json": "{\"branch\":\"feat/emdash-export-seed\",\"commit\":\"c6a6d6b\",\"confidence\":85}"
+    },
+    {
+      "id": 264,
+      "change_id": "d3436bf5-25d7-4ca0-a087-5956ed68c502",
+      "node_type": "action",
+      "title": "Fail-closed pass deletes a derived key only if the record is ours (PR #64 review fix)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T23:06:00.956314-08:00",
+      "updated_at": "2026-12-04T23:06:00.956314-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-export-seed\",\"commit\":\"589397c\",\"confidence\":85}"
     }
   ],
   "edges": [
@@ -5688,6 +5699,17 @@
       "weight": 1.0,
       "rationale": "Plan 5a",
       "created_at": "2026-12-04T23:00:49.009048-08:00"
+    },
+    {
+      "id": 258,
+      "from_node_id": 247,
+      "to_node_id": 264,
+      "from_change_id": "0d419f1f-727f-4999-b3a4-0f3e58e62fc3",
+      "to_change_id": "d3436bf5-25d7-4ca0-a087-5956ed68c502",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "PR #64 review fix (backfilled)",
+      "created_at": "2026-12-04T23:06:00.978104-08:00"
     }
   ]
 }
