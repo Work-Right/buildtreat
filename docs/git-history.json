@@ -1,19 +1,27 @@
 [
   {
+    "hash": "0edd2838e1bde291ee3a6c3b142fcd82e7959e37",
+    "short_hash": "0edd283",
+    "author": "Bryan Guffey",
+    "date": "2026-12-05T12:20:32-08:00",
+    "message": "Merge remote-tracking branch 'origin/main' into sesh/extract-and-convert-to-plugin",
+    "files_changed": 0
+  },
+  {
+    "hash": "fbda0ff559bc94779ce1ba97269d7dcbe975e20f",
+    "short_hash": "fbda0ff",
+    "author": "Bryan Guffey",
+    "date": "2026-12-04T23:12:25-08:00",
+    "message": "fix(emdash): read the export in one batched cf query for a consistent snapshot\n\nAddresses PR-Agent 'Inconsistent Snapshot' on #67: the three SELECTs now go in one\ncf d1 query call (one D1 batch) instead of three separate reads.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 3
+  },
+  {
     "hash": "c6a6d6bf7b463b135577acd64193b1d4cc7da672",
     "short_hash": "c6a6d6b",
     "author": "Bryan Guffey",
     "date": "2026-12-04T23:00:17-08:00",
     "message": "fix(emdash): ignore GIT_* env when checking the export path\n\nInside git hooks GIT_DIR points at this repo, so the probe answered for it instead of\nthe output path. Caught by the pre-push test run.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 3
-  },
-  {
-    "hash": "df10e06ff5aaaa38e5bc5fc7b6cac93245bdde63",
-    "short_hash": "df10e06",
-    "author": "Bryan Guffey",
-    "date": "2026-12-04T21:32:14-08:00",
-    "message": "docs: Phase 1 execution notes\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 2
   },
   {
     "hash": "02cd9f2c30e8bbc088ce1d3cbb722cd8b7158248",

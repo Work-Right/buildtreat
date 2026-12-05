@@ -2903,6 +2903,17 @@
       "created_at": "2026-12-04T23:06:00.956314-08:00",
       "updated_at": "2026-12-04T23:06:00.956314-08:00",
       "metadata_json": "{\"branch\":\"feat/emdash-export-seed\",\"commit\":\"589397c\",\"confidence\":85}"
+    },
+    {
+      "id": 265,
+      "change_id": "49c68746-092d-4766-9d63-56124185485d",
+      "node_type": "action",
+      "title": "Batched export read for a consistent snapshot (PR #67 review fix)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-05T12:21:16.665814-08:00",
+      "updated_at": "2026-12-05T12:21:16.665814-08:00",
+      "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"commit\":\"fbda0ff\",\"confidence\":85}"
     }
   ],
   "edges": [
@@ -5710,6 +5721,17 @@
       "weight": 1.0,
       "rationale": "PR #64 review fix (backfilled)",
       "created_at": "2026-12-04T23:06:00.978104-08:00"
+    },
+    {
+      "id": 259,
+      "from_node_id": 263,
+      "to_node_id": 265,
+      "from_change_id": "9a96c429-bf2b-4d7a-902e-f955dea7ae30",
+      "to_change_id": "49c68746-092d-4766-9d63-56124185485d",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "PR #67 review fix (backfilled)",
+      "created_at": "2026-12-05T12:21:16.764023-08:00"
     }
   ]
 }
