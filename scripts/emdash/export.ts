@@ -1,0 +1,208 @@
+/**
+ * Export buildtreat's D1 invite + registration data in the shape the
+ * EmDash gathering plugin's admin `import` route takes
+ * (`Work-Right/emdash-plugin-gathering`, src/import.ts `BuildtreatExport`).
+ *
+ * Read-only: three SELECTs. The output holds registrant PII (emails, phone
+ * numbers, emergency contacts), so the CLI writes it with mode 0600 and
+ * refuses any path inside a git checkout.
+ *
+ * CLI (production, via the logged-in `cf` CLI):
+ *   node scripts/emdash/export.ts --form-id <plugin form id> --out /tmp/gathering-import.json
+ * `--database-id` defaults to the `DB` binding's id in wrangler.jsonc.
+ */
+
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** Every column of `registrations` (migrations 0006 + 0008), selected explicitly. */
+export const REGISTRATION_COLUMNS = [
+	'did',
+	'handle',
+	'name',
+	'email',
+	'status',
+	'phone',
+	'emergency_name',
+	'emergency_phone',
+	'dietary',
+	'dietary_other',
+	'accessibility',
+	'notes',
+	'travel_arrival',
+	'travel_departure',
+	'travel_mode',
+	'travel_details',
+	'waiver_version',
+	'coc_version',
+	'agreed_at',
+	'created_at',
+	'updated_at',
+	'support_need',
+	'support_amount',
+	'support_contingent'
+] as const;
+
+export const EXPORT_SQL = {
+	allowlist: 'SELECT handle, did FROM allowlist ORDER BY handle',
+	latePasses: 'SELECT handle, did, granted_at FROM late_passes ORDER BY handle',
+	registrations: `SELECT ${REGISTRATION_COLUMNS.join(', ')} FROM registrations ORDER BY did`
+} as const;
+
+type Row = Record<string, unknown>;
+
+export interface GatheringImport {
+	formId: string;
+	allowlist: Array<{ handle: string; did: string | null }>;
+	latePasses: Array<{ handle: string; did: string | null; granted_at: string }>;
+	registrations: Row[];
+}
+
+/** The subset of D1 used here, so tests and the CLI can share one path. */
+export interface RowSource {
+	prepare(sql: string): { all(): Promise<{ results: unknown[] }> };
+}
+
+const isStr = (v: unknown): v is string => typeof v === 'string';
+const isNullableStr = (v: unknown): v is string | null => v === null || typeof v === 'string';
+
+function check<T>(table: string, rows: unknown[], ok: (r: Row) => boolean, map: (r: Row) => T): T[] {
+	return rows.map((raw, i) => {
+		const r = raw as Row;
+		if (r === null || typeof r !== 'object' || !ok(r)) {
+			throw new Error(`Unexpected ${table} row at index ${i}: ${JSON.stringify(raw)}`);
+		}
+		return map(r);
+	});
+}
+
+export function toGatheringImport(
+	formId: string,
+	rows: { allowlist: unknown[]; latePasses: unknown[]; registrations: unknown[] }
+): GatheringImport {
+	if (!formId.trim()) throw new Error('A plugin form id is required (--form-id).');
+	return {
+		formId: formId.trim(),
+		allowlist: check(
+			'allowlist',
+			rows.allowlist,
+			(r) => isStr(r.handle) && isNullableStr(r.did),
+			(r) => ({ handle: r.handle as string, did: r.did as string | null })
+		),
+		latePasses: check(
+			'late_passes',
+			rows.latePasses,
+			(r) => isStr(r.handle) && isNullableStr(r.did) && isStr(r.granted_at),
+			(r) => ({ handle: r.handle as string, did: r.did as string | null, granted_at: r.granted_at as string })
+		),
+		registrations: check(
+			'registrations',
+			rows.registrations,
+			(r) => isStr(r.did) && REGISTRATION_COLUMNS.every((c) => c in r),
+			(r) => Object.fromEntries(REGISTRATION_COLUMNS.map((c) => [c, r[c] ?? null]))
+		)
+	};
+}
+
+export async function exportFromD1(db: RowSource, formId: string): Promise<GatheringImport> {
+	if (!formId.trim()) throw new Error('A plugin form id is required (--form-id).');
+	const [allowlist, latePasses, registrations] = await Promise.all([
+		db.prepare(EXPORT_SQL.allowlist).all(),
+		db.prepare(EXPORT_SQL.latePasses).all(),
+		db.prepare(EXPORT_SQL.registrations).all()
+	]);
+	return toGatheringImport(formId, {
+		allowlist: allowlist.results,
+		latePasses: latePasses.results,
+		registrations: registrations.results
+	});
+}
+
+/** Rows from `cf d1 query --sql …` output (`[{ results, success, meta }]`). */
+export function parseCfQueryOutput(stdout: string): Row[] {
+	const parsed: unknown = JSON.parse(stdout);
+	const envelope = Array.isArray(parsed)
+		? parsed
+		: parsed !== null && typeof parsed === 'object' && Array.isArray((parsed as { result?: unknown }).result)
+			? (parsed as { result: unknown[] }).result
+			: null;
+	const first = envelope?.[0] as { results?: unknown } | undefined;
+	if (!first || !Array.isArray(first.results)) {
+		throw new Error(`Unexpected cf d1 query output: ${stdout.slice(0, 200)}`);
+	}
+	return first.results as Row[];
+}
+
+/** A RowSource that runs each SELECT through the logged-in `cf` CLI. */
+export function cfRowSource(databaseId: string): RowSource {
+	return {
+		prepare: (sql) => ({
+			all: async () => {
+				const stdout = execFileSync('cf', ['d1', 'query', databaseId, '--sql', sql], {
+					encoding: 'utf8',
+					maxBuffer: 64 * 1024 * 1024
+				});
+				return { results: parseCfQueryOutput(stdout) };
+			}
+		})
+	};
+}
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+
+function defaultDatabaseId(): string {
+	const wrangler = readFileSync(resolve(REPO_ROOT, 'wrangler.jsonc'), 'utf8');
+	const match = /"binding"\s*:\s*"DB"[\s\S]*?"database_id"\s*:\s*"([0-9a-f-]{36})"/.exec(wrangler)
+		?? /"database_id"\s*:\s*"([0-9a-f-]{36})"[\s\S]*?"binding"\s*:\s*"DB"/.exec(wrangler);
+	if (!match?.[1]) throw new Error('Could not find the DB database_id in wrangler.jsonc; pass --database-id.');
+	return match[1];
+}
+
+/** True when `path` would land inside any git working tree (this repo or another checkout). */
+export function insideGitWorkTree(path: string): boolean {
+	const rel = relative(REPO_ROOT, path);
+	if (!rel.startsWith('..') && !rel.startsWith('/')) return true;
+	let dir = dirname(path);
+	while (!existsSync(dir)) dir = dirname(dir);
+	try {
+		return execFileSync('git', ['-C', dir, 'rev-parse', '--is-inside-work-tree'], {
+			encoding: 'utf8',
+			stdio: ['ignore', 'pipe', 'ignore']
+		}).trim() === 'true';
+	} catch {
+		return false;
+	}
+}
+
+function arg(argv: string[], name: string): string | undefined {
+	const i = argv.indexOf(name);
+	return i >= 0 ? argv[i + 1] : undefined;
+}
+
+async function main(argv: string[]): Promise<void> {
+	const formId = arg(argv, '--form-id');
+	const out = arg(argv, '--out');
+	if (!formId || !out) {
+		console.error('Usage: node scripts/emdash/export.ts --form-id <id> --out <path outside the repo> [--database-id <uuid>]');
+		process.exit(2);
+	}
+	const outPath = resolve(out);
+	if (insideGitWorkTree(outPath)) {
+		console.error(`Refusing to write registrant PII inside a git checkout (${outPath}). Choose a path like /tmp/gathering-import.json.`);
+		process.exit(2);
+	}
+	const data = await exportFromD1(cfRowSource(arg(argv, '--database-id') ?? defaultDatabaseId()), formId);
+	writeFileSync(outPath, JSON.stringify(data, null, 2) + '\n', { mode: 0o600 });
+	console.log(
+		`Wrote ${outPath}: ${data.allowlist.length} allowlist, ${data.latePasses.length} late passes, ${data.registrations.length} registrations.`
+	);
+}
+
+if (import.meta.main) {
+	main(process.argv.slice(2)).catch((error: unknown) => {
+		console.error(error instanceof Error ? error.message : error);
+		process.exit(1);
+	});
+}

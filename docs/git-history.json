@@ -1,11 +1,43 @@
 [
   {
-    "hash": "589397cd592f077da61523c29008a339256334f5",
-    "short_hash": "589397c",
+    "hash": "02cd9f2c30e8bbc088ce1d3cbb722cd8b7158248",
+    "short_hash": "02cd9f2",
     "author": "Bryan Guffey",
-    "date": "2026-12-04T19:59:52-08:00",
-    "message": "fix(site): fail-closed pass deletes a derived key only if the record is ours\n\nKeys derived from D1 ids are checked with getRecord; only a record whose\nsite is this publication is deleted, so another publication's document\nin the same repo is never touched. PR-Agent review on #64.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "date": "2026-12-04T21:11:10-08:00",
+    "message": "docs: record EmDash port decisions; draft upstream atproto visitor sign-in feature plan\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 4
+  },
+  {
+    "hash": "7b5eef12c5022dea46f01722e9c4e8a268d44c8b",
+    "short_hash": "7b5eef1",
+    "author": "Bryan Guffey",
+    "date": "2026-12-04T21:00:01-08:00",
+    "message": "docs: spec + spike findings for EmDash plugin extraction and site port\n\nRefs chainlink #150.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 3
+  },
+  {
+    "hash": "abe7b3da7d4b845cf4add5a3c3e3c06f204ee2da",
+    "short_hash": "abe7b3d",
+    "author": "Bryan Guffey",
+    "date": "2026-12-04T20:57:53-08:00",
+    "message": "perf(site): share builder profile lookups across a request\n\nSections and updates on / now use one per-request loader, so an actor is\nfetched at most once per render even on a cold cache.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 6
+  },
+  {
+    "hash": "749e166183cead5a06db07f392c4c6b96543a770",
+    "short_hash": "749e166",
+    "author": "Bryan Guffey",
+    "date": "2026-12-04T20:54:39-08:00",
+    "message": "perf(site): cache builder misses for 10 min after an answered lookup\n\nTypos and deleted accounts no longer hit the appview on every render.\nA failed or timed-out batch caches nothing, so an outage can't hide people.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 5
+  },
+  {
+    "hash": "3a96baa0a205bfd4431096d67be909a6ac91c5c6",
+    "short_hash": "3a96baa",
+    "author": "Bryan Guffey",
+    "date": "2026-12-04T20:23:14-08:00",
+    "message": "feat(site): builders block — people cards with Bluesky avatars and bio fallback\n\nA ```builders fence in section/update markdown renders one card per\nline (@handle (Name) — bio). Avatar, display name and verified handle come\nfrom the public appview (fixed host, KV-cached, timeout, never throws);\na written name or bio overrides the profile, and no bio falls back to the\nBluesky bio. Unresolved people show the typed handle unlinked. The console\npreview flags bad lines; standard.site text gets Name (@handle) — bio.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 17
   },
   {
     "hash": "055d52453c26045564ef4197e20395e8d92727f0",
@@ -14,6 +46,14 @@
     "date": "2026-12-04T19:47:41-08:00",
     "message": "feat(site): publish public updates to standard.site\n\nEach public retreat update becomes a site.standard.document in the\npublisher's repo (STANDARD_SITE_DID, written with the\nSTANDARD_SITE_APP_PASSWORD secret), under a site.standard.publication\nfor buildersretre.at.\n\n- syncStandardSite reconciles the repo with D1: puts the publication and\n  every public update, deletes this publication's documents that are no\n  longer public. Record keys are deterministic TIDs (fixed for the\n  publication, derived from the update id), so writes are idempotent and\n  nothing is stored. The PDS comes from the DID document.\n- Runs in the background after each save/delete in the retreat console;\n  \"Sync now\" runs it on demand and reports.\n- /updates/[id]: each update's own page (the document's canonical URL),\n  same visibility tiers as /, with the site.standard.document link tag\n  for published updates. Stream titles link to it.\n- /.well-known/site.standard.publication returns the publication AT-URI\n  once publishing is configured.\n- ADR 0002 records the design.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 24
+  },
+  {
+    "hash": "37b574c2925de9a8aed26e0b5042385dda8fbe54",
+    "short_hash": "37b574c",
+    "author": "Bryan Guffey",
+    "date": "2026-12-04T19:13:20-08:00",
+    "message": "fix(site): add sign out to the retreat home and organizer rail (#63)\n\n* fix(site): add sign out to the retreat home and organizer rail\n\nThe survey pages had sign-out buttons, but the retreat home and the\norganizer console never did, so a signed-in visitor had no way out.\nThe home's status strip gains an account line (@handle for invited\nbuilders + Sign out); the organizer rail gets a quiet \"sign out\" link.\nBoth call logout() from @svelte-atproto/oauth/client, which revokes the\nserver session and reloads /.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(site): re-enable Sign out after logout() settles\n\nPR-Agent review on #63.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 7
   },
   {
     "hash": "64262a03ac413501eabc48c9e39118ec494a5c5f",
