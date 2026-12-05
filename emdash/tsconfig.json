@@ -1,0 +1,8 @@
+{
+	"extends": "astro/tsconfigs/strict",
+	"compilerOptions": {
+		"types": ["node", "@cloudflare/workers-types"],
+		"paths": { "$lib/*": ["../src/lib/*"] }
+	},
+	"include": ["src", ".astro/types.d.ts", "emdash-env.d.ts"]
+}

@@ -1,0 +1,12 @@
+---
+import EveningClock from "$lib/site/EveningClock.svelte";
+import { retreat } from "$lib/content";
+---
+
+<html lang="en">
+	<head><meta charset="utf-8" /><title>{retreat.name}</title></head>
+	<body>
+		<h1 id="name">{retreat.name}</h1>
+		<EveningClock time="4:10 PM" light="Golden hour" />
+	</body>
+</html>

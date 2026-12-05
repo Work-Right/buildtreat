@@ -1,0 +1,72 @@
+{
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"meta": {
+		"name": "Builders’ Retreat",
+		"description": "Public retreat content. Invite-only sections, photos and registrations live in the gathering plugin, never here.",
+		"author": "Work-Right"
+	},
+	"settings": {
+		"title": "Atmospheric Builders’ Retreat",
+		"tagline": "For the (very cool) builders of the Atmosphere"
+	},
+	"collections": [
+		{
+			"slug": "retreat_sections",
+			"label": "Retreat sections",
+			"labelSingular": "Retreat section",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "body",
+					"label": "Body (markdown)",
+					"type": "text"
+				},
+				{
+					"slug": "order",
+					"label": "Order",
+					"type": "integer"
+				}
+			]
+		},
+		{
+			"slug": "updates",
+			"label": "Updates",
+			"labelSingular": "Update",
+			"urlPattern": "/updates/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "body",
+					"label": "Body (markdown)",
+					"type": "text"
+				}
+			]
+		}
+	],
+	"taxonomies": [],
+	"menus": [],
+	"widgetAreas": [],
+	"content": {}
+}

@@ -7,14 +7,57 @@ with the event logic in the `@work-right/emdash-plugin-gathering` plugin
 - Plans: `docs/superpowers/plans/2026-12-04-emdash-gathering-core.md`, then later ones.
 
 **Nothing here is deployed.** Workers Builds builds the repo root, and this
-folder is not part of the pnpm workspace (`pnpm-workspace.yaml` lists only
-`.`). The live SvelteKit site keeps running from `src/` until cutover, when
+folder has its own `pnpm-workspace.yaml`, so it's a separate pnpm root that the
+root install never touches. Its `wrangler.jsonc` has no routes and no resource
+ids. The live SvelteKit site keeps running from `src/` until cutover, when
 this folder's site replaces it.
+
+## The site
+
+An EmDash Cloudflare site (Astro 7). Plan: `docs/superpowers/plans/2026-12-05-emdash-site.md`.
+
+```
+cd emdash
+pnpm install
+HOME=/tmp/emdash-home pnpm dev --port 4401   # wrangler wants a writable HOME in Sesh
+pnpm exec astro dev stop                     # it's a daemon: pkill doesn't stop it
+```
+
+In dev, sign in as admin with `/_emdash/api/setup/dev-bypass`. The seed runs on
+the first request against an empty database.
+
+- **Shared code.** `$lib` is aliased to `../src/lib` (`astro.config.mjs`, and
+  `tsconfig.json` `paths`), so the site renders the live site's Svelte
+  components, `content.ts` copy and markdown renderer as they are. `svelte` and
+  `markdown-it` are deduped to this folder's copies; without that, files under
+  `../src/lib` load a second Svelte runtime from the root `node_modules`. Only
+  SvelteKit-coupled pieces get EmDash-native replacements in `src/components/`.
+- **Content model** (`seed/seed.json`):
+  - `retreat_sections` (title, markdown `body`, `order`) and `updates` (title,
+    markdown `body`) hold **public** content only.
+  - Bodies are markdown in a `text` field, rendered by `$lib/markdown/render`
+    (`html: false`).
+  - The collection isn't called `sections` because EmDash already has a core
+    "sections" feature for reusable blocks.
+  - Invite-only sections, photos, registrations and who's coming live in the
+    gathering plugin's storage. **Never put them in EmDash content:** any
+    signed-in user has `content:read`.
+- **Who can sign in.** Atmosphere Login admits `ATTENDEE_DIDS` /
+  `ATTENDEE_HANDLES` (comma-separated env at build time; never committed). With
+  neither set, only the first admin can sign up.
+- **Plugins** are git dependencies pinned to merged commits of
+  `Work-Right/emdash-plugin-gathering` and `Work-Right/emdash-plugin-comail`.
+  Both repos are private, so a deploy needs Workers Builds access to them, or
+  needs them public. That's a cutover prerequisite.
+- **Mail.** comail is configured with the live site's `EMAIL_FROM`, and tags
+  the gathering plugin's mail as `broadcast`. Its API key and DID go in Admin →
+  Plugins → comail.
 
 ## What's here
 
 | Path | What |
 |---|---|
+| `seed/seed.json` | EmDash seed: site settings and the two public collections. |
 | `seed/registration-form.json` | Today's registration form as a plugin form definition, generated from `src/lib/content.ts` by `scripts/emdash/seed-form.ts`. Field names equal the D1 `registrations` columns, so the plugin's buildtreat import maps existing rows 1:1. **Don't hand-edit it.** Change `content.ts` (or `REG_DEADLINE`) and run `node scripts/emdash/seed-form.ts`. `scripts/emdash/seed-form.test.ts` fails when the two drift. |
 
 The tools live in `scripts/emdash/` (run them with plain `node`, which strips
@@ -47,6 +90,5 @@ Production D1 is only read here. Writes to prod D1 stay with Bryan.
   (plugin Phase 3, then the site port).
 - **The survey and its availability data aren't exported.** The survey is
   retired.
-- **Organizer edits of declined registrations** currently hit "Required."
-  errors in the plugin. Today's form only requires emergency contact and
-  travel support on confirmation. The plugin session has the fix.
+- **Visitor sign-in lands in `/_emdash/admin`** until the returnTo middleware
+  (Plan 5b, Task 3) or the upstream proposal lands.

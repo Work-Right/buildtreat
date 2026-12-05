@@ -1,0 +1,39 @@
+{
+	"name": "buildtreat-emdash",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"emdash": {
+		"label": "Builders’ Retreat",
+		"seed": "seed/seed.json"
+	},
+	"scripts": {
+		"dev": "astro dev",
+		"build": "astro build",
+		"check": "astro check",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@astrojs/cloudflare": "^14.4.10",
+		"@astrojs/react": "^7.1.9",
+		"@astrojs/svelte": "^9.1.6",
+		"@emdash-cms/auth-atproto": "^0.2.53",
+		"@emdash-cms/cloudflare": "^1.7.0",
+		"@work-right/emdash-plugin-comail": "github:Work-Right/emdash-plugin-comail#197a89b7eddf753a88dad3b9d9ba87824963fb24",
+		"@work-right/emdash-plugin-gathering": "github:Work-Right/emdash-plugin-gathering#befbe6ceee523ebdcc872fabf626505af99c47d7",
+		"astro": "^7.4.14",
+		"emdash": "^1.7.0",
+		"markdown-it": "^15.0.3",
+		"react": "19.2.4",
+		"react-dom": "19.2.4",
+		"svelte": "^5.60.2"
+	},
+	"devDependencies": {
+		"@astrojs/check": "^0.9.12",
+		"@cloudflare/workers-types": "^5.20261203.1",
+		"@types/node": "^26.6.11",
+		"typescript": "^7.0.2",
+		"vitest": "^5.1.2",
+		"wrangler": "^4.171.0"
+	}
+}
