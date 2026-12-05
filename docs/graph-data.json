@@ -2639,6 +2639,17 @@
       "created_at": "2026-12-04T18:41:33.911520-08:00",
       "updated_at": "2026-12-04T18:41:33.911520-08:00",
       "metadata_json": "{\"branch\":\"fix/retreat-week-hero\",\"commit\":\"8a7d704\",\"confidence\":90}"
+    },
+    {
+      "id": 241,
+      "change_id": "546d816e-3321-41bb-826d-c7e3619d01e6",
+      "node_type": "action",
+      "title": "Sign out on retreat home + organizer rail",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T19:07:31.412639-08:00",
+      "updated_at": "2026-12-04T19:07:31.412639-08:00",
+      "metadata_json": "{\"branch\":\"fix/sign-out\",\"commit\":\"64262a0\",\"confidence\":90}"
     }
   ],
   "edges": [

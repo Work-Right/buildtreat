@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { logout } from '@svelte-atproto/oauth/client';
 	import Icon from '$lib/ui/Icon.svelte';
 	import { locationTallies } from '$lib/organizer/aggregate';
 	import { locations } from '$lib/content';
@@ -133,6 +134,7 @@
 		<a class="quiet-link" href="/organizer/availability.csv" download>availability ranges →</a>
 		<a class="quiet-link" href="/organizer/retreat">retreat info →</a>
 		<a class="quiet-link" href="/">← the retreat site</a>
+		<button class="quiet-link signout" onclick={() => void logout()}>sign out</button>
 	</div>
 </aside>
 
@@ -427,6 +429,17 @@
 
 	.quiet-link:hover {
 		color: var(--ink);
+	}
+
+	/* A button dressed as the rail's quiet links. */
+	.signout {
+		width: max-content;
+		background: none;
+		border: none;
+		padding: 0;
+		font-family: inherit;
+		text-align: left;
+		cursor: pointer;
 	}
 
 	.chip-x,
