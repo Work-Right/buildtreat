@@ -468,7 +468,7 @@ TDD, then commit `feat: visitor and organizer routes wired into definePlugin`.
 **Interfaces:**
 - `importBuildtreat(ctx, input: BuildtreatExport, now): Promise<{ invites: number; latePasses: number; registrations: number; skipped: string[] }>`
 - `BuildtreatExport = { formId: string; allowlist: {handle: string; did: string | null}[]; latePasses: {handle: string; did: string | null; granted_at: string}[]; registrations: Record<string, unknown>[] }`, which is the D1 row shapes from migrations 0002, 0006 and 0008.
-- Invites become `putMany` rows keyed by `inviteId("allow", handle)` with the pinned DID kept.
+- Invites become rows keyed by `inviteId("allow", handle)`, carrying the DID D1 had pinned (or null).
 - Late passes are mapped the same way.
 - Registrations are mapped column → answer name 1:1:
   - `name`, `email`, `phone`, `emergency_name`, `emergency_phone`, `dietary` (JSON array string → string[]), `dietary_other`, `accessibility`, `notes`, `travel_arrival`, `travel_departure`, `travel_mode`, `travel_details`, `support_need`, `support_amount`;
@@ -477,14 +477,14 @@ TDD, then commit `feat: visitor and organizer routes wired into definePlugin`.
   - `status` other than `confirmed`/`declined` becomes `declined` (matches chainlink #101's intent);
   - `formVersion: 1`.
 - The site's seed form uses exactly these answer names. That's a site-repo concern; the README documents the mapping.
-- Idempotent: the same input twice gives the same rows (`putMany` overwrites by id).
+- **Insert-only**: every row (invite or registration) is written with `compareAndSet(id, null, …)`, so an existing row is kept as it is. A re-run never resets a DID pinned since the first import, and never rolls back a guest's edits. The response counts `kept` rows. (The first draft of this plan said `putMany` overwrite; that would unpin invites on a re-run.)
 - Exposed as the admin route `import` with a zod input; the body is capped by EmDash's route body limit.
 
 Tests:
 - a full mapping round trip;
 - an unknown status becomes declined;
 - a malformed `dietary` JSON gives `[]` and is noted in `skipped`;
-- a second import gives the same counts and no duplicates.
+- a second import keeps existing rows (`kept` count), including an invite pinned and a registration edited since the first import.
 
 TDD, then commit `feat: import buildtreat D1 export`.
 
@@ -523,6 +523,7 @@ Tasks 1–12 are implemented on `Work-Right/emdash-plugin-gathering` branch `fea
 - **`validation.pattern` was removed**, along with the `safe-pattern` heuristic that briefly replaced it. Security review showed that any heuristic check for nested quantifiers can be bypassed. With the feature gone, no organizer-written regex runs on visitor input. The schema is strict, so a posted `pattern` gets a 400.
 - **`registrations/export` declares `response: "raw"`.** Without it, EmDash wraps `pluginResponse()` in `{ success, data }`. The end-to-end smoke test caught this; the unit fakes couldn't.
 - **`didFromUser` requires a base32 did:plc id.** The trust boundary is documented: only Admins can change a user's email.
+- **The import is insert-only** (plugin commit `002ebb4`, from PR-Agent on gathering #1): existing invites and registrations are kept, so re-running it can't unpin a handle or roll back edits. Task 11 above is updated to match.
 - **End-to-end smoke test** in the scratch EmDash 1.7.0 site:
   - form save and activate;
   - DID invite;
