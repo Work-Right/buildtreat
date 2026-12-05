@@ -9,7 +9,7 @@ import { photosFor, type Photo } from './photos';
 import { hydrateAttendees, shownAttendees, type AttendeeView, type ProfileLoader } from './featured';
 import type { BuilderProfiles } from '$lib/markdown/builders';
 import { buildersToPlain } from '$lib/markdown/builders';
-import { loadBuildersFor } from './builders';
+import { requestBuildersLoader, type BuildersLoader } from './builders';
 import { hydrateBskyPosts, listBskyPostUris, type BskyPostView, type FetchLike, type KvLike } from './bsky-posts';
 
 export interface SitePhotoView {
@@ -113,7 +113,8 @@ async function loadAttendees(db: D1Database, profiles: ProfileLoader | undefined
 async function loadPosts(
 	db: D1Database,
 	tier: 'public' | 'invited',
-	bsky: { fetch: FetchLike; kv?: KvLike } | undefined
+	bsky: { fetch: FetchLike; kv?: KvLike } | undefined,
+	loadBuilders: BuildersLoader
 ): Promise<SitePostView[]> {
 	try {
 		// The DB doesn't enforce publishedAt on updates; every write path sets it (validateSection, create), so this only narrows the type.
@@ -123,10 +124,7 @@ async function loadPosts(
 				db,
 				updates.map((u) => u.id)
 			),
-			loadBuildersFor(
-				updates.map((u) => u.body),
-				bsky
-			)
+			loadBuilders(updates.map((u) => u.body))
 		]);
 		const items: SitePostView[] = updates.map((u): SitePostView => {
 			const day = u.publishedAt;
@@ -186,7 +184,9 @@ export async function loadSite(input: {
 	if (!input.db) return { tier, organizer, editor, phase, sections: [], attendees: [], posts: [], unavailable: true, preview: empty };
 	// Started now, awaited below: the appview calls overlap the section reads.
 	const attendeesP = loadAttendees(input.db, input.profiles);
-	const postsP = loadPosts(input.db, tier, input.bsky);
+	// One builders loader for the request: sections and updates share lookups.
+	const loadBuilders = requestBuildersLoader(input.bsky);
+	const postsP = loadPosts(input.db, tier, input.bsky, loadBuilders);
 	try {
 		const all = await listSections(input.db);
 		const shown = visibleTo(all, tier);
@@ -195,10 +195,7 @@ export async function loadSite(input: {
 				input.db,
 				shown.map((s) => s.id)
 			),
-			loadBuildersFor(
-				shown.map((s) => s.body),
-				input.bsky
-			)
+			loadBuilders(shown.map((s) => s.body))
 		]);
 		const [attendees, posts] = await Promise.all([attendeesP, postsP]);
 		return {

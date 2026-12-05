@@ -2804,6 +2804,17 @@
       "created_at": "2026-12-04T20:23:54.600815-08:00",
       "updated_at": "2026-12-04T20:23:54.600815-08:00",
       "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"confidence\":80}"
+    },
+    {
+      "id": 256,
+      "change_id": "2015c340-9ddb-438b-8252-c6dd3ea80e25",
+      "node_type": "outcome",
+      "title": "PR-Agent: negative cache for unresolved builders",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T20:54:47.734011-08:00",
+      "updated_at": "2026-12-04T20:54:47.734011-08:00",
+      "metadata_json": "{\"branch\":\"feat/builders-block\",\"commit\":\"749e166\",\"confidence\":90}"
     }
   ],
   "edges": [
@@ -5512,6 +5523,17 @@
       "weight": 1.0,
       "rationale": "feasibility finding",
       "created_at": "2026-12-04T20:23:54.614901-08:00"
+    },
+    {
+      "id": 250,
+      "from_node_id": 254,
+      "to_node_id": 256,
+      "from_change_id": "e4511af4-7625-4f8f-bcb5-a44f795c5efa",
+      "to_change_id": "2015c340-9ddb-438b-8252-c6dd3ea80e25",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "review fix",
+      "created_at": "2026-12-04T20:54:59.141774-08:00"
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadBuilderProfiles, loadBuildersFor, toBuilderProfile } from './builders';
+import { loadBuilderProfiles, loadBuildersFor, requestBuildersLoader, toBuilderProfile } from './builders';
 import type { FetchLike, KvLike } from './bsky-posts';
 
 const DID = 'did:plc:abcdefghijklmnopqrstuvwx';
@@ -90,5 +90,15 @@ describe('loadBuilderProfiles', () => {
 	it('finds actors in markdown bodies', async () => {
 		const out = await loadBuildersFor(['```builders\n@alice.example — hi\n```', 'no blocks'], { fetch: fakeFetch([view()]) });
 		expect(Object.keys(out)).toEqual(['alice.example']);
+	});
+
+	it('a request loader fetches each actor once across calls', async () => {
+		const calls: string[] = [];
+		const load = requestBuildersLoader({ fetch: fakeFetch([view()], calls) });
+		const block = '```builders\n@alice.example\n```';
+		const [a, b] = await Promise.all([load([block]), load([block, 'text'])]);
+		expect(calls).toHaveLength(1);
+		expect(a['alice.example']?.did).toBe(DID);
+		expect(b['alice.example']?.did).toBe(DID);
 	});
 });

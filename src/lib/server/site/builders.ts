@@ -129,6 +129,33 @@ export async function loadBuilderProfiles(
 	}
 }
 
+export type BuildersLoader = (bodies: string[]) => Promise<BuilderProfiles>;
+
+/**
+ * One loader per request: an actor already asked for (or in flight) is
+ * never fetched again, so `/`'s sections and updates share lookups even
+ * on a cold cache.
+ */
+export function requestBuildersLoader(deps: { fetch: FetchLike; kv?: KvLike } | undefined): BuildersLoader {
+	const pending = new Map<string, Promise<BuilderProfiles>>();
+	return async (bodies) => {
+		const actors = [...new Set(bodies.flatMap((b) => builderActors(b)))];
+		const fresh = actors.filter((a) => !pending.has(a));
+		if (fresh.length) {
+			const batch = loadBuilderProfiles(fresh, deps);
+			for (const a of fresh) pending.set(a, batch);
+		}
+		const out: BuilderProfiles = {};
+		await Promise.all(
+			actors.map(async (a) => {
+				const p = (await pending.get(a))?.[a];
+				if (p) out[a] = p;
+			})
+		);
+		return out;
+	};
+}
+
 /** Profiles for every `builders` block across these markdown bodies. */
 export function loadBuildersFor(
 	bodies: string[],
