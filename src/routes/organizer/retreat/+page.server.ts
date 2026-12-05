@@ -63,10 +63,10 @@ const sectionId = (form: FormData) => {
  * (waitUntil): the editor isn't held up by the PDS, and a failure only
  * logs — Sync now reports it. Inert until publishing is configured.
  */
-function syncInBackground(platform: App.Platform | undefined, origin: string): void {
+function syncInBackground(platform: App.Platform | undefined, origin: string, deletedId?: number): void {
 	const env = platform?.env;
 	if (!env?.DB || !standardSiteConfigured(env)) return;
-	const task = syncStandardSite(env.DB, env, env.ORIGIN ?? origin)
+	const task = syncStandardSite(env.DB, env, env.ORIGIN ?? origin, fetch, deletedId ? { deletedIds: [deletedId] } : {})
 		.then((r) => {
 			if (!r.ok) console.error('standard.site sync failed', r.code, r.detail ?? '');
 		})
@@ -185,11 +185,11 @@ export const actions: Actions = {
 				return fail(503, { message: 'Photo storage is unavailable — can’t delete a section with photos yet', sectionId: id });
 			}
 			if (!r) return fail(404, { message: 'That section no longer exists' });
-			syncInBackground(platform, url.origin);
+			syncInBackground(platform, url.origin, id);
 			return { message: 'Section deleted' };
 		}
 		if (!(await deleteSection(db, bucket, id))) return fail(404, { message: 'That section no longer exists' });
-		syncInBackground(platform, url.origin);
+		syncInBackground(platform, url.origin, id);
 		return { message: 'Section deleted' };
 	},
 

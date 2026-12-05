@@ -343,33 +343,50 @@ const deleteDocument = (session: PublishSession, rkey: string, fetchFn: FetchLik
  * needs no writes. Any edit after that read starts its own sync, whose
  * writes land after all of this run's.
  *
- * Fails closed: if a run errors or gives up part-way, it re-reads D1 and
- * withdraws every document it knows of that isn't publishable *now*, so a
- * failure never leaves an invited, hidden or deleted update public.
+ * Fails closed: if a run errors or gives up at any point after signing in
+ * (even before it could list the repo), it withdraws every update that
+ * isn't publishable *now* — keys derived from D1, plus any just-deleted ids
+ * the caller passes — so a failure doesn't leave an invited, hidden or
+ * deleted update public. (A failed sign-in can't write or delete anything;
+ * the next save or Sync now reconciles.)
  */
 export async function syncStandardSite(
 	db: D1Database,
 	env: StandardSiteEnv,
 	origin: string,
-	fetchFn: FetchLike = fetch
+	fetchFn: FetchLike = fetch,
+	/** Ids of updates just deleted from D1: their keys can't be derived from D1 any more. */
+	opts: { deletedIds?: number[] } = {}
 ): Promise<SyncResult> {
 	const signedIn = await createPublishSession(env, fetchFn);
 	if (!signedIn.ok) return signedIn;
 	const session = signedIn.session;
 
-	const pub = await putRecord(session, PUBLICATION_NSID, publicationRkey(), publicationRecord(origin), fetchFn);
-	if (!pub.ok) return pub;
-
 	// What this run knows may be in the repo: rkey → the record JSON it
 	// wrote, or null when it can't be sure (listed, or a put that failed —
 	// the write may still have landed).
+	const known = new Map<string, string | null>();
+	const result = await run(db, session, origin, known, fetchFn);
+	if (!result.ok) {
+		const deleted = new Set((opts.deletedIds ?? []).map(documentRkey));
+		await withdrawUnpublishable(db, session, known, deleted, fetchFn);
+	}
+	return result;
+}
+
+async function run(
+	db: D1Database,
+	session: PublishSession,
+	origin: string,
+	known: Map<string, string | null>,
+	fetchFn: FetchLike
+): Promise<SyncResult> {
+	const pub = await putRecord(session, PUBLICATION_NSID, publicationRkey(), publicationRecord(origin), fetchFn);
+	if (!pub.ok) return pub;
 	const existing = await ourDocumentRkeys(session, fetchFn);
 	if (!existing.ok) return existing;
-	const known = new Map<string, string | null>(existing.rkeys.map((k) => [k, null]));
-
-	const result = await reconcile(db, session, known, fetchFn);
-	if (!result.ok) await withdrawUnpublishable(db, session, known, fetchFn);
-	return result;
+	for (const k of existing.rkeys) known.set(k, null);
+	return reconcile(db, session, known, fetchFn);
 }
 
 async function reconcile(
@@ -415,25 +432,31 @@ async function reconcile(
 }
 
 /**
- * The fail-closed pass after a failed run: best effort, never throws. If
- * D1 can't be read, nothing is deleted (it can't tell withdrawn from live);
- * the next save or Sync now reconciles.
+ * The fail-closed pass after any failed run (even one that never listed
+ * the repo): best effort, never throws. Withdraws every document this run
+ * knows of, plus — derived from D1, so it works without a listing — the key
+ * of every update that isn't publishable now, and the keys of updates the
+ * caller just deleted. Deleting a key that has no record is harmless. If
+ * D1 can't be read, only the just-deleted keys are withdrawn (it can't tell
+ * withdrawn from live); the next sync reconciles.
  */
 async function withdrawUnpublishable(
 	db: D1Database,
 	session: PublishSession,
 	known: Map<string, string | null>,
+	deleted: Set<string>,
 	fetchFn: FetchLike
 ): Promise<void> {
-	let live: Set<string>;
+	const doomed = new Set<string>(deleted);
 	try {
-		live = new Set((await listUpdates(db)).filter(isPublishable).map((u) => documentRkey(u.id)));
+		const updates = await listUpdates(db);
+		const live = new Set(updates.filter(isPublishable).map((u) => documentRkey(u.id)));
+		for (const u of updates) if (!isPublishable(u)) doomed.add(documentRkey(u.id));
+		for (const rkey of known.keys()) if (!live.has(rkey)) doomed.add(rkey);
 	} catch (e) {
-		console.error('standard.site fail-closed pass: D1 unreadable, nothing withdrawn', e);
-		return;
+		console.error('standard.site fail-closed pass: D1 unreadable; withdrawing only just-deleted updates', e);
 	}
-	for (const rkey of known.keys()) {
-		if (live.has(rkey)) continue;
+	for (const rkey of doomed) {
 		const del = await deleteDocument(session, rkey, fetchFn);
 		if (!del.ok) console.error('standard.site fail-closed pass: delete failed', rkey, del.code);
 	}

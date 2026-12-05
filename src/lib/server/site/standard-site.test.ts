@@ -256,7 +256,7 @@ describe('syncStandardSite', () => {
 		});
 		expect(await syncStandardSite(db, ENV, ORIGIN, fetchFn)).toMatchObject({ ok: false, code: 'NETWORK' });
 		const deletes = calls.filter((c) => c.url.endsWith('deleteRecord')).map((c) => c.body?.rkey);
-		expect(deletes).toEqual([documentRkey(pub)]);
+		expect(deletes).toContain(documentRkey(pub));
 	});
 
 	it('fails closed after UNSETTLED too', async () => {
@@ -270,8 +270,20 @@ describe('syncStandardSite', () => {
 			}
 		});
 		expect(await syncStandardSite(db, ENV, ORIGIN, fetchFn)).toMatchObject({ ok: false, code: 'UNSETTLED' });
-		expect(calls.filter((c) => c.url.endsWith('deleteRecord')).map((c) => c.body?.rkey)).toEqual([documentRkey(pub)]);
+		expect(calls.filter((c) => c.url.endsWith('deleteRecord')).map((c) => c.body?.rkey)).toContain(documentRkey(pub));
 	});
+
+	it.each(['com.atproto.repo.listRecords', 'com.atproto.repo.putRecord'])(
+		'fails closed even when %s fails before the repo is listed: non-public keys come from D1',
+		async (failOn) => {
+			const { db, pub, inv, hidden } = await seeded();
+			const { calls, fetchFn } = fakePds({ failOn });
+			expect(await syncStandardSite(db, ENV, ORIGIN, fetchFn, { deletedIds: [42] })).toMatchObject({ ok: false, code: 'InvalidRequest' });
+			const deletes = calls.filter((c) => c.url.endsWith('deleteRecord')).map((c) => c.body?.rkey as string);
+			expect(deletes.sort()).toEqual([documentRkey(inv), documentRkey(hidden), documentRkey(42)].sort());
+			expect(deletes).not.toContain(documentRkey(pub));
+		}
+	);
 
 	it('stops and reports the first failure', async () => {
 		const { db } = await seeded();

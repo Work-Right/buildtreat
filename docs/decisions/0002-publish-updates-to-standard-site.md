@@ -47,9 +47,10 @@ Constraints:
   the repo, and finish only on a round whose read (taken after its last
   write) needs no writes, up to 4 rounds, then `UNSETTLED`. A later edit
   starts its own sync whose writes land after, so a withdrawn update can't
-  be left public by a slower run. A run that errors or gives up fails
-  closed: it re-reads D1 and withdraws every document it knows of that
-  isn't publishable at that moment.
+  be left public by a slower run. A run that errors or gives up at any
+  point after signing in fails closed: it withdraws every update that isn't
+  publishable at that moment (keys derived from D1, so it works even if the
+  repo was never listed) plus any just-deleted update ids.
 - **Per-update pages.** `/updates/[id]` is each document's canonical URL
   (`path`), carrying the verification link for public updates. It honours
   the same visibility tiers as `/`.
