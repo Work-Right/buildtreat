@@ -3,6 +3,8 @@ import { retreat } from '$lib/content';
 import { canSee, type ViewerTier } from './tier';
 import { getSection } from './sections';
 import { photosFor } from './photos';
+import { loadBuildersFor } from './builders';
+import type { FetchLike, KvLike } from './bsky-posts';
 import { sectionView, updateDayLabel, type SiteSectionView } from './page';
 import { documentUri, excerpt, isPublishable, plainText, publicationUri, publisherDid, updatePath, type StandardSiteEnv } from './standard-site';
 
@@ -30,17 +32,19 @@ export async function loadUpdatePage(
 	id: number,
 	tier: ViewerTier,
 	origin: string,
-	env: StandardSiteEnv
+	env: StandardSiteEnv,
+	/** Fixed-host appview fetch for `builders` cards; omitted → written cards only. */
+	bsky?: { fetch: FetchLike; kv?: KvLike }
 ): Promise<UpdatePageData | null> {
 	const s = await getSection(db, id);
 	if (!s || s.kind !== 'update' || s.publishedAt === null || !canSee(tier, s.visibility)) return null;
-	const photos = await photosFor(db, [s.id]);
+	const [photos, builders] = await Promise.all([photosFor(db, [s.id]), loadBuildersFor([s.body], bsky)]);
 	const base = origin.replace(/\/+$/, '');
 	const publishable = isPublishable(s);
 	const did = publisherDid(env);
 	const description = excerpt(plainText(s.body), 200);
 	return {
-		update: sectionView(s, photos),
+		update: sectionView(s, photos, builders),
 		day: s.publishedAt,
 		dayLabel: updateDayLabel(s.publishedAt),
 		canonical: `${base}${updatePath(s.id)}`,
