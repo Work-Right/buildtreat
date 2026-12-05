@@ -1,7 +1,10 @@
+import { lstatSync, mkdtempSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { sqliteD1 } from '../../src/lib/server/test/sqlite-d1.ts';
-import { exportFromD1, insideGitWorkTree, parseCfQueryOutput, REGISTRATION_COLUMNS } from './export.ts';
+import { exportFromD1, insideGitWorkTree, parseCfQueryOutput, REGISTRATION_COLUMNS, writePrivate } from './export.ts';
 
 const A = 'did:plc:aaaaaaaaaaaaaaaaaaaaaaaa';
 const B = 'did:plc:bbbbbbbbbbbbbbbbbbbbbbbb';
@@ -64,6 +67,19 @@ describe('exportFromD1', () => {
 		};
 		await expect(exportFromD1(bad, 'f')).rejects.toThrow(/allowlist/);
 	});
+
+	it('never puts row values (PII) in the error message', async () => {
+		const bad = {
+			prepare: (sql: string) => ({
+				all: async () => ({
+					results: sql.includes('FROM registrations') ? [{ did: 7, email: 'secret@example.com', phone: '555-0100' }] : []
+				})
+			})
+		};
+		const error = await exportFromD1(bad, 'f').catch((e: Error) => e);
+		expect(String(error)).toMatch(/registrations row at index 0/);
+		expect(String(error)).not.toMatch(/secret@example\.com|555-0100/);
+	});
 });
 
 describe('parseCfQueryOutput', () => {
@@ -82,6 +98,15 @@ describe('insideGitWorkTree', () => {
 		expect(insideGitWorkTree(`${process.cwd()}/nested/new/dir/x.json`)).toBe(true);
 		expect(insideGitWorkTree('/tmp/gathering-import-test/x.json')).toBe(false);
 	});
+	it('fails closed when git itself cannot answer (e.g. git not on PATH)', () => {
+		const saved = process.env.PATH;
+		process.env.PATH = '';
+		try {
+			expect(insideGitWorkTree('/tmp/gathering-import-test/x.json')).toBe(true);
+		} finally {
+			process.env.PATH = saved;
+		}
+	});
 	it('answers for the target path even when GIT_DIR points elsewhere (inside git hooks)', () => {
 		const saved = process.env.GIT_DIR;
 		process.env.GIT_DIR = `${process.cwd()}/.git`;
@@ -90,6 +115,27 @@ describe('insideGitWorkTree', () => {
 		} finally {
 			if (saved === undefined) delete process.env.GIT_DIR;
 			else process.env.GIT_DIR = saved;
+		}
+	});
+});
+
+describe('writePrivate', () => {
+	it('creates the file 0600 and refuses an existing path or symlink', () => {
+		const dir = mkdtempSync(join(tmpdir(), 'gathering-export-'));
+		try {
+			const out = join(dir, 'out.json');
+			writePrivate(out, '{}');
+			expect(statSync(out).mode & 0o777).toBe(0o600);
+			expect(() => writePrivate(out, '{}')).toThrow(/already exists/);
+
+			const target = join(dir, 'target.json');
+			writeFileSync(target, 'x', { mode: 0o644 });
+			const link = join(dir, 'link.json');
+			symlinkSync(target, link);
+			expect(() => writePrivate(link, '{"pii":true}')).toThrow(/already exists/);
+			expect(lstatSync(link).isSymbolicLink()).toBe(true);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
 		}
 	});
 });

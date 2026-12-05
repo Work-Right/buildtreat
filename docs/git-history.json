@@ -1,11 +1,19 @@
 [
   {
-    "hash": "38d07848f7a140341e82c2ac1b5423ed4c0650fa",
-    "short_hash": "38d0784",
+    "hash": "c6a6d6bf7b463b135577acd64193b1d4cc7da672",
+    "short_hash": "c6a6d6b",
     "author": "Bryan Guffey",
-    "date": "2026-12-04T22:57:37-08:00",
-    "message": "feat(emdash): export D1 invites and registrations for the gathering plugin import\n\nRead-only CLI over the logged-in cf CLI. Writes 0600 and refuses any git checkout as\nthe output path, since the file carries registrant PII.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 5
+    "date": "2026-12-04T23:00:17-08:00",
+    "message": "fix(emdash): ignore GIT_* env when checking the export path\n\nInside git hooks GIT_DIR points at this repo, so the probe answered for it instead of\nthe output path. Caught by the pre-push test run.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 3
+  },
+  {
+    "hash": "c68e47e196ce1da0154a6fe20c8b261437be3f93",
+    "short_hash": "c68e47e",
+    "author": "Bryan Guffey",
+    "date": "2026-12-04T22:59:52-08:00",
+    "message": "feat(emdash): seed registration form definition for the gathering plugin\n\nToday's form (content.ts copy, registration.ts rules) as a plugin form definition;\nfield names equal the D1 columns so the plugin import maps rows 1:1. Validated\nagainst the plugin's real schema and importer (see PR). Adds emdash/AGENTS.md\nwith the cutover data path.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 7
   },
   {
     "hash": "02cd9f2c30e8bbc088ce1d3cbb722cd8b7158248",

@@ -2881,6 +2881,17 @@
       "created_at": "2026-12-04T21:32:23.197022-08:00",
       "updated_at": "2026-12-04T21:32:23.197022-08:00",
       "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"confidence\":90}"
+    },
+    {
+      "id": 263,
+      "change_id": "9a96c429-bf2b-4d7a-902e-f955dea7ae30",
+      "node_type": "action",
+      "title": "D1 export + seed registration form for EmDash port (PR #67)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T23:00:48.993898-08:00",
+      "updated_at": "2026-12-04T23:00:48.993898-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-export-seed\",\"commit\":\"c6a6d6b\",\"confidence\":85}"
     }
   ],
   "edges": [
@@ -5666,6 +5677,17 @@
       "weight": 1.0,
       "rationale": "Phase 1 execution",
       "created_at": "2026-12-04T21:32:25.945958-08:00"
+    },
+    {
+      "id": 257,
+      "from_node_id": 260,
+      "to_node_id": 263,
+      "from_change_id": "6414697b-8110-48b0-a04e-99ef6a483b7c",
+      "to_change_id": "9a96c429-bf2b-4d7a-902e-f955dea7ae30",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Plan 5a",
+      "created_at": "2026-12-04T23:00:49.009048-08:00"
     }
   ]
 }

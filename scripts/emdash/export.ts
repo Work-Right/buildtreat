@@ -12,8 +12,8 @@
  * `--database-id` defaults to the `DB` binding's id in wrangler.jsonc.
  */
 
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -72,7 +72,8 @@ function check<T>(table: string, rows: unknown[], ok: (r: Row) => boolean, map: 
 	return rows.map((raw, i) => {
 		const r = raw as Row;
 		if (r === null || typeof r !== 'object' || !ok(r)) {
-			throw new Error(`Unexpected ${table} row at index ${i}: ${JSON.stringify(raw)}`);
+			// Name the table and index only: rows carry registrant PII and this message reaches stderr.
+			throw new Error(`Unexpected ${table} row at index ${i}; columns: ${r && typeof r === 'object' ? Object.keys(r).join(', ') : typeof raw}`);
 		}
 		return map(r);
 	});
@@ -166,17 +167,30 @@ export function insideGitWorkTree(path: string): boolean {
 	if (!rel.startsWith('..') && !rel.startsWith('/')) return true;
 	let dir = dirname(path);
 	while (!existsSync(dir)) dir = dirname(dir);
+	// Drop GIT_DIR and friends (set inside git hooks), or git answers for that repo instead of `dir`.
+	const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+	const res = spawnSync('git', ['-C', dir, 'rev-parse', '--is-inside-work-tree'], { encoding: 'utf8', env });
+	if (res.status === 0) return res.stdout.trim() === 'true';
+	// Fail closed: only git's explicit "not a git repository" answer counts as outside a checkout.
+	// Anything else (git missing, dubious ownership, …) is treated as inside.
+	return !(res.status === 128 && /not a git repository/i.test(res.stderr ?? ''));
+}
+
+/**
+ * Write PII to a new file readable only by the owner. `wx` refuses an existing
+ * path, including a symlink, so stale permissions or a redirected target can't
+ * apply; the chmod covers a restrictive-but-not-0600 umask.
+ */
+export function writePrivate(path: string, contents: string): void {
 	try {
-		// Drop GIT_DIR and friends (set inside git hooks), or git answers for that repo instead of `dir`.
-		const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
-		return execFileSync('git', ['-C', dir, 'rev-parse', '--is-inside-work-tree'], {
-			encoding: 'utf8',
-			env,
-			stdio: ['ignore', 'pipe', 'ignore']
-		}).trim() === 'true';
-	} catch {
-		return false;
+		writeFileSync(path, contents, { mode: 0o600, flag: 'wx' });
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+			throw new Error(`${path} already exists. Delete it (it may hold an earlier export) and run again.`);
+		}
+		throw error;
 	}
+	chmodSync(path, 0o600);
 }
 
 function arg(argv: string[], name: string): string | undefined {
@@ -197,7 +211,7 @@ async function main(argv: string[]): Promise<void> {
 		process.exit(2);
 	}
 	const data = await exportFromD1(cfRowSource(arg(argv, '--database-id') ?? defaultDatabaseId()), formId);
-	writeFileSync(outPath, JSON.stringify(data, null, 2) + '\n', { mode: 0o600 });
+	writePrivate(outPath, JSON.stringify(data, null, 2) + '\n');
 	console.log(
 		`Wrote ${outPath}: ${data.allowlist.length} allowlist, ${data.latePasses.length} late passes, ${data.registrations.length} registrations.`
 	);
