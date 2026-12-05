@@ -2705,6 +2705,17 @@
       "created_at": "2026-12-04T19:41:11.777855-08:00",
       "updated_at": "2026-12-04T19:41:11.777855-08:00",
       "metadata_json": "{\"branch\":\"fix/sign-out\",\"confidence\":85}"
+    },
+    {
+      "id": 247,
+      "change_id": "0d419f1f-727f-4999-b3a4-0f3e58e62fc3",
+      "node_type": "action",
+      "title": "standard.site publishing: sync module, /updates/[id], well-known, console panel",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T19:48:15.189342-08:00",
+      "updated_at": "2026-12-04T19:48:15.189342-08:00",
+      "metadata_json": "{\"branch\":\"feat/standard-site\",\"commit\":\"055d524\",\"confidence\":85}"
     }
   ],
   "edges": [
@@ -5336,6 +5347,17 @@
       "weight": 1.0,
       "rationale": "chosen: live from the console, reuses the proven DM sign-in pattern; OAuth scope change would touch every sign-in",
       "created_at": "2026-12-04T19:41:11.784446-08:00"
+    },
+    {
+      "id": 242,
+      "from_node_id": 246,
+      "to_node_id": 247,
+      "from_change_id": "9e17364b-20c2-4366-8cab-b028b46b4d75",
+      "to_change_id": "0d419f1f-727f-4999-b3a4-0f3e58e62fc3",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "implementation",
+      "created_at": "2026-12-04T19:48:19.545983-08:00"
     }
   ]
 }

@@ -42,7 +42,12 @@ Constraints:
   every public update, then deletes documents *whose `site` is this
   publication* that are no longer public. It runs in the background
   (`waitUntil`) after every save/delete in the retreat console, and on
-  demand via "Sync now", which reports the result.
+  demand via "Sync now", which reports the result. Runs can overlap, so
+  each one loops: read D1, delete/put what differs from what it knows is in
+  the repo, and finish only on a round whose read (taken after its last
+  write) needs no writes, up to 4 rounds, then `UNSETTLED`. A later edit
+  starts its own sync whose writes land after, so a withdrawn update can't
+  be left public by a slower run.
 - **Per-update pages.** `/updates/[id]` is each document's canonical URL
   (`path`), carrying the verification link for public updates. It honours
   the same visibility tiers as `/`.

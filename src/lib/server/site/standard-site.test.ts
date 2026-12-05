@@ -111,7 +111,15 @@ interface Call {
 	body: Record<string, unknown> | null;
 }
 
-function fakePds(opts: { existing?: Array<{ rkey: string; site: string }>; failOn?: string; sessionDid?: string } = {}) {
+function fakePds(
+	opts: {
+		existing?: Array<{ rkey: string; site: string }>;
+		failOn?: string;
+		sessionDid?: string;
+		/** Runs inside each document putRecord: a concurrent edit landing mid-sync. */
+		onPut?: (body: Record<string, unknown>) => Promise<void>;
+	} = {}
+) {
 	const calls: Call[] = [];
 	const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 	const fetchFn = async (input: string, init?: RequestInit) => {
@@ -128,6 +136,8 @@ function fakePds(opts: { existing?: Array<{ rkey: string; site: string }>; failO
 			case 'com.atproto.server.createSession':
 				return json(200, { did: opts.sessionDid ?? DID, accessJwt: 'jwt' });
 			case 'com.atproto.repo.putRecord':
+				if (opts.onPut && body?.collection === 'site.standard.document') await opts.onPut(body);
+				return json(200, {});
 			case 'com.atproto.repo.deleteRecord':
 				return json(200, {});
 			case 'com.atproto.repo.listRecords':
@@ -189,6 +199,50 @@ describe('syncStandardSite', () => {
 		expect(await syncStandardSite(db, ENV, ORIGIN, fetchFn)).toEqual({ ok: true, published: 1, removed: 2 });
 		const deleted = calls.filter((c) => c.url.endsWith('deleteRecord')).map((c) => c.body?.rkey);
 		expect(deleted.sort()).toEqual([documentRkey(inv), documentRkey(999)].sort());
+	});
+
+	it('withdraws an update made invited while its put was in flight', async () => {
+		const { db, pub } = await seeded();
+		let flipped = false;
+		const { calls, fetchFn } = fakePds({
+			onPut: async () => {
+				if (flipped) return;
+				flipped = true;
+				await db.prepare(`UPDATE site_sections SET visibility = 'invited' WHERE id = ?1`).bind(pub).run();
+			}
+		});
+		expect(await syncStandardSite(db, ENV, ORIGIN, fetchFn)).toEqual({ ok: true, published: 0, removed: 1 });
+		const writes = calls.filter((c) => /putRecord|deleteRecord/.test(c.url) && c.body?.collection === 'site.standard.document');
+		expect(writes.map((c) => c.url.split('.').pop())).toEqual(['putRecord', 'deleteRecord']);
+	});
+
+	it('re-puts the newer version when an edit lands mid-put', async () => {
+		const { db, pub } = await seeded();
+		let edited = false;
+		const { calls, fetchFn } = fakePds({
+			onPut: async () => {
+				if (edited) return;
+				edited = true;
+				await db.prepare(`UPDATE site_sections SET title = 'Newer', updated_at = '2026-12-05T01:00:00.000Z' WHERE id = ?1`).bind(pub).run();
+			}
+		});
+		expect(await syncStandardSite(db, ENV, ORIGIN, fetchFn)).toMatchObject({ ok: true, published: 1 });
+		const titles = calls
+			.filter((c) => c.url.endsWith('putRecord') && c.body?.collection === 'site.standard.document')
+			.map((c) => (c.body?.record as { title: string }).title);
+		expect(titles).toEqual(['Public', 'Newer']);
+	});
+
+	it('gives up with UNSETTLED when updates change every round', async () => {
+		const { db, pub } = await seeded();
+		let n = 0;
+		const { fetchFn } = fakePds({
+			onPut: async () => {
+				n++;
+				await db.prepare(`UPDATE site_sections SET title = ?2 WHERE id = ?1`).bind(pub, `Edit ${n}`).run();
+			}
+		});
+		expect(await syncStandardSite(db, ENV, ORIGIN, fetchFn)).toMatchObject({ ok: false, code: 'UNSETTLED' });
 	});
 
 	it('stops and reports the first failure', async () => {

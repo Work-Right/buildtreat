@@ -320,10 +320,20 @@ async function ourDocumentRkeys(
 	return { ok: true, rkeys };
 }
 
+/** Rounds before a sync gives up on a database that keeps changing under it. */
+const MAX_SYNC_ROUNDS = 4;
+
 /**
  * Bring the publisher's repo in line with the database. Safe to run any
- * time and repeatedly: puts are idempotent, and only documents whose `site`
- * is this publication are ever deleted.
+ * time, repeatedly, and concurrently: puts are idempotent, and only
+ * documents whose `site` is this publication are ever deleted.
+ *
+ * Overlapping runs (a background sync per save, plus Sync now) can't leave
+ * a withdrawn update public or an old version on top: each round reads D1,
+ * writes what differs from what this run knows is in the repo, and the run
+ * only finishes on a round whose read — taken *after* its last write —
+ * needs no writes. Any edit after that read starts its own sync, whose
+ * writes land after all of this run's.
  */
 export async function syncStandardSite(
 	db: D1Database,
@@ -338,32 +348,48 @@ export async function syncStandardSite(
 	const pub = await putRecord(session, PUBLICATION_NSID, publicationRkey(), publicationRecord(origin), fetchFn);
 	if (!pub.ok) return pub;
 
-	let updates: Section[];
-	try {
-		updates = await listUpdates(db);
-	} catch (e) {
-		return { ok: false, code: 'DB_ERROR', detail: String(e) };
-	}
-	const publishable = updates.filter(isPublishable);
-	for (const u of publishable) {
-		const put = await putRecord(session, DOCUMENT_NSID, documentRkey(u.id), documentRecord(u, session.did), fetchFn);
-		if (!put.ok) return put;
-	}
-
+	// What this run knows is in the repo: rkey → the record JSON it wrote,
+	// or null for a document listed but not written by this run.
 	const existing = await ourDocumentRkeys(session, fetchFn);
 	if (!existing.ok) return existing;
-	const keep = new Set(publishable.map((u) => documentRkey(u.id)));
+	const known = new Map<string, string | null>(existing.rkeys.map((k) => [k, null]));
+
 	let removed = 0;
-	for (const rkey of existing.rkeys) {
-		if (keep.has(rkey)) continue;
-		const del = await repoCall(
-			session,
-			'com.atproto.repo.deleteRecord',
-			{ method: 'POST', body: { repo: session.did, collection: DOCUMENT_NSID, rkey } },
-			fetchFn
+	for (let round = 0; round < MAX_SYNC_ROUNDS; round++) {
+		let updates: Section[];
+		try {
+			updates = await listUpdates(db);
+		} catch (e) {
+			return { ok: false, code: 'DB_ERROR', detail: String(e) };
+		}
+		const desired = new Map(
+			updates.filter(isPublishable).map((u) => [documentRkey(u.id), documentRecord(u, session.did)] as const)
 		);
-		if (!del.ok) return del;
-		removed++;
+		let wrote = false;
+
+		// Withdrawals first: a document that must go never waits on the puts.
+		for (const rkey of [...known.keys()]) {
+			if (desired.has(rkey)) continue;
+			const del = await repoCall(
+				session,
+				'com.atproto.repo.deleteRecord',
+				{ method: 'POST', body: { repo: session.did, collection: DOCUMENT_NSID, rkey } },
+				fetchFn
+			);
+			if (!del.ok) return del;
+			known.delete(rkey);
+			removed++;
+			wrote = true;
+		}
+		for (const [rkey, record] of desired) {
+			const json = JSON.stringify(record);
+			if (known.get(rkey) === json) continue;
+			const put = await putRecord(session, DOCUMENT_NSID, rkey, record, fetchFn);
+			if (!put.ok) return put;
+			known.set(rkey, json);
+			wrote = true;
+		}
+		if (!wrote) return { ok: true, published: desired.size, removed };
 	}
-	return { ok: true, published: publishable.length, removed };
+	return { ok: false, code: 'UNSETTLED', detail: `updates kept changing for ${MAX_SYNC_ROUNDS} rounds; run Sync now again` };
 }

@@ -81,6 +81,7 @@ function syncMessage(r: SyncResult): string {
 	}
 	if (r.code === 'AuthenticationRequired' || r.code === 'AuthFactorTokenRequired') return 'Couldn’t sign in to the publishing account — check the app password';
 	if (r.code === 'NETWORK') return 'Couldn’t reach the PDS — try again';
+	if (r.code === 'UNSETTLED') return 'Updates kept changing during the sync — run Sync now again';
 	return `Sync failed (${r.code})`;
 }
 
