@@ -13,7 +13,7 @@
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -213,6 +213,16 @@ export function writePrivate(path: string, contents: string): void {
 	chmodSync(path, 0o600);
 }
 
+/** True for any existing entry at `path`, including a dangling symlink. */
+export function pathExists(path: string): boolean {
+	try {
+		lstatSync(path);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 function arg(argv: string[], name: string): string | undefined {
 	const i = argv.indexOf(name);
 	return i >= 0 ? argv[i + 1] : undefined;
@@ -228,6 +238,11 @@ async function main(argv: string[]): Promise<void> {
 	const outPath = resolve(out);
 	if (insideGitWorkTree(outPath)) {
 		console.error(`Refusing to write registrant PII inside a git checkout (${outPath}). Choose a path like /tmp/gathering-import.json.`);
+		process.exit(2);
+	}
+	// Fail before reading production; writePrivate's `wx` still guards the write itself.
+	if (pathExists(outPath)) {
+		console.error(`${outPath} already exists. Delete it (it may hold an earlier export) and run again.`);
 		process.exit(2);
 	}
 	const data = exportFromCf(arg(argv, '--database-id') ?? defaultDatabaseId(), formId);

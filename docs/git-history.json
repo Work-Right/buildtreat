@@ -1,11 +1,11 @@
 [
   {
-    "hash": "f17132c38d594a10bbbce5c740605bd0417272e6",
-    "short_hash": "f17132c",
+    "hash": "fbda0ff559bc94779ce1ba97269d7dcbe975e20f",
+    "short_hash": "fbda0ff",
     "author": "Bryan Guffey",
-    "date": "2026-12-04T23:09:06-08:00",
-    "message": "chore: regenerate git-history export without the duplicated c6a6d6b record\n\nA manual deciduous sync followed by the pre-commit sync appended it twice. Regenerated\nfrom scratch: no duplicates, nothing from main or this branch missing.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 1
+    "date": "2026-12-04T23:12:25-08:00",
+    "message": "fix(emdash): read the export in one batched cf query for a consistent snapshot\n\nAddresses PR-Agent 'Inconsistent Snapshot' on #67: the three SELECTs now go in one\ncf d1 query call (one D1 batch) instead of three separate reads.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 3
   },
   {
     "hash": "c6a6d6bf7b463b135577acd64193b1d4cc7da672",

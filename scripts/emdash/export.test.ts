@@ -9,6 +9,7 @@ import {
 	insideGitWorkTree,
 	parseCfQueryOutput,
 	parseCfQueryResultSets,
+	pathExists,
 	REGISTRATION_COLUMNS,
 	writePrivate
 } from './export.ts';
@@ -160,6 +161,10 @@ describe('writePrivate', () => {
 			const link = join(dir, 'link.json');
 			symlinkSync(target, link);
 			expect(() => writePrivate(link, '{"pii":true}')).toThrow(/already exists/);
+			expect(pathExists(out)).toBe(true);
+			expect(pathExists(join(dir, 'missing.json'))).toBe(false);
+			rmSync(target);
+			expect(pathExists(link)).toBe(true); // dangling symlink still counts
 			expect(lstatSync(link).isSymbolicLink()).toBe(true);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
