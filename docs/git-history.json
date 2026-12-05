@@ -1,11 +1,11 @@
 [
   {
-    "hash": "c6a6d6bf7b463b135577acd64193b1d4cc7da672",
-    "short_hash": "c6a6d6b",
+    "hash": "70625130048901fcade16434b15aa7b36b120ade",
+    "short_hash": "7062513",
     "author": "Bryan Guffey",
-    "date": "2026-12-04T23:00:17-08:00",
-    "message": "fix(emdash): ignore GIT_* env when checking the export path\n\nInside git hooks GIT_DIR points at this repo, so the probe answered for it instead of\nthe output path. Caught by the pre-push test run.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 3
+    "date": "2026-12-04T23:05:19-08:00",
+    "message": "fix(emdash): keep export PII out of errors, fail closed, write privately\n\nAddresses PR-Agent on #67: shape errors name table/index/columns only; the git-checkout\nprobe refuses unless git explicitly says 'not a git repository'; the output is created\nwith wx + 0600 so an existing file or symlink is refused.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 4
   },
   {
     "hash": "c6a6d6bf7b463b135577acd64193b1d4cc7da672",
