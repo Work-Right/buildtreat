@@ -245,6 +245,34 @@ describe('syncStandardSite', () => {
 		expect(await syncStandardSite(db, ENV, ORIGIN, fetchFn)).toMatchObject({ ok: false, code: 'UNSETTLED' });
 	});
 
+	it('fails closed: after a failed put, withdraws a document whose update went invited', async () => {
+		const { db, pub } = await seeded();
+		const { calls, fetchFn } = fakePds({
+			existing: [{ rkey: documentRkey(pub), site: publicationUri(DID) }],
+			onPut: async () => {
+				await db.prepare(`UPDATE site_sections SET visibility = 'invited' WHERE id = ?1`).bind(pub).run();
+				throw new Error('connection reset after the write landed');
+			}
+		});
+		expect(await syncStandardSite(db, ENV, ORIGIN, fetchFn)).toMatchObject({ ok: false, code: 'NETWORK' });
+		const deletes = calls.filter((c) => c.url.endsWith('deleteRecord')).map((c) => c.body?.rkey);
+		expect(deletes).toEqual([documentRkey(pub)]);
+	});
+
+	it('fails closed after UNSETTLED too', async () => {
+		const { db, pub } = await seeded();
+		let n = 0;
+		const { calls, fetchFn } = fakePds({
+			onPut: async () => {
+				n++;
+				const vis = n >= 4 ? 'hidden' : 'public';
+				await db.prepare(`UPDATE site_sections SET title = ?2, visibility = ?3 WHERE id = ?1`).bind(pub, `Edit ${n}`, vis).run();
+			}
+		});
+		expect(await syncStandardSite(db, ENV, ORIGIN, fetchFn)).toMatchObject({ ok: false, code: 'UNSETTLED' });
+		expect(calls.filter((c) => c.url.endsWith('deleteRecord')).map((c) => c.body?.rkey)).toEqual([documentRkey(pub)]);
+	});
+
 	it('stops and reports the first failure', async () => {
 		const { db } = await seeded();
 		const { calls, fetchFn } = fakePds({ failOn: 'com.atproto.repo.putRecord' });

@@ -323,6 +323,14 @@ async function ourDocumentRkeys(
 /** Rounds before a sync gives up on a database that keeps changing under it. */
 const MAX_SYNC_ROUNDS = 4;
 
+const deleteDocument = (session: PublishSession, rkey: string, fetchFn: FetchLike) =>
+	repoCall(
+		session,
+		'com.atproto.repo.deleteRecord',
+		{ method: 'POST', body: { repo: session.did, collection: DOCUMENT_NSID, rkey } },
+		fetchFn
+	);
+
 /**
  * Bring the publisher's repo in line with the database. Safe to run any
  * time, repeatedly, and concurrently: puts are idempotent, and only
@@ -334,6 +342,10 @@ const MAX_SYNC_ROUNDS = 4;
  * only finishes on a round whose read — taken *after* its last write —
  * needs no writes. Any edit after that read starts its own sync, whose
  * writes land after all of this run's.
+ *
+ * Fails closed: if a run errors or gives up part-way, it re-reads D1 and
+ * withdraws every document it knows of that isn't publishable *now*, so a
+ * failure never leaves an invited, hidden or deleted update public.
  */
 export async function syncStandardSite(
 	db: D1Database,
@@ -348,12 +360,24 @@ export async function syncStandardSite(
 	const pub = await putRecord(session, PUBLICATION_NSID, publicationRkey(), publicationRecord(origin), fetchFn);
 	if (!pub.ok) return pub;
 
-	// What this run knows is in the repo: rkey → the record JSON it wrote,
-	// or null for a document listed but not written by this run.
+	// What this run knows may be in the repo: rkey → the record JSON it
+	// wrote, or null when it can't be sure (listed, or a put that failed —
+	// the write may still have landed).
 	const existing = await ourDocumentRkeys(session, fetchFn);
 	if (!existing.ok) return existing;
 	const known = new Map<string, string | null>(existing.rkeys.map((k) => [k, null]));
 
+	const result = await reconcile(db, session, known, fetchFn);
+	if (!result.ok) await withdrawUnpublishable(db, session, known, fetchFn);
+	return result;
+}
+
+async function reconcile(
+	db: D1Database,
+	session: PublishSession,
+	known: Map<string, string | null>,
+	fetchFn: FetchLike
+): Promise<SyncResult> {
 	let removed = 0;
 	for (let round = 0; round < MAX_SYNC_ROUNDS; round++) {
 		let updates: Section[];
@@ -370,12 +394,7 @@ export async function syncStandardSite(
 		// Withdrawals first: a document that must go never waits on the puts.
 		for (const rkey of [...known.keys()]) {
 			if (desired.has(rkey)) continue;
-			const del = await repoCall(
-				session,
-				'com.atproto.repo.deleteRecord',
-				{ method: 'POST', body: { repo: session.did, collection: DOCUMENT_NSID, rkey } },
-				fetchFn
-			);
+			const del = await deleteDocument(session, rkey, fetchFn);
 			if (!del.ok) return del;
 			known.delete(rkey);
 			removed++;
@@ -384,6 +403,7 @@ export async function syncStandardSite(
 		for (const [rkey, record] of desired) {
 			const json = JSON.stringify(record);
 			if (known.get(rkey) === json) continue;
+			known.set(rkey, null);
 			const put = await putRecord(session, DOCUMENT_NSID, rkey, record, fetchFn);
 			if (!put.ok) return put;
 			known.set(rkey, json);
@@ -392,4 +412,29 @@ export async function syncStandardSite(
 		if (!wrote) return { ok: true, published: desired.size, removed };
 	}
 	return { ok: false, code: 'UNSETTLED', detail: `updates kept changing for ${MAX_SYNC_ROUNDS} rounds; run Sync now again` };
+}
+
+/**
+ * The fail-closed pass after a failed run: best effort, never throws. If
+ * D1 can't be read, nothing is deleted (it can't tell withdrawn from live);
+ * the next save or Sync now reconciles.
+ */
+async function withdrawUnpublishable(
+	db: D1Database,
+	session: PublishSession,
+	known: Map<string, string | null>,
+	fetchFn: FetchLike
+): Promise<void> {
+	let live: Set<string>;
+	try {
+		live = new Set((await listUpdates(db)).filter(isPublishable).map((u) => documentRkey(u.id)));
+	} catch (e) {
+		console.error('standard.site fail-closed pass: D1 unreadable, nothing withdrawn', e);
+		return;
+	}
+	for (const rkey of known.keys()) {
+		if (live.has(rkey)) continue;
+		const del = await deleteDocument(session, rkey, fetchFn);
+		if (!del.ok) console.error('standard.site fail-closed pass: delete failed', rkey, del.code);
+	}
 }

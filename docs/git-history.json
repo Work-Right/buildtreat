@@ -8,12 +8,12 @@
     "files_changed": 24
   },
   {
-    "hash": "37b574c2925de9a8aed26e0b5042385dda8fbe54",
-    "short_hash": "37b574c",
+    "hash": "055d52453c26045564ef4197e20395e8d92727f0",
+    "short_hash": "055d524",
     "author": "Bryan Guffey",
-    "date": "2026-12-04T19:13:20-08:00",
-    "message": "fix(site): add sign out to the retreat home and organizer rail (#63)\n\n* fix(site): add sign out to the retreat home and organizer rail\n\nThe survey pages had sign-out buttons, but the retreat home and the\norganizer console never did, so a signed-in visitor had no way out.\nThe home's status strip gains an account line (@handle for invited\nbuilders + Sign out); the organizer rail gets a quiet \"sign out\" link.\nBoth call logout() from @svelte-atproto/oauth/client, which revokes the\nserver session and reloads /.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(site): re-enable Sign out after logout() settles\n\nPR-Agent review on #63.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 7
+    "date": "2026-12-04T19:47:41-08:00",
+    "message": "feat(site): publish public updates to standard.site\n\nEach public retreat update becomes a site.standard.document in the\npublisher's repo (STANDARD_SITE_DID, written with the\nSTANDARD_SITE_APP_PASSWORD secret), under a site.standard.publication\nfor buildersretre.at.\n\n- syncStandardSite reconciles the repo with D1: puts the publication and\n  every public update, deletes this publication's documents that are no\n  longer public. Record keys are deterministic TIDs (fixed for the\n  publication, derived from the update id), so writes are idempotent and\n  nothing is stored. The PDS comes from the DID document.\n- Runs in the background after each save/delete in the retreat console;\n  \"Sync now\" runs it on demand and reports.\n- /updates/[id]: each update's own page (the document's canonical URL),\n  same visibility tiers as /, with the site.standard.document link tag\n  for published updates. Stream titles link to it.\n- /.well-known/site.standard.publication returns the publication AT-URI\n  once publishing is configured.\n- ADR 0002 records the design.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 24
   },
   {
     "hash": "64262a03ac413501eabc48c9e39118ec494a5c5f",
