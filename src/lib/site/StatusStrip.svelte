@@ -27,10 +27,16 @@
 	let joining = $state(false);
 	let signingOut = $state(false);
 
-	// Revokes the server session, then the library reloads `/`.
-	function signOut() {
+	// Revokes the server session, then the library reloads `/`. logout()
+	// swallows request errors and always navigates; re-enabling afterwards
+	// keeps the button usable should that navigation not happen.
+	async function signOut() {
 		signingOut = true;
-		void logout();
+		try {
+			await logout();
+		} finally {
+			signingOut = false;
+		}
 	}
 </script>
 
