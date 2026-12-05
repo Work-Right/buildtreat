@@ -2859,6 +2859,17 @@
       "created_at": "2026-12-04T21:08:54.805342-08:00",
       "updated_at": "2026-12-04T21:08:54.805342-08:00",
       "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"confidence\":90,\"prompt\":\"1. We're porting now\\n2. Build the form builder - we should do it. \\n3. Yes, upstream first, that should be fine now, we're not going to have anyone who isn't already an attendee signing in at this point. \\n4. Works for me. \\n5. Let's do that tomorrow.\"}"
+    },
+    {
+      "id": 261,
+      "change_id": "13a5dbf3-e20b-474a-87a1-6385d838a970",
+      "node_type": "action",
+      "title": "Recorded port decisions + drafted upstream feature plan for Bryan to post",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-04T21:11:17.295807-08:00",
+      "updated_at": "2026-12-04T21:11:17.295807-08:00",
+      "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"commit\":\"02cd9f2\",\"confidence\":85}"
     }
   ],
   "edges": [
@@ -5622,6 +5633,17 @@
       "weight": 1.0,
       "rationale": "Bryan's answers to spec §8",
       "created_at": "2026-12-04T21:08:54.819785-08:00"
+    },
+    {
+      "id": 255,
+      "from_node_id": 260,
+      "to_node_id": 261,
+      "from_change_id": "6414697b-8110-48b0-a04e-99ef6a483b7c",
+      "to_change_id": "13a5dbf3-e20b-474a-87a1-6385d838a970",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "implements decisions",
+      "created_at": "2026-12-04T21:11:28.958416-08:00"
     }
   ]
 }
