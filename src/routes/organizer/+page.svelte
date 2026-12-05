@@ -118,10 +118,15 @@
 
 	let message = $derived(form && 'message' in form ? (form.message as string) : null);
 
-	// The direction contract must survive the production build; the compiler
-	// strips literal HTML comments, so it is emitted with @html like the
-	// layout's survey contract.
-	const contract = `<!--
+</script>
+
+<svelte:head>
+	<title>Organizer — the Atmospheric Builders’ Retreat</title>
+	<meta name="robots" content="noindex" />
+</svelte:head>
+
+<!-- Direction contract: source-only (the Svelte compiler strips HTML
+     comments, so it never ships).
 THESIS: One room where the organizer reads the whole survey; the availability
 heatmap answers "when can they come" at a glance. Refuses the KPI-card
 dashboard-on-gray.
@@ -139,15 +144,7 @@ confirmed shape brief (Operate, established world) and Bryan's comp choice;
 recorded here so the absent seed key reads as a decision, not an omission.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the
 finish review, the verdict, and DESIGN.md.
--->`;
-</script>
-
-<svelte:head>
-	<title>Organizer — the Atmospheric Builders’ Retreat</title>
-	<meta name="robots" content="noindex" />
-</svelte:head>
-
-{@html contract}
+-->
 
 {#if data.authState === 'signed-out'}
 	<OrganizerGate />

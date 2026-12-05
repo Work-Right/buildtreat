@@ -163,6 +163,15 @@ export const retreatLocation = {
 export const siteHome = {
 	fallbackDescription: 'Three nights and two full days with the builders of the Atmosphere — December 4–7, 2026, near Palm Springs.',
 	moreSoon: 'More details soon.',
+	/**
+	 * Hero ledger wording once the retreat starts (`lib/site/phase.ts`):
+	 * the "When" row's right-hand tag, and the row that replaces "Your
+	 * costs" (a link to the posts stream when it has entries, else the line).
+	 */
+	heroPhase: {
+		during: { tag: 'Happening now', follow: 'Follow along — the latest is below', quiet: 'Updates from the retreat land here' },
+		after: { tag: 'That’s a wrap', follow: 'Read how it went — posts are below', quiet: 'Thank you to everyone who came' }
+	},
 	registerCta: 'Register',
 	registeredLine: 'You’re registered',
 	editDetails: 'Edit details',

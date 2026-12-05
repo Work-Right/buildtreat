@@ -26,6 +26,16 @@ describe('loadSite', () => {
 		expect(JSON.stringify(site)).not.toContain('secret');
 	});
 
+	it('phase follows the Pacific date, including when D1 is missing', async () => {
+		// 2026-12-04 07:30 UTC is still Dec 3 in Pacific time.
+		const eve = await loadSite({ ...base, db: await db(), who: null, now: new Date('2026-12-04T07:30:00Z') });
+		expect(eve.phase).toBe('before');
+		const arrival = await loadSite({ ...base, db: await db(), who: null, now: new Date('2026-12-04T20:00:00Z') });
+		expect(arrival.phase).toBe('during');
+		const after = await loadSite({ ...base, db: undefined, who: null, now: new Date('2026-12-08T20:00:00Z') });
+		expect(after).toMatchObject({ phase: 'after', unavailable: true });
+	});
+
 	it('invited viewers also get invited sections, never hidden drafts', async () => {
 		const site = await loadSite({ ...base, db: await db(), who: { did: 'did:plc:inv', handle: null } });
 		expect(site.tier).toBe('invited');

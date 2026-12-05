@@ -1,15 +1,28 @@
 <script lang="ts">
 	import Icon from '$lib/ui/Icon.svelte';
 	import { retreat, siteHome } from '$lib/content';
+	import type { RetreatPhase } from '$lib/site/phase';
 
 	let {
 		compact,
 		showSignIn,
 		editor,
+		phase,
+		hasPosts,
 		onsignin
-	}: { compact: boolean; showSignIn: boolean; editor: boolean; onsignin: () => void } = $props();
+	}: {
+		compact: boolean;
+		showSignIn: boolean;
+		editor: boolean;
+		/** From the server's Pacific date: retreat week swaps the costs row for the stream. */
+		phase: RetreatPhase;
+		/** The posts stream (`#posts`) renders: the follow row can link to it. */
+		hasPosts: boolean;
+		onsignin: () => void;
+	} = $props();
 
 	const fact = (label: string) => retreat.facts.find((f) => f.label === label)?.value ?? '';
+	const live = $derived(phase === 'before' ? null : siteHome.heroPhase[phase]);
 </script>
 
 <!-- Golden hour: the photograph at full strength, settling into the ground. -->
@@ -36,9 +49,15 @@
 		<h1 class="display"><span class="l1">{retreat.nameLines[0]}</span><span class="l2">{retreat.nameLines[1]}</span></h1>
 		{#if !compact}
 			<ul class="ledger">
-				<li><span>{fact('When')}</span><span class="muted">{fact('What')}</span></li>
+				<li><span>{fact('When')}</span><span class="muted">{live ? live.tag : fact('What')}</span></li>
 				<li><span>{fact('Where')}</span></li>
-				<li><span>{fact('Your Costs')}</span></li>
+				{#if !live}
+					<li><span>{fact('Your Costs')}</span></li>
+				{:else if hasPosts}
+					<li><a class="follow" href="#posts">{live.follow}<Icon name="arrow-right" size={15} /></a></li>
+				{:else}
+					<li><span>{live.quiet}</span></li>
+				{/if}
 			</ul>
 		{/if}
 		{#if showSignIn}
@@ -154,6 +173,14 @@
 	.ledger .muted {
 		color: var(--ink-70);
 		text-align: right;
+	}
+	.follow {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		color: var(--ink);
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 	.pill-wrap {
 		max-width: 22rem;

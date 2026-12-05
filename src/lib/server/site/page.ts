@@ -1,6 +1,7 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { renderMarkdown } from '$lib/markdown/render';
 import { retreat, siteHome } from '$lib/content';
+import { retreatPhase, type RetreatPhase } from '$lib/site/phase';
 import { isOrganizer } from '$lib/server/organizer/admin';
 import { pageTier, viewerTier } from './tier';
 import { listSections, listUpdates, retreatToday, visibleTo, type Section } from './sections';
@@ -53,6 +54,8 @@ export interface SiteData {
 	unavailable: boolean;
 	/** Link-preview tags, built from public content only. */
 	preview: { title: string; description: string; image: string };
+	/** Before / during / after the retreat (Pacific date): the hero's wording. */
+	phase: RetreatPhase;
 }
 
 const plain = (markdown: string) =>
@@ -158,13 +161,16 @@ export async function loadSite(input: {
 	profiles?: ProfileLoader;
 	/** Fixed-host Bluesky fetcher + KV cache for the stream; omitted → updates only. */
 	bsky?: { fetch: FetchLike; kv?: KvLike };
+	/** Clock for the retreat phase; tests pin it. */
+	now?: Date;
 }): Promise<SiteData> {
 	const actual = await viewerTier(input.db, input.organizerDids, input.who, input.developerDids);
 	const tier = pageTier(actual, input.asParam);
 	const editor = actual === 'organizer';
 	const organizer = isOrganizer(input.organizerDids, input.who?.did ?? null);
+	const phase = retreatPhase(retreatToday(input.now));
 	const empty = { title: retreat.name, description: siteHome.fallbackDescription, image: `${input.origin}/media/hero-landscape.png` };
-	if (!input.db) return { tier, organizer, editor, sections: [], attendees: [], posts: [], unavailable: true, preview: empty };
+	if (!input.db) return { tier, organizer, editor, phase, sections: [], attendees: [], posts: [], unavailable: true, preview: empty };
 	// Started now, awaited below: the appview calls overlap the section reads.
 	const attendeesP = loadAttendees(input.db, input.profiles);
 	const postsP = loadPosts(input.db, tier, input.bsky);
@@ -180,6 +186,7 @@ export async function loadSite(input: {
 			tier,
 			organizer,
 			editor,
+			phase,
 			attendees,
 			posts,
 			unavailable: false,
@@ -188,6 +195,6 @@ export async function loadSite(input: {
 		};
 	} catch (e) {
 		console.error('site sections load failed', e);
-		return { tier, organizer, editor, sections: [], attendees: await attendeesP, posts: await postsP, unavailable: true, preview: empty };
+		return { tier, organizer, editor, phase, sections: [], attendees: await attendeesP, posts: await postsP, unavailable: true, preview: empty };
 	}
 }
