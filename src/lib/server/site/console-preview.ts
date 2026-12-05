@@ -80,6 +80,20 @@ export function consolePreview(): {
 		today: '2026-11-01',
 		updates: [
 			{
+				id: 13,
+				title: 'Meet the builders',
+				body:
+					'Here’s who is in the room this week.\n\n' +
+					'```builders\n@atproto.com (The Protocol) — Keeps the spec honest.\n@bsky.app\nnot a builder line\n```',
+				visibility: 'public',
+				position: 6,
+				updatedAt: at,
+				updatedBy: by,
+				kind: 'update',
+				publishedAt: '2026-11-01',
+				photos: []
+			},
+			{
 				id: 11,
 				title: 'Rides from the airport',
 				body: 'Shuttle sign-ups are open. Add your flight to your registration by **November 20** and we’ll match you to a van.',

@@ -1,4 +1,5 @@
 import type { D1Database } from '@cloudflare/workers-types';
+import { buildersToPlain } from '$lib/markdown/builders';
 import { retreat, siteHome } from '$lib/content';
 import { listUpdates, type Section } from './sections';
 import { encodeTid } from './tid';
@@ -79,7 +80,7 @@ export function isPublishable(s: Section): s is Section & { publishedAt: string 
  * paragraphs stay separated by a blank line.
  */
 export function plainText(markdown: string): string {
-	return markdown
+	return buildersToPlain(markdown)
 		.replace(/\r\n?/g, '\n')
 		.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
 		.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')

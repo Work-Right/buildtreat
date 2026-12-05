@@ -45,7 +45,7 @@
 
 	// renderMarkdown runs markdown-it with html: false (raw HTML escaped,
 	// unsafe link schemes dropped) — the same render the public page uses.
-	const preview = $derived(renderMarkdown(body));
+	const preview = $derived(renderMarkdown(body, { preview: true }));
 	const dirty = $derived(
 		title !== initial.title ||
 			body !== initial.body ||
@@ -100,6 +100,11 @@
 			<p class="hint">
 				Markdown: <code>## Heading</code> · <code>- item</code> · <code>1. item</code> · <code>**bold**</code> ·
 				<code>_italic_</code> · <code>[label](https://…)</code>
+			</p>
+			<p class="hint">
+				People cards: a <code>```builders</code> block, one per line —
+				<code>@handle (Name) — bio</code>. Name and bio are optional; without a bio their Bluesky bio shows. Close
+				with <code>```</code>.
 			</p>
 
 			<fieldset class="vis">

@@ -1,4 +1,5 @@
 import MarkdownIt from 'markdown-it';
+import { BUILDERS_INFO, builderEntries, renderBuilders, type RenderOptions } from './builders';
 
 /**
  * Markdown for organizer-written retreat sections, shared by the server
@@ -97,6 +98,31 @@ md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
 	return defaultLinkOpen(tokens, idx, options, env, self);
 };
 
-export function renderMarkdown(src: string): string {
-	return md.render(src);
+/**
+ * A fenced block whose info string is `builders` renders as people cards
+ * (`./builders.ts`); every other fence keeps the default code block. The
+ * cards read their profiles from the render env.
+ */
+const defaultFence = md.renderer.rules.fence!;
+md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+	const token = tokens[idx];
+	if (token.info.trim() === BUILDERS_INFO) return renderBuilders(token.content, (env ?? {}) as RenderOptions);
+	return defaultFence(tokens, idx, options, env, self);
+};
+
+/**
+ * Render organizer markdown. `opts.profiles` fills `builders` cards (server);
+ * `opts.preview` marks the console preview (bad builder lines are shown).
+ */
+export function renderMarkdown(src: string, opts: RenderOptions = {}): string {
+	return md.render(src, { ...opts });
+}
+
+/** Every actor (`did:…` / lowercased handle) named in the `builders` blocks of `src`, deduped. */
+export function builderActors(src: string): string[] {
+	const out = new Set<string>();
+	for (const t of md.parse(src, {})) {
+		if (t.type === 'fence' && t.info.trim() === BUILDERS_INFO) for (const e of builderEntries(t.content)) out.add(e.actor);
+	}
+	return [...out];
 }

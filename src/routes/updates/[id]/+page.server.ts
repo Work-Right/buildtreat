@@ -3,6 +3,7 @@ import type { PageServerLoad } from './$types';
 import { viewerTier } from '$lib/server/site/tier';
 import { verifiedHandle } from '$lib/server/site/verified-handle';
 import { loadUpdatePage } from '$lib/server/site/update-page';
+import { appviewFetch, kvLike } from '$lib/server/site/bsky-posts';
 
 /**
  * /updates/[id] — one update on its own page: the canonical URL of its
@@ -18,7 +19,10 @@ export const load: PageServerLoad = async ({ params, locals, platform, url, setH
 	// Appview-verified handle only (a PDS-claimed handle must not unlock invited content).
 	const handle = locals.did ? await verifiedHandle(locals.did, platform.env.PROFILE_CACHE) : null;
 	const tier = await viewerTier(db, platform.env.ORGANIZER_DIDS, locals.did ? { did: locals.did, handle } : null, platform.env.DEVELOPER_DIDS);
-	const page = await loadUpdatePage(db, id, tier, platform.env.ORIGIN ?? url.origin, platform.env);
+	const page = await loadUpdatePage(db, id, tier, platform.env.ORIGIN ?? url.origin, platform.env, {
+		fetch: appviewFetch,
+		kv: kvLike(platform.env.PROFILE_CACHE)
+	});
 	if (!page) error(404, { message: 'Not found' });
 	// Varies by viewer (invited/hidden updates): never shared-cached.
 	setHeaders({ 'cache-control': 'private, no-store' });

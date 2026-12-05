@@ -7,6 +7,9 @@ import { pageTier, viewerTier } from './tier';
 import { listSections, listUpdates, retreatToday, visibleTo, type Section } from './sections';
 import { photosFor, type Photo } from './photos';
 import { hydrateAttendees, shownAttendees, type AttendeeView, type ProfileLoader } from './featured';
+import type { BuilderProfiles } from '$lib/markdown/builders';
+import { buildersToPlain } from '$lib/markdown/builders';
+import { loadBuildersFor } from './builders';
 import { hydrateBskyPosts, listBskyPostUris, type BskyPostView, type FetchLike, type KvLike } from './bsky-posts';
 
 export interface SitePhotoView {
@@ -59,7 +62,7 @@ export interface SiteData {
 }
 
 const plain = (markdown: string) =>
-	markdown
+	buildersToPlain(markdown)
 		.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
 		.replace(/[*_#>`]/g, '')
 		.replace(/\s+/g, ' ')
@@ -71,11 +74,12 @@ function previewFrom(publicSections: Section[], origin: string): SiteData['previ
 	return { title: retreat.name, description, image: `${origin}/media/hero-landscape.png` };
 }
 
-export function sectionView(s: Section, photos: Map<number, Photo[]>): SiteSectionView {
+/** `builders` = appview profiles for the body's builders blocks (see `./builders.ts`); missing → written cards. */
+export function sectionView(s: Section, photos: Map<number, Photo[]>, builders: BuilderProfiles = {}): SiteSectionView {
 	return {
 		id: s.id,
 		title: s.title,
-		html: renderMarkdown(s.body),
+		html: renderMarkdown(s.body, { profiles: builders }),
 		visibility: s.visibility === 'public' ? 'public' : 'invited',
 		photos: (photos.get(s.id) ?? [])
 			.filter((p) => p.alt)
@@ -114,10 +118,16 @@ async function loadPosts(
 	try {
 		// The DB doesn't enforce publishedAt on updates; every write path sets it (validateSection, create), so this only narrows the type.
 		const updates = visibleTo(await listUpdates(db), tier).filter((u): u is Section & { publishedAt: string } => u.publishedAt !== null);
-		const photos = await photosFor(
-			db,
-			updates.map((u) => u.id)
-		);
+		const [photos, builders] = await Promise.all([
+			photosFor(
+				db,
+				updates.map((u) => u.id)
+			),
+			loadBuildersFor(
+				updates.map((u) => u.body),
+				bsky
+			)
+		]);
 		const items: SitePostView[] = updates.map((u): SitePostView => {
 			const day = u.publishedAt;
 			return {
@@ -126,7 +136,7 @@ async function loadPosts(
 				sortKey: `${day}|1|`,
 				datetime: day,
 				dateLabel: updateDayLabel(day),
-				update: sectionView(u, photos)
+				update: sectionView(u, photos, builders)
 			};
 		});
 		if (bsky) {
@@ -180,10 +190,16 @@ export async function loadSite(input: {
 	try {
 		const all = await listSections(input.db);
 		const shown = visibleTo(all, tier);
-		const photos = await photosFor(
-			input.db,
-			shown.map((s) => s.id)
-		);
+		const [photos, builders] = await Promise.all([
+			photosFor(
+				input.db,
+				shown.map((s) => s.id)
+			),
+			loadBuildersFor(
+				shown.map((s) => s.body),
+				input.bsky
+			)
+		]);
 		const [attendees, posts] = await Promise.all([attendeesP, postsP]);
 		return {
 			tier,
@@ -194,7 +210,7 @@ export async function loadSite(input: {
 			posts,
 			unavailable: false,
 			preview: previewFrom(visibleTo(all, 'public'), input.origin),
-			sections: shown.map((s) => sectionView(s, photos))
+			sections: shown.map((s) => sectionView(s, photos, builders))
 		};
 	} catch (e) {
 		console.error('site sections load failed', e);
