@@ -4,7 +4,14 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { sqliteD1 } from '../../src/lib/server/test/sqlite-d1.ts';
-import { exportFromD1, insideGitWorkTree, parseCfQueryOutput, REGISTRATION_COLUMNS, writePrivate } from './export.ts';
+import {
+	exportFromD1,
+	insideGitWorkTree,
+	parseCfQueryOutput,
+	parseCfQueryResultSets,
+	REGISTRATION_COLUMNS,
+	writePrivate
+} from './export.ts';
 
 const A = 'did:plc:aaaaaaaaaaaaaaaaaaaaaaaa';
 const B = 'did:plc:bbbbbbbbbbbbbbbbbbbbbbbb';
@@ -86,6 +93,10 @@ describe('parseCfQueryOutput', () => {
 	it('reads rows from `cf d1 query` JSON in either envelope', () => {
 		expect(parseCfQueryOutput('[{"results":[{"x":1}],"success":true}]')).toEqual([{ x: 1 }]);
 		expect(parseCfQueryOutput('{"result":[{"results":[{"x":2}]}]}')).toEqual([{ x: 2 }]);
+	});
+	it('returns every result set of a batched query, in order', () => {
+		expect(parseCfQueryResultSets('[{"results":[{"a":1}]},{"results":[]},{"results":[{"c":3}]}]')).toEqual([[{ a: 1 }], [], [{ c: 3 }]]);
+		expect(() => parseCfQueryResultSets('[{"results":[]},{"nope":1}]')).toThrow(/unexpected/i);
 	});
 	it('throws on an unexpected payload', () => {
 		expect(() => parseCfQueryOutput('{"errors":[{"message":"nope"}]}')).toThrow(/unexpected/i);

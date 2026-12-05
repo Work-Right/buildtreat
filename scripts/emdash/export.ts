@@ -7,7 +7,7 @@
  * numbers, emergency contacts), so the CLI writes it with mode 0600 and
  * refuses any path inside a git checkout.
  *
- * CLI (production, via the logged-in `cf` CLI):
+ * CLI (production, via the logged-in `cf` CLI, one batched read):
  *   node scripts/emdash/export.ts --form-id <plugin form id> --out /tmp/gathering-import.json
  * `--database-id` defaults to the `DB` binding's id in wrangler.jsonc.
  */
@@ -121,6 +121,20 @@ export async function exportFromD1(db: RowSource, formId: string): Promise<Gathe
 	});
 }
 
+/** Every result set from `cf d1 query --sql …` output (`[{ results, success, meta }, …]`), in statement order. */
+export function parseCfQueryResultSets(stdout: string): Row[][] {
+	const parsed: unknown = JSON.parse(stdout);
+	const envelope = Array.isArray(parsed)
+		? parsed
+		: parsed !== null && typeof parsed === 'object' && Array.isArray((parsed as { result?: unknown }).result)
+			? (parsed as { result: unknown[] }).result
+			: null;
+	if (!envelope || envelope.length === 0 || !envelope.every((e) => Array.isArray((e as { results?: unknown })?.results))) {
+		throw new Error(`Unexpected cf d1 query output: ${stdout.slice(0, 200)}`);
+	}
+	return envelope.map((e) => (e as { results: Row[] }).results);
+}
+
 /** Rows from `cf d1 query --sql …` output (`[{ results, success, meta }]`). */
 export function parseCfQueryOutput(stdout: string): Row[] {
 	const parsed: unknown = JSON.parse(stdout);
@@ -136,19 +150,25 @@ export function parseCfQueryOutput(stdout: string): Row[] {
 	return first.results as Row[];
 }
 
-/** A RowSource that runs each SELECT through the logged-in `cf` CLI. */
-export function cfRowSource(databaseId: string): RowSource {
-	return {
-		prepare: (sql) => ({
-			all: async () => {
-				const stdout = execFileSync('cf', ['d1', 'query', databaseId, '--sql', sql], {
-					encoding: 'utf8',
-					maxBuffer: 64 * 1024 * 1024
-				});
-				return { results: parseCfQueryOutput(stdout) };
-			}
-		})
-	};
+/**
+ * Export production through the logged-in `cf` CLI. The three SELECTs go in
+ * one `--sql` call, which `cf` documents as "executed as a batch". D1
+ * documents batches as one SQLite transaction (Worker `batch()` docs), so the
+ * three reads share a snapshot instead of letting a write land between them.
+ * The REST path isn't separately documented as transactional, so if
+ * registrations could still be changing, compare counts with /organizer
+ * after the run (emdash/AGENTS.md step 4).
+ */
+export function exportFromCf(databaseId: string, formId: string): GatheringImport {
+	const sql = [EXPORT_SQL.allowlist, EXPORT_SQL.latePasses, EXPORT_SQL.registrations].join('; ');
+	const stdout = execFileSync('cf', ['d1', 'query', databaseId, '--sql', sql], {
+		encoding: 'utf8',
+		maxBuffer: 64 * 1024 * 1024
+	});
+	const sets = parseCfQueryResultSets(stdout);
+	if (sets.length !== 3) throw new Error(`Expected 3 result sets from the export batch, got ${sets.length}.`);
+	const [allowlist, latePasses, registrations] = sets as [Row[], Row[], Row[]];
+	return toGatheringImport(formId, { allowlist, latePasses, registrations });
 }
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -210,7 +230,7 @@ async function main(argv: string[]): Promise<void> {
 		console.error(`Refusing to write registrant PII inside a git checkout (${outPath}). Choose a path like /tmp/gathering-import.json.`);
 		process.exit(2);
 	}
-	const data = await exportFromD1(cfRowSource(arg(argv, '--database-id') ?? defaultDatabaseId()), formId);
+	const data = exportFromCf(arg(argv, '--database-id') ?? defaultDatabaseId(), formId);
 	writePrivate(outPath, JSON.stringify(data, null, 2) + '\n');
 	console.log(
 		`Wrote ${outPath}: ${data.allowlist.length} allowlist, ${data.latePasses.length} late passes, ${data.registrations.length} registrations.`

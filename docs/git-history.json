@@ -1,11 +1,11 @@
 [
   {
-    "hash": "70625130048901fcade16434b15aa7b36b120ade",
-    "short_hash": "7062513",
+    "hash": "57643ecf20d470b273e93a8296d8ae2b5ebd88a6",
+    "short_hash": "57643ec",
     "author": "Bryan Guffey",
-    "date": "2026-12-04T23:05:19-08:00",
-    "message": "fix(emdash): keep export PII out of errors, fail closed, write privately\n\nAddresses PR-Agent on #67: shape errors name table/index/columns only; the git-checkout\nprobe refuses unless git explicitly says 'not a git repository'; the output is created\nwith wx + 0600 so an existing file or symlink is refused.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 4
+    "date": "2026-12-04T23:06:05-08:00",
+    "message": "chore: backfill decision node for 589397c so the git-history export keeps it\n\nThe record on main came from a node that only existed in PR #64's session database;\nregenerating the export here dropped it (PR-Agent finding on #67).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 2
   },
   {
     "hash": "c6a6d6bf7b463b135577acd64193b1d4cc7da672",
