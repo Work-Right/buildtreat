@@ -7,7 +7,7 @@ export default defineConfig({
 	test: {
 		// Only this checkout's tests. Without this, vitest also sweeps the
 		// eval worktrees under .worktrees/ and fails on their stale imports.
-		include: ['src/**/*.{test,spec}.ts']
+		include: ['src/**/*.{test,spec}.ts', 'scripts/**/*.test.ts']
 	},
 	server: {
 		// Dev-only: lets the Cloudflare quick tunnel reach the dev server for

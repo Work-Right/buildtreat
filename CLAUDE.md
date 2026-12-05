@@ -102,6 +102,10 @@ AGENTS.md). Edit the `AGENTS.md`, never the shim; a new feature folder gets
 both. Files are kept under a soft cap of 400–500 lines; split by
 responsibility when one approaches it.
 
+The EmDash port (spec `docs/superpowers/specs/2026-12-04-emdash-plugin-design.md`)
+lives in `emdash/` and `scripts/emdash/`. They aren't built or deployed. Start
+at `emdash/AGENTS.md`.
+
 ## How to work on this
 
 <!--
