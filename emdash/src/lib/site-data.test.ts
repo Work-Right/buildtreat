@@ -44,6 +44,23 @@ describe("publicSiteData", () => {
 		expect(none.preview.description).toBe(siteHome.fallbackDescription.slice(0, 200));
 	});
 
+	it("renders rich-text bodies, with builder cards from the page's profiles, and previews their prose", () => {
+		const para = (text: string) => ({ _type: "block", style: "normal", markDefs: [], children: [{ _type: "span", _key: "k", text, marks: [] }] });
+		const data = publicSiteData({
+			sections: [{ id: "s1", title: "Who", body: [para("Meet the builders."), { _type: "builders", _key: "b", people: "@alice.example" }], order: 1 }],
+			updates: [{ id: "u1", title: "News", body: [{ _type: "builders", _key: "b", people: "@alice.example — Written bio" }], publishedAt: new Date("2026-11-10T20:00:00Z") }],
+			origin: "https://example.test",
+			now: NOW,
+			profiles: {
+				"alice.example": { did: "did:plc:abcdefghijklmnopqrstuvwx", handle: "alice.example", displayName: "Alice", avatar: null, description: "From Bluesky" },
+			},
+		});
+		expect(data.sections[0]!.html).toContain("<p>Meet the builders.</p>");
+		expect(data.sections[0]!.html).toContain("From Bluesky");
+		expect(data.posts[0]!.kind === "update" && data.posts[0]!.update.html).toContain("Written bio");
+		expect(data.preview.description).toBe("Meet the builders.");
+	});
+
 	it("puts the hero in the right retreat phase", () => {
 		const at = (iso: string) => publicSiteData({ sections: [], updates: [], origin: "o", now: new Date(iso) }).phase;
 		expect(at("2026-11-20T18:00:00Z")).toBe("before");
@@ -75,6 +92,21 @@ describe("updatePosts", () => {
 		expect(posts.map((p) => p.key)).toEqual(["u:late", "u:early"]);
 		expect(posts[0]).toMatchObject({ kind: "update", datetime: "2026-12-04", dateLabel: "Dec 4, 2026" });
 		expect(posts[0]!.kind === "update" && posts[0]!.update.id).toBe("late");
+	});
+});
+
+describe("withGathering builders", () => {
+	it("fills builder cards in the plugin's markdown sections from the page's profiles", () => {
+		const site = withGathering(publicSiteData({ sections: [], updates: [], origin: "o", now: NOW }), {
+			gathering: {
+				tier: "invited",
+				sections: [{ id: "g1", title: "Who", body: "```builders\n@alice.example\n```", kind: "section", publishedAt: null }],
+				updates: [],
+			},
+			attendees: [],
+			profiles: { "alice.example": { did: "did:plc:abcdefghijklmnopqrstuvwx", handle: "alice.example", displayName: "Alice", avatar: null, description: "Bio" } },
+		});
+		expect(site.sections[0]!.html).toContain('<span class="builder-name">Alice</span>');
 	});
 });
 

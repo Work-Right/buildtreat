@@ -1,19 +1,35 @@
 [
   {
+    "hash": "82bdf6aeccba1d1e90f668eed8e73174de4bf958",
+    "short_hash": "82bdf6a",
+    "author": "Bryan Guffey",
+    "date": "2026-12-06T14:28:33-08:00",
+    "message": "fix(emdash): migration never overwrites a body that is already rich text\n\nRe-running after a completed migration reused the backup and rewrote every\nbody, losing edits made since. Step 3 now skips entries whose current body\nis Portable Text.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 3
+  },
+  {
+    "hash": "f49aba61f6f16c924ab3b8482ecc3dcbdb6b1b1b",
+    "short_hash": "f49aba6",
+    "author": "Bryan Guffey",
+    "date": "2026-12-06T14:16:34-08:00",
+    "message": "feat(emdash): rich-text bodies with a Builders block for people cards\n\nSections and updates move from a markdown text field to EmDash's rich-text\neditor. A site-local plugin adds \"Builders\" to the slash menu: one\n`@handle (Name) — bio` per line, rendered as people cards with appview\navatars, names and verified handles (Bluesky bio as fallback).\n\n- body.ts renders Portable Text through the live markdown renderer, so pages\n  look as they did; markdown bodies still render during the switch.\n- Builder card code ported from PR #65 (markdown fence + profile loader);\n  cleanHandle moved to a dependency-free handle.ts so the loader works here.\n- Profiles load once per page, cached with the Workers Cache API.\n- One-time migration script: back up, drop and re-create body as\n  portableText (EmDash can't retype TEXT → JSON), write back, republish.\n  Rehearsed in dev: page HTML identical before and after.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 28
+  },
+  {
+    "hash": "5aed4113aea9e19acdf8ccf4994598fc8b2d7cf2",
+    "short_hash": "5aed411",
+    "author": "Bryan Guffey",
+    "date": "2026-12-06T13:28:49-08:00",
+    "message": "docs(emdash): cutover log, encryption-key + API domain steps, contributors; /organizer redirect\n\n- Runbook: EMDASH_ENCRYPTION_KEY (needed to save plugin secrets) via a\n  .dev.vars symlink locally and --secrets-file at deploy; the domain switch\n  as one Workers domains API call; the 2026-12-06 cutover log.\n- AGENTS.md: the site is live; manual deploy; contributors via EmDash\n  invites (passkey), roles vs the plugin's organizer tier.\n- /organizer → /_emdash/admin for old bookmarks.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 5
+  },
+  {
     "hash": "f395700674d0e06c1d78c7476290b8afdec100bb",
     "short_hash": "f395700",
     "author": "Bryan Guffey",
     "date": "2026-12-06T12:34:29-08:00",
     "message": "docs(emdash): warn that the cutover session writes to the live photo bucket\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 2
-  },
-  {
-    "hash": "d75b9ece98d9ba6194ea8076983f378853d38c62",
-    "short_hash": "d75b9ec",
-    "author": "Bryan Guffey",
-    "date": "2026-12-06T12:32:11-08:00",
-    "message": "fix(emdash): refuse duplicate public titles instead of dropping one\n\nRe-runs match entries by title, so two live rows with one title in a\ncollection would land only once. Checked in --dry-run too.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 3
   },
   {
     "hash": "45f3c405adfe92d97819e46b81563adb03f68d79",

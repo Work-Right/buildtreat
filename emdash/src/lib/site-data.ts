@@ -6,21 +6,24 @@
  * Invite-only sections, updates and photos come from the gathering plugin's
  * `sections` route, and who's coming from its public `attendees` route
  * (`withGathering`). Mirrors `loadSite`: same markdown renderer
- * (`html: false`), same preview rules, same day labels and newest-first
- * ordering.
+ * (`html: false`, via `body.ts` for rich text), same preview rules, same day
+ * labels and newest-first ordering. Builder cards take appview `profiles`
+ * (loaded once per page for every body's people).
  */
 import { retreat, siteHome } from "$lib/content";
+import type { BuilderProfiles } from "$lib/markdown/builders";
 import { renderMarkdown } from "$lib/markdown/render";
 import type { SiteData, SitePhotoView, SitePostView, SiteSectionView } from "$lib/server/site/page";
 import type { AttendeeView } from "$lib/server/site/featured";
 import { retreatToday } from "$lib/server/site/sections";
 import { retreatPhase } from "$lib/site/phase";
+import { type Body, bodyText, renderBody } from "./body";
 
 /** A published `retreat_sections` entry, reduced to what the page needs. */
 export interface PublicSection {
 	id: string;
 	title: string;
-	body: string;
+	body: Body;
 	order: number | null;
 }
 
@@ -28,7 +31,7 @@ export interface PublicSection {
 export interface PublicUpdate {
 	id: string;
 	title: string;
-	body: string;
+	body: Body;
 	publishedAt: Date | null;
 }
 
@@ -42,8 +45,8 @@ const plain = (markdown: string) =>
 // Updates carry a calendar day; format it in UTC so it never shifts (as loadSite does).
 const dayLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
-function view(entry: { id: string; title: string; body: string }): SiteSectionView {
-	return { id: entry.id, title: entry.title, html: renderMarkdown(entry.body), visibility: "public", photos: [] };
+function view(entry: { id: string; title: string; body: Body }, profiles?: BuilderProfiles): SiteSectionView {
+	return { id: entry.id, title: entry.title, html: renderBody(entry.body, { profiles }), visibility: "public", photos: [] };
 }
 
 /** Page order: `order` ascending (unset last), then title, so the layout is stable. */
@@ -56,7 +59,7 @@ export function orderSections(sections: PublicSection[]): PublicSection[] {
 }
 
 /** Updates as stream items, newest Pacific day first (an update's day is its retreat-local publish day). */
-export function updatePosts(updates: PublicUpdate[]): SitePostView[] {
+export function updatePosts(updates: PublicUpdate[], profiles?: BuilderProfiles): SitePostView[] {
 	return updates
 		.filter((u): u is PublicUpdate & { publishedAt: Date } => u.publishedAt !== null)
 		.map((u): SitePostView => {
@@ -67,7 +70,7 @@ export function updatePosts(updates: PublicUpdate[]): SitePostView[] {
 				sortKey: `${day}|1|${u.publishedAt.toISOString()}`,
 				datetime: day,
 				dateLabel: dayLabel.format(new Date(`${day}T12:00:00Z`)),
-				update: view(u),
+				update: view(u, profiles),
 			};
 		})
 		.sort((a, b) => (a.sortKey < b.sortKey ? 1 : a.sortKey > b.sortKey ? -1 : 0));
@@ -78,21 +81,22 @@ export function publicSiteData(input: {
 	updates: PublicUpdate[];
 	origin: string;
 	now?: Date;
+	profiles?: BuilderProfiles;
 }): SiteData {
 	const sections = orderSections(input.sections);
-	const first = sections.find((s) => s.body.trim());
+	const first = sections.find((s) => bodyText(s.body).trim());
 	return {
 		tier: "public",
 		organizer: false,
 		editor: false,
 		phase: retreatPhase(retreatToday(input.now)),
-		sections: sections.map(view),
+		sections: sections.map((s) => view(s, input.profiles)),
 		attendees: [],
-		posts: updatePosts(input.updates),
+		posts: updatePosts(input.updates, input.profiles),
 		unavailable: false,
 		preview: {
 			title: retreat.name,
-			description: (first ? plain(first.body) : siteHome.fallbackDescription).slice(0, 200),
+			description: (first ? plain(bodyText(first.body)) : siteHome.fallbackDescription).slice(0, 200),
 			image: `${input.origin}/media/hero-landscape.png`,
 		},
 	};
@@ -130,11 +134,11 @@ export interface GatheringAttendee {
  * what the viewer's tier may see. Photos without alt text stay off the page,
  * as on the live site; each one loads through the site's proxy.
  */
-function invitedView(s: GatheringSection): SiteSectionView {
+function invitedView(s: GatheringSection, profiles?: BuilderProfiles): SiteSectionView {
 	const photos: SitePhotoView[] = (s.photos ?? [])
 		.filter((p) => p.alt)
 		.map((p) => ({ id: p.id, alt: p.alt, width: p.width, height: p.height, src: `/media/site/${p.id}` }));
-	return { id: s.id, title: s.title, html: renderMarkdown(s.body), visibility: "invited", photos };
+	return { id: s.id, title: s.title, html: renderMarkdown(s.body, { profiles }), visibility: "invited", photos };
 }
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -142,7 +146,7 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const newestFirst = (a: SitePostView, b: SitePostView) => (a.sortKey < b.sortKey ? 1 : a.sortKey > b.sortKey ? -1 : 0);
 
 /** An invited update as a stream item; null without a valid publish day. */
-export function invitedPost(u: GatheringSection): SitePostView | null {
+export function invitedPost(u: GatheringSection, profiles?: BuilderProfiles): SitePostView | null {
 	if (u.publishedAt === null || !DAY_RE.test(u.publishedAt)) return null;
 	return {
 		kind: "update",
@@ -151,7 +155,7 @@ export function invitedPost(u: GatheringSection): SitePostView | null {
 		sortKey: `${u.publishedAt}|2|`,
 		datetime: u.publishedAt,
 		dateLabel: dayLabel.format(new Date(`${u.publishedAt}T12:00:00Z`)),
-		update: invitedView(u),
+		update: invitedView(u, profiles),
 	};
 }
 
@@ -171,16 +175,16 @@ export function attendeeViews(attendees: GatheringAttendee[]): AttendeeView[] {
  */
 export function withGathering(
 	site: SiteData,
-	input: { gathering: GatheringSections | null; attendees: GatheringAttendee[] },
+	input: { gathering: GatheringSections | null; attendees: GatheringAttendee[]; profiles?: BuilderProfiles },
 ): SiteData {
 	const attendees = attendeeViews(input.attendees);
 	const g = input.gathering;
 	if (!g || g.tier !== "invited") return { ...site, attendees };
-	const updates = g.updates.map(invitedPost).filter((p): p is SitePostView => p !== null);
+	const updates = g.updates.map((u) => invitedPost(u, input.profiles)).filter((p): p is SitePostView => p !== null);
 	return {
 		...site,
 		tier: "invited",
-		sections: [...site.sections, ...g.sections.map(invitedView)],
+		sections: [...site.sections, ...g.sections.map((s) => invitedView(s, input.profiles))],
 		posts: [...site.posts, ...updates].sort(newestFirst),
 		attendees,
 	};

@@ -57,6 +57,14 @@ export default defineConfig({
 				// verified DID as the caller id to the plugin, in-process only.
 				gatheringPlugin({ siteGuests: true }),
 				comailEmail({ from: "hello@buildersretre.at", categories: { gathering: "broadcast" } }),
+				// The Builders block in the rich-text editor (src/plugins/builders.ts).
+				{
+					id: "builders",
+					version: "0.1.0",
+					entrypoint: fileURLToPath(new URL("./src/plugins/builders.ts", import.meta.url)),
+					format: "native",
+					options: {},
+				},
 			],
 		}),
 	],

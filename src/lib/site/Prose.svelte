@@ -119,6 +119,106 @@
 	.prose :global(.ledger-aside .ledger-value::before) {
 		content: ' — ';
 	}
+	/* ── images from EmDash's rich-text editor (emdash/src/lib/body.ts) ── */
+	.prose :global(figure.pt-image) {
+		margin: 1.5rem 0;
+	}
+	.prose :global(figure.pt-image img) {
+		display: block;
+		max-width: 100%;
+		height: auto;
+	}
+	.prose :global(figure.pt-image figcaption) {
+		margin-top: 0.5rem;
+		font-size: 0.875rem;
+		opacity: 0.6;
+	}
+	/* ── builders block: people in a hairline grid (lib/markdown/builders.ts) ── */
+	.prose :global(ul.builders) {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+		column-gap: var(--space-5);
+		max-width: none;
+	}
+	.prose :global(li.builder) {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		grid-template-rows: auto auto 1fr;
+		column-gap: 1rem;
+		row-gap: 0.3rem;
+		align-content: start;
+		padding: 1.1rem 0;
+		min-width: 0;
+	}
+	.prose :global(.builder-ring) {
+		grid-row: 1 / span 3;
+		display: grid;
+		place-items: center;
+		width: 4.5rem;
+		height: 4.5rem;
+		border-radius: 999px;
+		border: 1px solid var(--ink-45);
+		overflow: hidden;
+		font-size: 0.875rem;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		color: var(--ink-70);
+	}
+	.prose :global(.builder-ring img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.prose :global(.builder-name) {
+		align-self: end;
+		font-family: var(--font-display);
+		font-weight: 650;
+		letter-spacing: 0.01em;
+		font-size: clamp(1.35rem, 4.2vw, 1.9rem);
+		line-height: 1;
+		text-transform: uppercase;
+		overflow-wrap: anywhere;
+		color: var(--ink);
+	}
+	.prose :global(.builder-name-handle) {
+		text-transform: none;
+	}
+	.prose :global(a.builder-name) {
+		text-decoration: none;
+	}
+	.prose :global(a.builder-name:hover) {
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+	.prose :global(.builder-handle) {
+		font-size: 0.875rem;
+		color: var(--ink-70);
+		overflow-wrap: anywhere;
+	}
+	.prose :global(a.builder-handle) {
+		color: var(--ink-70);
+		text-decoration: none;
+	}
+	.prose :global(a.builder-handle:hover) {
+		color: var(--ink);
+		text-decoration: underline;
+	}
+	.prose :global(.builder-bio) {
+		grid-column: 2;
+		font-size: 0.9375rem;
+		line-height: 1.4;
+		color: var(--ink-70);
+		overflow-wrap: anywhere;
+	}
+	.prose :global(.builder-placeholder) {
+		font-style: italic;
+		color: var(--ink-45);
+	}
+	.prose :global(li.builder-error) {
+		display: block;
+		font-size: 0.875rem;
+		color: var(--ink-70);
+	}
 	@media (min-width: 900px) {
 		.prose :global(li.ledger-pair) {
 			font-size: var(--text-fact);

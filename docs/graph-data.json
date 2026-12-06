@@ -3123,6 +3123,127 @@
       "created_at": "2026-12-06T12:34:56.122525-08:00",
       "updated_at": "2026-12-06T12:34:56.122525-08:00",
       "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"commit\":\"f395700\",\"confidence\":90}"
+    },
+    {
+      "id": 285,
+      "change_id": "0469b756-fba6-42a8-a46c-23cb89b407f4",
+      "node_type": "outcome",
+      "title": "Cutover done 2026-12-06: buildersretre.at on buildtreat-emdash; counts matched (22/4/17), no stragglers, token revoked",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T13:29:36.902345-08:00",
+      "updated_at": "2026-12-06T13:29:36.902345-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"commit\":\"5aed411\",\"confidence\":95}"
+    },
+    {
+      "id": 286,
+      "change_id": "27facc8d-cdaa-4d80-ac7c-60949979bcc7",
+      "node_type": "goal",
+      "title": "Contributor role so Bryan can let folks post",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T13:29:39.398724-08:00",
+      "updated_at": "2026-12-06T13:29:39.398724-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"confidence\":90,\"prompt\":\"5. Additionally, I want to make sure we have a contributor role that I can assign to folks to make posts on the site.\"}"
+    },
+    {
+      "id": 287,
+      "change_id": "6bdffa42-5745-45e2-afab-e84354675ba1",
+      "node_type": "option",
+      "title": "EmDash invites (email + role) with passkey sign-up",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T13:29:41.439780-08:00",
+      "updated_at": "2026-12-06T13:29:41.439780-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"confidence\":85}"
+    },
+    {
+      "id": 288,
+      "change_id": "a0ba8a18-faeb-464d-8403-7c5da53c5302",
+      "node_type": "option",
+      "title": "Add contributor DIDs to Atmosphere Login allowlist + redeploy each time",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T13:29:41.459126-08:00",
+      "updated_at": "2026-12-06T13:29:41.459126-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"confidence\":40}"
+    },
+    {
+      "id": 289,
+      "change_id": "d4691b0d-eda5-459b-9244-d2bf22e63a84",
+      "node_type": "decision",
+      "title": "Contributors via EmDash invites; built-in Contributor/Author roles, no code",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T13:29:43.397900-08:00",
+      "updated_at": "2026-12-06T13:29:43.397900-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"confidence\":85}"
+    },
+    {
+      "id": 290,
+      "change_id": "f148041b-6bba-43a2-a9c1-6aa56ada38db",
+      "node_type": "action",
+      "title": "Documented contributor invites in emdash/AGENTS.md",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T13:29:45.603391-08:00",
+      "updated_at": "2026-12-06T13:29:45.603391-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"commit\":\"5aed411\",\"confidence\":90}"
+    },
+    {
+      "id": 291,
+      "change_id": "b5b2b37c-98a3-4d92-827b-00f155a6e753",
+      "node_type": "observation",
+      "title": "Builders block (PR #65) never merged and targets retired SvelteKit site; EmDash supports plugin Portable Text blocks (slash menu + Block Kit form) and portableText fields",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T14:01:12.956095-08:00",
+      "updated_at": "2026-12-06T14:01:12.956095-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"confidence\":90}"
+    },
+    {
+      "id": 292,
+      "change_id": "d9181c1e-63a8-4798-bf41-2787353e8afc",
+      "node_type": "option",
+      "title": "Port markdown builders fence as-is to EmDash site",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T14:01:54.665869-08:00",
+      "updated_at": "2026-12-06T14:01:54.665869-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"confidence\":50}"
+    },
+    {
+      "id": 293,
+      "change_id": "0722a094-453d-4453-ac7c-64a726ad9c70",
+      "node_type": "option",
+      "title": "EmDash rich-text (Portable Text) editor + Builders block in slash menu",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T14:01:54.687136-08:00",
+      "updated_at": "2026-12-06T14:01:54.687136-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"confidence\":85}"
+    },
+    {
+      "id": 294,
+      "change_id": "3af8e623-7cf4-4fe8-9a09-a9678cbadd1d",
+      "node_type": "decision",
+      "title": "Switch EmDash updates/sections to Portable Text + Builders block (Bryan: go)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T14:01:56.711016-08:00",
+      "updated_at": "2026-12-06T14:01:56.711016-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"confidence\":85,\"prompt\":\"go\"}"
+    },
+    {
+      "id": 295,
+      "change_id": "76e0f5b6-6480-4418-aca3-ea22071f9392",
+      "node_type": "action",
+      "title": "Rich-text bodies + Builders block plugin, profile loader, migration script",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T14:16:43.163996-08:00",
+      "updated_at": "2026-12-06T14:16:43.163996-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-builders-blocks\",\"commit\":\"f49aba6\",\"confidence\":90}"
     }
   ],
   "edges": [
@@ -6150,6 +6271,138 @@
       "weight": 1.0,
       "rationale": "review follow-up",
       "created_at": "2026-12-06T12:34:59.012657-08:00"
+    },
+    {
+      "id": 279,
+      "from_node_id": 284,
+      "to_node_id": 285,
+      "from_change_id": "fe42187c-197c-4834-aa52-405a978e68bf",
+      "to_change_id": "0469b756-fba6-42a8-a46c-23cb89b407f4",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "cutover executed",
+      "created_at": "2026-12-06T13:29:39.379301-08:00"
+    },
+    {
+      "id": 280,
+      "from_node_id": 286,
+      "to_node_id": 287,
+      "from_change_id": "27facc8d-cdaa-4d80-ac7c-60949979bcc7",
+      "to_change_id": "6bdffa42-5745-45e2-afab-e84354675ba1",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "option",
+      "created_at": "2026-12-06T13:29:43.366037-08:00"
+    },
+    {
+      "id": 281,
+      "from_node_id": 286,
+      "to_node_id": 288,
+      "from_change_id": "27facc8d-cdaa-4d80-ac7c-60949979bcc7",
+      "to_change_id": "a0ba8a18-faeb-464d-8403-7c5da53c5302",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "option",
+      "created_at": "2026-12-06T13:29:43.378344-08:00"
+    },
+    {
+      "id": 282,
+      "from_node_id": 287,
+      "to_node_id": 289,
+      "from_change_id": "6bdffa42-5745-45e2-afab-e84354675ba1",
+      "to_change_id": "d4691b0d-eda5-459b-9244-d2bf22e63a84",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "chosen: runtime, no redeploy per person; allowlist is build-time",
+      "created_at": "2026-12-06T13:29:45.564080-08:00"
+    },
+    {
+      "id": 283,
+      "from_node_id": 288,
+      "to_node_id": 289,
+      "from_change_id": "a0ba8a18-faeb-464d-8403-7c5da53c5302",
+      "to_change_id": "d4691b0d-eda5-459b-9244-d2bf22e63a84",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "rejected: redeploy per contributor",
+      "created_at": "2026-12-06T13:29:45.577632-08:00"
+    },
+    {
+      "id": 284,
+      "from_node_id": 289,
+      "to_node_id": 290,
+      "from_change_id": "d4691b0d-eda5-459b-9244-d2bf22e63a84",
+      "to_change_id": "f148041b-6bba-43a2-a9c1-6aa56ada38db",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "implementation",
+      "created_at": "2026-12-06T13:29:49.155734-08:00"
+    },
+    {
+      "id": 285,
+      "from_node_id": 248,
+      "to_node_id": 291,
+      "from_change_id": "49396b28-4581-497a-8c7d-fb24a407e532",
+      "to_change_id": "b5b2b37c-98a3-4d92-827b-00f155a6e753",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "context for EmDash port",
+      "created_at": "2026-12-06T14:01:14.786202-08:00"
+    },
+    {
+      "id": 286,
+      "from_node_id": 248,
+      "to_node_id": 292,
+      "from_change_id": "49396b28-4581-497a-8c7d-fb24a407e532",
+      "to_change_id": "d9181c1e-63a8-4798-bf41-2787353e8afc",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "option",
+      "created_at": "2026-12-06T14:01:56.678673-08:00"
+    },
+    {
+      "id": 287,
+      "from_node_id": 248,
+      "to_node_id": 293,
+      "from_change_id": "49396b28-4581-497a-8c7d-fb24a407e532",
+      "to_change_id": "0722a094-453d-4453-ac7c-64a726ad9c70",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "option",
+      "created_at": "2026-12-06T14:01:56.691397-08:00"
+    },
+    {
+      "id": 288,
+      "from_node_id": 293,
+      "to_node_id": 294,
+      "from_change_id": "0722a094-453d-4453-ac7c-64a726ad9c70",
+      "to_change_id": "3af8e623-7cf4-4fe8-9a09-a9678cbadd1d",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "chosen: contributors get WYSIWYG, no fence syntax",
+      "created_at": "2026-12-06T14:01:58.751251-08:00"
+    },
+    {
+      "id": 289,
+      "from_node_id": 292,
+      "to_node_id": 294,
+      "from_change_id": "d9181c1e-63a8-4798-bf41-2787353e8afc",
+      "to_change_id": "3af8e623-7cf4-4fe8-9a09-a9678cbadd1d",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "rejected: contributors would type fence syntax",
+      "created_at": "2026-12-06T14:01:58.764686-08:00"
+    },
+    {
+      "id": 290,
+      "from_node_id": 294,
+      "to_node_id": 295,
+      "from_change_id": "3af8e623-7cf4-4fe8-9a09-a9678cbadd1d",
+      "to_change_id": "76e0f5b6-6480-4418-aca3-ea22071f9392",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Implementation",
+      "created_at": "2026-12-06T14:16:44.791697-08:00"
     }
   ]
 }
