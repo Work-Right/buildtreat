@@ -22,6 +22,7 @@ describe("photoResponse", () => {
 		expect(photoResponse(raw(404, [["content-type", "text/plain"]], { kind: "text", value: "Not found" })).status).toBe(404);
 		expect(photoResponse({ success: false, status: 403, error: { code: "FORBIDDEN" } }).status).toBe(404);
 		expect(photoResponse({ success: false, status: 401 }).status).toBe(404);
+		expect(photoResponse(raw(403, [["content-type", "text/plain"]], { kind: "text", value: "no" })).status).toBe(404);
 	});
 
 	it("refuses non-image types and odd results rather than serving them", () => {

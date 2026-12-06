@@ -30,7 +30,8 @@ export function photoResponse(result: PluginResult<unknown>): Response {
 		console.error("photo proxy: not a raw response");
 		return new Response("Photo unavailable", { status: 502, headers: { "cache-control": "no-store" } });
 	}
-	if (raw.status === 404) return notFound();
+	// Unseen and denied look the same as missing, whichever layer answered.
+	if (raw.status === 401 || raw.status === 403 || raw.status === 404) return notFound();
 	if (raw.status !== 200 || raw.body?.kind !== "bytes") {
 		return new Response("Photo unavailable", { status: raw.status >= 400 ? raw.status : 502, headers: { "cache-control": "no-store" } });
 	}

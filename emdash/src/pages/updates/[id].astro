@@ -23,6 +23,8 @@ let post = entry
 	? (updatePosts([{ id: entry.id, title: entry.data.title, body: entry.data.body ?? "", publishedAt: entry.data.publishedAt ?? null }])[0] ?? null)
 	: null;
 const isPublic = post !== null;
+// One URL per update: the canonical uses the id the posts stream links to.
+const canonicalId = entry ? entry.id : id;
 
 if (!post && guest) {
 	try {
@@ -51,7 +53,7 @@ const description = post.update.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " 
 	title={`${post.update.title} — ${retreat.name}`}
 	description={isPublic ? description : null}
 	image={isPublic ? `${Astro.url.origin}/media/hero-landscape.png` : null}
-	canonical={`${Astro.url.origin}/updates/${id}`}
+	canonical={`${Astro.url.origin}/updates/${encodeURIComponent(canonicalId)}`}
 >
 	{!isPublic && <meta slot="head" name="robots" content="noindex" />}
 	<UpdatePage post={post} />

@@ -10,7 +10,12 @@ interface Me {
 	tier: "organizer" | "invited" | "public";
 	gate: { open: boolean; closesAt: string | null; reason: string } | null;
 	form: { id: string; definition: FormDefinition } | null;
-	registration: { status: string; answers: Record<string, unknown>; agreements: Record<string, string> } | null;
+	registration: {
+		status: string;
+		agreedAt: string | null;
+		answers: Record<string, unknown>;
+		agreements: Record<string, string>;
+	} | null;
 }
 
 // Personalized and form-bearing: never cache.
@@ -29,8 +34,9 @@ try {
 }
 if (me && me.tier === "public") return Astro.redirect("/", 303);
 
-const status =
-	me?.registration?.status === "confirmed" ? "confirmed" : me?.registration?.status === "declined" ? "declined" : null;
+// Confirmed only once the agreements are recorded, as the status strip counts it (lib/status.ts).
+const reg = me?.registration ?? null;
+const status = reg?.status === "confirmed" && reg.agreedAt !== null ? "confirmed" : reg?.status === "declined" ? "declined" : null;
 // Closed means no new confirmations; someone already registered can still edit or decline.
 const closed = me?.gate !== null && me?.gate !== undefined && !me.gate.open && status === null;
 const saved = me?.registration ? { answers: me.registration.answers, agreements: me.registration.agreements } : null;

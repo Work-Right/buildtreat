@@ -3,6 +3,7 @@ import "@fontsource-variable/big-shoulders";
 import "@fontsource-variable/hanken-grotesk";
 import "../../../src/app.css";
 import favicon from "$lib/assets/favicon.svg";
+import { retreat } from "$lib/content";
 import { EmDashBodyEnd, EmDashBodyStart, EmDashHead } from "emdash/ui";
 import { createPublicPageContext } from "emdash/page";
 
@@ -25,7 +26,7 @@ const page = createPublicPageContext({
 	description,
 	canonical,
 	image,
-	siteName: title,
+	siteName: retreat.name,
 });
 ---
 

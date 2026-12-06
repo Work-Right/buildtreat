@@ -9,6 +9,16 @@ describe("safeReturnTo", () => {
 		expect(safeReturnTo("/register?x=1#form", ORIGIN)).toBe("/register?x=1#form");
 		expect(safeReturnTo("%2Fupdates%2Fabc", ORIGIN)).toBe("/updates/abc");
 	});
+	it("is idempotent, so the callback's second check keeps percent-escapes intact", () => {
+		for (const path of ["/updates/abc?q=50%25", "/a%2Fb", "/register?x=1#form", "%2Fupdates%2Fabc"]) {
+			const once = safeReturnTo(path, ORIGIN);
+			expect(once, path).not.toBeNull();
+			expect(safeReturnTo(once!, ORIGIN), path).toBe(once);
+		}
+		expect(safeReturnTo("/updates/abc?q=50%25", ORIGIN)).toBe("/updates/abc?q=50%25");
+		expect(safeReturnTo("/%2F%2Fevil.test", ORIGIN)).toBeNull();
+		expect(safeReturnTo("/%5F%65mdash/admin", ORIGIN)).toBeNull();
+	});
 	it("rejects anything that could leave the site or reach the admin", () => {
 		for (const bad of [
 			"https://evil.test/",

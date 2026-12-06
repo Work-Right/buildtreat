@@ -51,16 +51,10 @@ const [me, gathering, attendees] = await Promise.all([
 	read<{ attendees: GatheringAttendee[] }>("attendees", { guest: null, method: "GET", path: "attendees", origin }),
 ]);
 
-if (guest) {
-	// Personalized: never cache this response.
-	Astro.response.headers.set("cache-control", "private, no-store");
-} else if (Astro.cache?.enabled) {
-	// Only the anonymous page may be cached. Content tags invalidate on edits;
-	// who's coming lives in the plugin, so cap the age at its own 60 seconds.
-	Astro.cache.set(sections.cacheHint);
-	Astro.cache.set(updates.cacheHint);
-	Astro.cache.set({ maxAge: 60 });
-}
+// Never route-cached: Astro's route cache keys by URL alone and is checked
+// before the page renders, so a cached anonymous page would be served to a
+// signed-in guest too. The page varies by the session cookie.
+Astro.response.headers.set("cache-control", "private, no-store");
 
 const site = withGathering(publicSite, { gathering, attendees: attendees?.attendees ?? [] });
 const status = statusView(guest, me);

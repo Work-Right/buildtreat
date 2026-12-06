@@ -1,11 +1,11 @@
 [
   {
-    "hash": "29d1bbd74e48a62c0f5d6db7131a5c155bb9ed61",
-    "short_hash": "29d1bbd",
+    "hash": "ae5ec59d2019ca46979488e4c025884e42b09e99",
+    "short_hash": "ae5ec59",
     "author": "Bryan Guffey",
-    "date": "2026-12-05T23:31:42-08:00",
-    "message": "feat(emdash): invite-only sections, photo proxy and who's coming on the home\n\n- callGathering takes a `query` (EmDash reads GET input from the query string)\n- /media/site/[id] proxies the plugin's raw photos/file as the guest: 404 for\n  anything unseen, image types only, private max-age=3600\n- withGathering merges the plugin's sections/updates (as invite-only) and\n  attendees into SiteData; plugin failures render the public page\n- anonymous home caps the route cache at 60s (who's coming lives in the plugin)\n- wrangler: private SITE_MEDIA R2 binding the plugin reads photos from\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 12
+    "date": "2026-12-05T23:36:25-08:00",
+    "message": "feat(emdash): update pages for public and invite-only updates\n\n/updates/[id] renders an EmDash update by id/slug, or (signed in) an invite-only update from the gathering plugin; anything unseen is a 404. UpdatePage.svelte is the live update page minus SvelteKit. invitedPost is factored out of withGathering so the page and the stream share day labels. Base.astro gains a head slot (noindex on invite-only pages).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 7
   },
   {
     "hash": "29d1bbd74e48a62c0f5d6db7131a5c155bb9ed61",

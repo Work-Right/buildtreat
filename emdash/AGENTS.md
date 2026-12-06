@@ -67,9 +67,13 @@ the first request against an empty database.
   `invitedPost`). Invite-only pages are `noindex` and `private, no-store`;
   anything unseen is a 404. Not ported: the standard.site `<link>`s (live
   updates publish to standard.site; the EmDash site doesn't yet).
-- **Caching:** the anonymous home is route-cached by content tags, with
-  `maxAge: 60` because who's coming lives in the plugin. Signed-in pages are
-  `private, no-store`.
+- **Caching:** the home is never route-cached. Astro's route cache keys by
+  URL alone and answers before the page renders, so a cached anonymous home
+  would reach signed-in guests too. It is `private, no-store` for everyone.
+  Public update pages may be route-cached: they read the same for everyone.
+- **`/attendee`** is the attendees' door, as on the live site: signed out →
+  `/?signin`, which opens the sign-in sheet. The hero drops its pill once the
+  retreat starts. A failed sign-in lands on `/?signin=failed`, which opens it too.
 - **Content model** (`seed/seed.json`). The plugin's sections render as
   invite-only, so keep public content in EmDash and invited/hidden content in
   the plugin.
@@ -165,6 +169,9 @@ Two separate sign-ins:
   `/oauth/logout`.
 - **The sheet's invite pre-flight** (`GET /api/invited`) doesn't exist here
   yet. It fails open, and the plugin decides tiers after sign-in.
+- **Dev sign-in:** open the site at `http://127.0.0.1:4401`, not `localhost`.
+  The loopback client's callback is on 127.0.0.1, and the session cookie
+  holding the OAuth state belongs to the host you started on.
 - **Dev quirk:** right after `pnpm build`, the first `pnpm dev` often exits
   before it's ready. Run it again.
 
@@ -172,8 +179,7 @@ Two separate sign-ins:
 
 - **Status strip** (`components/Status.svelte` + `lib/status.ts`, tested): the
   live strip's states from the plugin's `me`, for signed-in guests only. The
-  home sets route-cache hints only for anonymous requests; signed-in pages
-  are `private, no-store`. The waitlist join form arrives with the plugin's
+  waitlist join form arrives with the plugin's
   waitlist (buildtreat #165).
 - **Registration** (`/register`, `components/RegisterForm.svelte` +
   `lib/form-view.ts`, tested):
@@ -191,6 +197,8 @@ Two separate sign-ins:
     - no active form → "isn't open yet";
     - gate closed and not registered → the closed line;
     - otherwise the form, prefilled from the saved registration.
+  - "Registered" needs recorded agreements, as in the strip: a confirmed
+    guest without them (say, after a new agreement version) sees the form.
 
 ## Known gaps
 

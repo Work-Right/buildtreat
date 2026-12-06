@@ -6,9 +6,12 @@
  */
 
 /**
- * A same-origin, root-relative path, or null. Validates the decoded value (the
- * one we redirect to), and never the CMS's own `/_emdash/` paths, so a crafted
- * value can't steer anyone into the admin or an API.
+ * A same-origin, root-relative path, or null. Both the raw value and its
+ * decoded form must be safe (so `/%2F/evil.example` can't become `//…`), and
+ * never the CMS's own `/_emdash/` paths, so a crafted value can't steer anyone
+ * into the admin or an API. Returns the normalized raw path, still encoded,
+ * so validating it again (sign-in stores it, the callback re-checks it)
+ * returns it unchanged.
  */
 export function safeReturnTo(raw: string, origin: string): string | null {
 	let decoded: string;
@@ -17,14 +20,22 @@ export function safeReturnTo(raw: string, origin: string): string | null {
 	} catch {
 		return null;
 	}
-	if (!decoded.startsWith("/") || decoded.startsWith("//") || decoded.includes("\\")) return null;
+	// A path arrives as-is from the sign-in sheet; a fully encoded one (no
+	// leading "/") is taken in its decoded form.
+	const base = raw.startsWith("/") ? raw : decoded;
+	for (const form of [base, decoded]) {
+		if (!form.startsWith("/") || form.startsWith("//") || form.includes("\\")) return null;
+	}
 	let url: URL;
+	let decodedUrl: URL;
 	try {
-		url = new URL(decoded, origin);
+		url = new URL(base, origin);
+		decodedUrl = new URL(decoded, origin);
 	} catch {
 		return null;
 	}
-	if (url.origin !== origin) return null;
-	if (url.pathname === "/_emdash" || url.pathname.startsWith("/_emdash/")) return null;
-	return decoded;
+	if (url.origin !== origin || decodedUrl.origin !== origin) return null;
+	const admin = (path: string) => path === "/_emdash" || path.startsWith("/_emdash/");
+	if (admin(url.pathname) || admin(decodedUrl.pathname)) return null;
+	return url.pathname + url.search + url.hash;
 }

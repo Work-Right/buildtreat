@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import SignInSheet from '$lib/auth/SignInSheet.svelte';
 	import Status from './Status.svelte';
 	import type { StatusView } from '../lib/status';
@@ -36,6 +37,14 @@
 
 	// The sheet lives here (not in the Astro page): islands can't receive callbacks.
 	let signInOpen = $state(false);
+
+	// `/?signin` (where `/attendee` sends signed-out visitors, and where a
+	// failed OAuth round trip lands as `?signin=failed`) opens the sheet on
+	// arrival: the hero has no sign-in pill once the retreat starts. As the
+	// live `routes/+page.svelte` does.
+	onMount(() => {
+		if (canSignIn && !signedIn && new URL(location.href).searchParams.has('signin')) signInOpen = true;
+	});
 
 	// The server already filtered by tier; this only orders the page. The
 	// invited view opens on logistics, then the public story.
