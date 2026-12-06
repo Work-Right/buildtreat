@@ -59,9 +59,9 @@ the first request against an empty database.
   - Invite-only sections, photos, registrations and who's coming live in the
     gathering plugin's storage. **Never put them in EmDash content:** any
     signed-in user has `content:read`.
-- **Who can sign in.** Atmosphere Login admits `ATTENDEE_DIDS` /
-  `ATTENDEE_HANDLES` (comma-separated env at build time; never committed). With
-  neither set, only the first admin can sign up.
+- **Who can sign in.** Any atproto account can sign in as a guest; the
+  gathering plugin decides what each DID sees. Atmosphere Login, for the
+  admin, admits only `ORGANIZER_DIDS`. See "Sign-in" below.
 - **Plugins** are git dependencies pinned to merged commits of
   `Work-Right/emdash-plugin-gathering` and `Work-Right/emdash-plugin-comail`.
   Both repos are private, so a deploy needs Workers Builds access to them, or
@@ -103,23 +103,39 @@ Production D1 is only read here. Writes to prod D1 stay with Bryan.
 
 ## Sign-in
 
-- **Atmosphere Login** handles sign-in. The live site's sign-in sheet
-  (`$lib/auth/SignInSheet.svelte`) works unchanged through
-  `src/shims/atproto-client.ts`, which is aliased as
-  `@svelte-atproto/oauth/client`: `login()` posts to
-  `/_emdash/api/auth/atproto/login` with the current page as `returnTo`, and
-  `logout()` posts to `/_emdash/api/auth/logout`.
-- **Returning guests to their page** (`src/middleware.ts` +
-  `src/lib/return-to.ts`, tested; mirrors the live `returnToFix`):
-  - the login POST's `returnTo` is validated (same-origin path, never
-    `/_emdash/…`) and kept in the `abr_return_to` cookie (HttpOnly, Lax,
-    10 minutes);
-  - a callback that redirects exactly to `/_emdash/admin` is sent there
-    instead, and the cookie is always cleared;
-  - error redirects are left alone.
+Two separate sign-ins:
+
+- **Guests: the site's own identity-only atproto OAuth** (`src/lib/guest/`,
+  tested), built with `@atcute/oauth-node-client` like EmDash's own client,
+  but with `scope: "atproto"`.
+  - **Endpoints:** `/oauth/client-metadata.json` (the client id),
+    `POST /oauth/login` `{ handle, returnTo }` → `{ url }`, `/oauth/callback`,
+    and `POST /oauth/logout`.
+  - **Where state lives:** OAuth state is kept in the visitor's Astro session.
+    `returnTo` travels in the OAuth state and is validated in and out
+    (`lib/return-to.ts`).
+  - **What's stored:** after the callback, only the PDS-verified DID is kept,
+    in a regenerated Astro session under `guest`. Tokens are never kept.
+  - **Same-origin checks:** state-changing endpoints require it (`Origin`).
+  - In dev it's a loopback client (RFC 8252) on `127.0.0.1`.
+- **Calling the plugin as a guest** (`src/lib/plugin.ts`): `callGathering()`
+  runs the plugin's routes **in-process**, through `withEmDashRuntime` +
+  `runtime.handlePluginApiRoute`, with `caller.id` set to the guest's DID. The
+  plugin trusts a DID-shaped caller id (gathering PR #6) because EmDash's
+  HTTP dispatch only ever sets callers from real sessions, whose user ids are
+  ULIDs. Never pass a DID that didn't come from `getGuest()`. Browser
+  endpoints `POST /api/register` and `/api/decline` forward to the plugin this
+  way: same origin, and a guest session required.
+- **Organizers: Atmosphere Login** (EmDash's) into `/_emdash/admin`, limited to
+  `ORGANIZER_DIDS` (comma-separated env at build time; never committed). It
+  asks for `atproto transition:generic`, which is acceptable for organizers but
+  is why guests don't use it.
+- **The shared sign-in sheet** (`$lib/auth/SignInSheet.svelte`) works
+  unchanged through `src/shims/atproto-client.ts`, aliased as
+  `@svelte-atproto/oauth/client`: `login()` → `/oauth/login`, `logout()` →
+  `/oauth/logout`.
 - **The sheet's invite pre-flight** (`GET /api/invited`) doesn't exist here
-  yet. It fails open by design, so the invite gate is Atmosphere's
-  `allowedDIDs` / `allowedHandles` at the callback.
+  yet. It fails open, and the plugin decides tiers after sign-in.
 - **Dev quirk:** right after `pnpm build`, the first `pnpm dev` often exits
   before it's ready. Run it again.
 
@@ -129,9 +145,9 @@ Production D1 is only read here. Writes to prod D1 stay with Bryan.
   (plugin Phase 3, then the site port).
 - **The survey and its availability data aren't exported.** The survey is
   retired.
-- **Sign-in asks guests for broad account access.** Atmosphere Login
-  hardcodes `scope: "atproto transition:generic"`, where the live site asks
-  for `atproto` (identity) only. A guest's PDS consent screen will ask for much
-  more than we use (EmDash stores no tokens after the callback). There's no
-  config for it; the fix is upstream, as `identityOnly` in
-  `docs/upstream/emdash-atproto-visitor-sign-in.md`. Resolve before cutover.
+- **The guest sign-in is a workaround.** It goes away if the upstream
+  proposal (`docs/upstream/emdash-atproto-visitor-sign-in.md`: `openSignup`,
+  `returnTo`, `identityOnly`) and a DID on plugin `UserInfo` land. Until then
+  it's the site's code to maintain.
+- **Guest sessions need the `SESSION` KV binding in production.** The
+  Cloudflare adapter wires it in dev. Provision it at cutover.

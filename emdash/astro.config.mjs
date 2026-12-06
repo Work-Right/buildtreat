@@ -11,9 +11,9 @@ import { defineConfig } from "astro/config";
 import emdash from "emdash/astro";
 
 /**
- * Comma-separated env list → trimmed, non-empty entries. Attendee DIDs and
- * handles are never committed: they come from the build environment.
- * An empty list means only the first admin can sign up (EmDash's default).
+ * Comma-separated env list → trimmed, non-empty entries. Organizer DIDs are
+ * never committed: they come from the build environment. An empty list means
+ * only the first admin can sign up (EmDash's default).
  */
 function envList(name) {
 	return (process.env[name] ?? "")
@@ -33,14 +33,13 @@ export default defineConfig({
 		emdash({
 			database: d1({ binding: "DB", session: "auto", coalesce: true }),
 			storage: r2({ binding: "MEDIA" }),
-			authProviders: [
-				atproto({
-					allowedDIDs: envList("ATTENDEE_DIDS"),
-					allowedHandles: envList("ATTENDEE_HANDLES"),
-				}),
-			],
+			// Atmosphere Login is for organizers reaching the EmDash admin. Guests
+			// sign in with the site's own identity-only OAuth (src/lib/guest/).
+			authProviders: [atproto({ allowedDIDs: envList("ORGANIZER_DIDS") })],
 			plugins: [
-				gatheringPlugin(),
+				// siteGuests: the site's own guest sign-in (src/lib/guest/) passes the
+				// verified DID as the caller id to the plugin, in-process only.
+				gatheringPlugin({ siteGuests: true }),
 				comailEmail({ from: "hello@buildersretre.at", categories: { gathering: "broadcast" } }),
 			],
 		}),

@@ -2947,6 +2947,28 @@
       "created_at": "2026-12-05T21:15:22.879101-08:00",
       "updated_at": "2026-12-05T21:15:22.879101-08:00",
       "metadata_json": "{\"branch\":\"feat/emdash-site\",\"commit\":\"b2627c5\",\"confidence\":85}"
+    },
+    {
+      "id": 269,
+      "change_id": "79233100-f66c-4c96-bca0-adf1f52a7eb5",
+      "node_type": "action",
+      "title": "EmDash site Task 3: atproto sign-in + returnTo middleware",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-05T21:34:07.242869-08:00",
+      "updated_at": "2026-12-05T21:34:07.242869-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-site\",\"commit\":\"abc21ae\",\"confidence\":85}"
+    },
+    {
+      "id": 270,
+      "change_id": "804d8481-2826-484c-ad3d-96c8c93b595c",
+      "node_type": "decision",
+      "title": "Guest identity: site-owned identity-only atproto OAuth (scope atproto) for guests; site calls plugin in-process with a DID-id caller; Atmosphere Login only for organizers into the admin",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-05T21:44:50.955361-08:00",
+      "updated_at": "2026-12-05T21:44:50.955361-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-site\",\"confidence\":85,\"prompt\":\"Can we work around emdash's limitations for now with visitor did? You should then go onto the emdash site, and then we should do the upstream proposal.\"}"
     }
   ],
   "edges": [
@@ -5798,6 +5820,28 @@
       "weight": 1.0,
       "rationale": "Plan 5b",
       "created_at": "2026-12-05T21:15:24.713445-08:00"
+    },
+    {
+      "id": 263,
+      "from_node_id": 260,
+      "to_node_id": 269,
+      "from_change_id": "6414697b-8110-48b0-a04e-99ef6a483b7c",
+      "to_change_id": "79233100-f66c-4c96-bca0-adf1f52a7eb5",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Plan 5b",
+      "created_at": "2026-12-05T21:34:07.267287-08:00"
+    },
+    {
+      "id": 264,
+      "from_node_id": 260,
+      "to_node_id": 270,
+      "from_change_id": "6414697b-8110-48b0-a04e-99ef6a483b7c",
+      "to_change_id": "804d8481-2826-484c-ad3d-96c8c93b595c",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "guest identity workaround",
+      "created_at": "2026-12-05T21:44:53.737268-08:00"
     }
   ]
 }
