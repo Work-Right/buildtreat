@@ -131,7 +131,7 @@ Runbook: `docs/cutover-emdash.md`. The short version:
   which uses `wrangler.cutover.jsonc` (the real D1 and R2, as remote bindings)
   on 127.0.0.1:4401. It needs the real `HOME`, where Wrangler's login lives.
 - `astro.config.mjs` refuses an empty `ORGANIZER_DIDS` under Workers Builds
-  (`WORKERS_CI`), `cutover:dev` and `pnpm deploy`.
+  (`WORKERS_CI`), `cutover:dev` and `pnpm deploy:site`.
 - `cutover-config.test.ts` keeps the two wrangler configs' ids in step.
 - Photos don't move: `SITE_MEDIA` is the live site's bucket, and imported
   photos keep their ids as keys.

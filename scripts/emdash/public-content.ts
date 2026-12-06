@@ -5,13 +5,14 @@
  *
  * Input is the export written by `export.ts` (only its `sections` are read,
  * and public rows hold no PII). Each entry is created, then published, via
- * EmDash's content API with an API token (Admin → API tokens, scope
- * `content:write`; an Admin token can also set `publishedAt`).
+ * EmDash's content API with an API token (Admin → API tokens). The cutover
+ * uses one token with the `admin` scope: the plugin's admin routes need it,
+ * and it covers content writes and setting `publishedAt`.
  *
  *   node scripts/emdash/public-content.ts --site https://<site> --token-file <path> --in /tmp/gathering-import.json [--dry-run]
  *
- * Re-running is safe: an entry whose title already exists in the collection
- * is skipped.
+ * Re-running is safe: a published entry with the same title is skipped, and a
+ * draft with the same title (a create whose publish failed) is published.
  */
 
 import { readFileSync } from 'node:fs';
@@ -49,8 +50,14 @@ export function planPublicContent(sections: ExportSection[]): PlannedEntry[] {
 
 type Fetch = typeof fetch;
 
+export interface Existing {
+	id: string;
+	status: string;
+}
+
 interface Api {
-	titles(collection: string): Promise<Set<string>>;
+	/** Entries already in the collection, by title. */
+	existing(collection: string): Promise<Map<string, Existing>>;
 	create(entry: PlannedEntry): Promise<string>;
 	publish(collection: string, id: string): Promise<void>;
 }
@@ -64,15 +71,18 @@ export function emdashApi(site: string, token: string, fetchImpl: Fetch = fetch)
 		return text ? JSON.parse(text) : null;
 	}
 	return {
-		async titles(collection) {
-			const out = new Set<string>();
+		async existing(collection) {
+			const out = new Map<string, Existing>();
 			let cursor: string | undefined;
 			do {
 				const q = new URLSearchParams({ limit: '100', ...(cursor ? { cursor } : {}) });
 				const body = (await call(`/_emdash/api/content/${collection}?${q}`)) as {
-					data?: { items?: Array<{ data?: { title?: unknown } }>; nextCursor?: string | null };
+					data?: { items?: Array<{ id?: unknown; status?: unknown; data?: { title?: unknown } }>; nextCursor?: string | null };
 				};
-				for (const item of body.data?.items ?? []) if (typeof item.data?.title === 'string') out.add(item.data.title);
+				for (const item of body.data?.items ?? []) {
+					if (typeof item.data?.title !== 'string' || typeof item.id !== 'string') continue;
+					out.set(item.data.title, { id: item.id, status: typeof item.status === 'string' ? item.status : 'unknown' });
+				}
 				cursor = body.data?.nextCursor ?? undefined;
 			} while (cursor);
 			return out;
@@ -92,30 +102,43 @@ export function emdashApi(site: string, token: string, fetchImpl: Fetch = fetch)
 	};
 }
 
-/** Create and publish each planned entry, skipping titles the collection already has. */
+/**
+ * Create and publish each planned entry. A published entry with the same title
+ * is skipped; a draft with the same title is published (a create whose publish
+ * failed on an earlier run).
+ */
 export async function applyPublicContent(
 	plan: PlannedEntry[],
 	api: Api,
 	log: (line: string) => void = console.log
-): Promise<{ created: number; skipped: number }> {
-	const existing = new Map<string, Set<string>>();
+): Promise<{ created: number; published: number; skipped: number }> {
+	const byCollection = new Map<string, Map<string, Existing>>();
 	let created = 0;
+	let published = 0;
 	let skipped = 0;
 	for (const entry of plan) {
-		if (!existing.has(entry.collection)) existing.set(entry.collection, await api.titles(entry.collection));
-		const titles = existing.get(entry.collection)!;
-		if (titles.has(entry.data.title)) {
-			log(`skip  ${entry.collection} "${entry.data.title}" (already there)`);
+		if (!byCollection.has(entry.collection)) byCollection.set(entry.collection, await api.existing(entry.collection));
+		const entries = byCollection.get(entry.collection)!;
+		const found = entries.get(entry.data.title);
+		if (found?.status === 'published') {
+			log(`skip  ${entry.collection} "${entry.data.title}" (already published)`);
 			skipped++;
+			continue;
+		}
+		if (found) {
+			await api.publish(entry.collection, found.id);
+			entries.set(entry.data.title, { id: found.id, status: 'published' });
+			log(`published ${entry.collection} "${entry.data.title}" (was ${found.status}, ${found.id})`);
+			published++;
 			continue;
 		}
 		const id = await api.create(entry);
 		await api.publish(entry.collection, id);
-		titles.add(entry.data.title);
+		entries.set(entry.data.title, { id, status: 'published' });
 		log(`added ${entry.collection} "${entry.data.title}" (live #${entry.sourceId} → ${id})`);
 		created++;
 	}
-	return { created, skipped };
+	return { created, published, skipped };
 }
 
 function arg(argv: string[], name: string): string | undefined {
@@ -139,8 +162,8 @@ async function main(argv: string[]): Promise<void> {
 		return;
 	}
 	const token = readFileSync(tokenFile!, 'utf8').trim();
-	const { created, skipped } = await applyPublicContent(plan, emdashApi(site, token));
-	console.log(`Done: ${created} added, ${skipped} already there.`);
+	const { created, published, skipped } = await applyPublicContent(plan, emdashApi(site, token));
+	console.log(`Done: ${created} added, ${published} drafts published, ${skipped} already published.`);
 }
 
 if (import.meta.main) {

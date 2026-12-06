@@ -31,7 +31,7 @@ has the same ids, with D1 and both buckets marked `"remote": true`.
 
 - `astro.config.mjs` refuses to build or run when `ORGANIZER_DIDS` is empty and
   any of these is set: `WORKERS_CI` (Workers Builds), `EMDASH_CUTOVER=1`
-  (`pnpm cutover:dev`) or `EMDASH_REQUIRE_ORGANIZERS=1` (`pnpm deploy`).
+  (`pnpm cutover:dev`) or `EMDASH_REQUIRE_ORGANIZERS=1` (`pnpm deploy:site`).
 - `workers_dev: false` and `preview_urls: false`: the worker has no public URL
   until the custom domain is attached.
 
@@ -40,7 +40,7 @@ has the same ids, with D1 and both buckets marked `"remote": true`.
 1. **How to deploy.** Both plugin repos (`Work-Right/emdash-plugin-gathering`,
    `-comail`) are private git dependencies, and Workers Builds builds only the
    repo root today. Options:
-   - **(recommended) a manual `pnpm deploy`** from this machine for the
+   - **(recommended) a manual `pnpm deploy:site`** from this machine for the
      cutover. Wire up Workers Builds afterwards, with a second trigger rooted
      at `emdash/` and the plugins either public or published.
    - Make the plugin repos public now and add the second Workers Builds
@@ -127,7 +127,9 @@ node scripts/emdash/public-content.ts --site http://127.0.0.1:4401 --in /tmp/emd
 node scripts/emdash/public-content.ts --site http://127.0.0.1:4401 --token-file /tmp/emdash-cutover/token --in /tmp/emdash-cutover/import.json
 ```
 
-It's safe to re-run: titles already present are skipped.
+It's safe to re-run: published entries with the same title are skipped, and
+a draft left by a failed publish gets published. Use the same `admin`-scope
+token as for the plugin routes.
 
 ### 6. Verify before anyone can see it
 
@@ -143,10 +145,11 @@ Then stop the session: `pnpm exec astro dev stop`.
 ### 7. Deploy (still not reachable)
 
 ```sh
-ORGANIZER_DIDS=<did>,<did> pnpm deploy
+ORGANIZER_DIDS=<did>,<did> pnpm deploy:site
 ```
 
-The worker deploys with no workers.dev or preview URL, so nothing is
+(Not `pnpm deploy`: that's pnpm's built-in workspace command.) The worker
+deploys with no workers.dev or preview URL, so nothing is
 public yet.
 
 ### 8. Switch the domain

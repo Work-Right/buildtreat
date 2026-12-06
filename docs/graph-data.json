@@ -3057,6 +3057,61 @@
       "created_at": "2026-12-06T12:07:41.123428-08:00",
       "updated_at": "2026-12-06T12:07:41.123428-08:00",
       "metadata_json": "{\"branch\":\"feat/emdash-site\",\"confidence\":85,\"prompt\":\"Let's get ready for cutover and run a rehearsal\"}"
+    },
+    {
+      "id": 279,
+      "change_id": "2a9a4894-c3d9-40b9-ba92-2d0551594880",
+      "node_type": "option",
+      "title": "Cutover via local session against real D1/R2 before deploy",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T12:25:39.845131-08:00",
+      "updated_at": "2026-12-06T12:25:39.845131-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"confidence\":85}"
+    },
+    {
+      "id": 280,
+      "change_id": "f9ac0e40-f728-43cc-8916-1f52d43225d6",
+      "node_type": "option",
+      "title": "Deploy first, then set up admin on the live worker",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T12:25:39.866882-08:00",
+      "updated_at": "2026-12-06T12:25:39.866882-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"confidence\":30}"
+    },
+    {
+      "id": 281,
+      "change_id": "45c36c1a-ef5f-4f19-b324-39b1bc67dd45",
+      "node_type": "decision",
+      "title": "Set up admin, form, import and public content locally (cutover:dev) before the worker is reachable",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T12:25:42.243848-08:00",
+      "updated_at": "2026-12-06T12:25:42.243848-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"confidence\":90}"
+    },
+    {
+      "id": 282,
+      "change_id": "820be8e4-363b-4ca0-9ae6-335eb332d375",
+      "node_type": "action",
+      "title": "Cutover session config, ORGANIZER_DIDS guard, runbook; PR #72",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T12:25:45.006605-08:00",
+      "updated_at": "2026-12-06T12:25:45.006605-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"commit\":\"45f3c40\",\"confidence\":90}"
+    },
+    {
+      "id": 283,
+      "change_id": "5bb7763c-f62b-47f6-b761-587348db07cb",
+      "node_type": "outcome",
+      "title": "Rehearsal passed: counts + pixel parity on scratch site; cutover:dev seeded real D1 (78 tables, 0 users, setup incomplete)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T12:25:47.684055-08:00",
+      "updated_at": "2026-12-06T12:25:47.684055-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"confidence\":90}"
     }
   ],
   "edges": [
@@ -6007,6 +6062,72 @@
       "weight": 1.0,
       "rationale": "PR merged",
       "created_at": "2026-12-06T09:56:07.142926-08:00"
+    },
+    {
+      "id": 272,
+      "from_node_id": 278,
+      "to_node_id": 279,
+      "from_change_id": "b29eec9b-8d06-43d3-a83a-6386bfa431a6",
+      "to_change_id": "2a9a4894-c3d9-40b9-ba92-2d0551594880",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "option",
+      "created_at": "2026-12-06T12:25:42.211481-08:00"
+    },
+    {
+      "id": 273,
+      "from_node_id": 278,
+      "to_node_id": 280,
+      "from_change_id": "b29eec9b-8d06-43d3-a83a-6386bfa431a6",
+      "to_change_id": "f9ac0e40-f728-43cc-8916-1f52d43225d6",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "option",
+      "created_at": "2026-12-06T12:25:42.224173-08:00"
+    },
+    {
+      "id": 274,
+      "from_node_id": 279,
+      "to_node_id": 281,
+      "from_change_id": "2a9a4894-c3d9-40b9-ba92-2d0551594880",
+      "to_change_id": "45c36c1a-ef5f-4f19-b324-39b1bc67dd45",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "chosen: setup is open on an empty DB; first allowed sign-in becomes Admin",
+      "created_at": "2026-12-06T12:25:44.974728-08:00"
+    },
+    {
+      "id": 275,
+      "from_node_id": 280,
+      "to_node_id": 281,
+      "from_change_id": "f9ac0e40-f728-43cc-8916-1f52d43225d6",
+      "to_change_id": "45c36c1a-ef5f-4f19-b324-39b1bc67dd45",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "rejected: site claimable before admin exists",
+      "created_at": "2026-12-06T12:25:44.986963-08:00"
+    },
+    {
+      "id": 276,
+      "from_node_id": 281,
+      "to_node_id": 282,
+      "from_change_id": "45c36c1a-ef5f-4f19-b324-39b1bc67dd45",
+      "to_change_id": "820be8e4-363b-4ca0-9ae6-335eb332d375",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "implementation",
+      "created_at": "2026-12-06T12:25:47.664273-08:00"
+    },
+    {
+      "id": 277,
+      "from_node_id": 282,
+      "to_node_id": 283,
+      "from_change_id": "820be8e4-363b-4ca0-9ae6-335eb332d375",
+      "to_change_id": "5bb7763c-f62b-47f6-b761-587348db07cb",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "result",
+      "created_at": "2026-12-06T12:25:50.158754-08:00"
     }
   ]
 }

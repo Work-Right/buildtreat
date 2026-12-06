@@ -34,17 +34,29 @@ describe('planPublicContent', () => {
 });
 
 describe('applyPublicContent', () => {
-	it('creates and publishes new entries and skips titles already there', async () => {
+	it('creates and publishes new entries, skips published titles, and publishes a leftover draft', async () => {
 		const calls: string[] = [];
 		const api = {
-			titles: async (c: string) => new Set(c === 'retreat_sections' ? ['First'] : []),
+			existing: async (c: string) =>
+				new Map(
+					c === 'retreat_sections'
+						? [
+								['First', { id: 'f', status: 'published' }],
+								['Draft', { id: 'd', status: 'draft' }]
+							]
+						: []
+				),
 			create: async (e: PlannedEntry) => (calls.push(`create ${e.data.title}`), `id-${e.data.title}`),
 			publish: async (_c: string, id: string) => void calls.push(`publish ${id}`)
 		};
-		const plan = planPublicContent([row({ id: 1, title: 'First' }), row({ id: 2, title: 'Second', position: 2 })]);
+		const plan = planPublicContent([
+			row({ id: 1, title: 'First' }),
+			row({ id: 2, title: 'Second', position: 2 }),
+			row({ id: 3, title: 'Draft', position: 3 })
+		]);
 		const res = await applyPublicContent(plan, api, () => {});
-		expect(res).toEqual({ created: 1, skipped: 1 });
-		expect(calls).toEqual(['create Second', 'publish id-Second']);
+		expect(res).toEqual({ created: 1, published: 1, skipped: 1 });
+		expect(calls).toEqual(['create Second', 'publish id-Second', 'publish d']);
 	});
 });
 
@@ -69,6 +81,19 @@ describe('emdashApi', () => {
 			body: { data: { title: 'N', body: 'B' }, publishedAt: '2026-11-15T12:00:00.000Z' }
 		});
 		expect(seen[1]!.url).toBe('https://site.test/_emdash/api/content/updates/ulid-1/publish');
+	});
+
+	it('lists existing entries with their id and status across pages', async () => {
+		const pages = [
+			{ data: { items: [{ id: 'a', status: 'published', data: { title: 'A' } }], nextCursor: 'c2' } },
+			{ data: { items: [{ id: 'b', status: 'draft', data: { title: 'B' } }], nextCursor: null } }
+		];
+		const fake = (async () => new Response(JSON.stringify(pages.shift()), { status: 200 })) as unknown as typeof fetch;
+		const got = await emdashApi('https://site.test', 't', fake).existing('updates');
+		expect([...got]).toEqual([
+			['A', { id: 'a', status: 'published' }],
+			['B', { id: 'b', status: 'draft' }]
+		]);
 	});
 
 	it('surfaces API errors with the status', async () => {
