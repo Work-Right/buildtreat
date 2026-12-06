@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { sqliteD1 } from '../../src/lib/server/test/sqlite-d1.ts';
 import {
+	EXPORT_SQL,
 	exportFromD1,
 	insideGitWorkTree,
 	parseCfQueryOutput,
@@ -61,6 +62,68 @@ describe('exportFromD1', () => {
 		const db = sqliteD1();
 		const { results } = await db.prepare('PRAGMA table_info(registrations)').all<{ name: string }>();
 		expect(results.map((c) => c.name).sort()).toEqual([...REGISTRATION_COLUMNS].sort());
+	});
+
+	it('exports site sections, photo metadata and who\'s-coming curation', async () => {
+		const db = await seeded();
+		const { results: seededSections } = await db.prepare('SELECT COUNT(*) AS n FROM site_sections').all<{ n: number }>();
+		await db
+			.prepare(
+				`INSERT INTO site_sections (title, body, visibility, position, updated_at, updated_by, kind, published_at)
+				 VALUES ('Room list', 'Check email', 'invited', 99, '2026-11-15T00:00:00Z', ?1, 'update', '2026-11-15')`
+			)
+			.bind(A)
+			.run();
+		const { results: ids } = await db.prepare('SELECT MAX(id) AS id FROM site_sections').all<{ id: number }>();
+		const sectionId = ids[0]!.id;
+		await db
+			.prepare(
+				`INSERT INTO site_photos (id, section_id, alt, width, height, content_type, position, created_at)
+				 VALUES ('0b5f3c1e-2d4a-4b8c-9e7f-1a2b3c4d5e6f', ?1, 'The pool', 800, 600, 'image/jpeg', 1, '2026-11-01T00:00:00Z')`
+			)
+			.bind(sectionId)
+			.run();
+		await db
+			.prepare(`INSERT INTO site_featured (did, blurb, shown, position, updated_at) VALUES (?1, 'Builds feeds', 1, 1, '2026-11-02T00:00:00Z')`)
+			.bind(A)
+			.run();
+
+		const out = await exportFromD1(db, 'form-1');
+		expect(out.sections).toHaveLength(seededSections[0]!.n + 1);
+		expect(out.sections.at(-1)).toEqual({
+			id: sectionId,
+			title: 'Room list',
+			body: 'Check email',
+			visibility: 'invited',
+			position: 99,
+			updated_at: '2026-11-15T00:00:00Z',
+			updated_by: A,
+			kind: 'update',
+			published_at: '2026-11-15'
+		});
+		expect(out.photos).toEqual([
+			{
+				id: '0b5f3c1e-2d4a-4b8c-9e7f-1a2b3c4d5e6f',
+				section_id: sectionId,
+				alt: 'The pool',
+				width: 800,
+				height: 600,
+				content_type: 'image/jpeg',
+				position: 1,
+				created_at: '2026-11-01T00:00:00Z'
+			}
+		]);
+		expect(out.featured).toEqual([{ did: A, blurb: 'Builds feeds', shown: 1, position: 1, updated_at: '2026-11-02T00:00:00Z' }]);
+	});
+
+	it('selects every column the site tables have (migrations 0010 + 0011)', async () => {
+		const db = sqliteD1();
+		const cols = async (t: string) =>
+			(await db.prepare(`PRAGMA table_info(${t})`).all<{ name: string }>()).results.map((c) => c.name).sort();
+		const selected = (sql: string) => sql.replace(/^SELECT (.*) FROM .*$/, '$1').split(', ').sort();
+		expect(selected(EXPORT_SQL.sections)).toEqual(await cols('site_sections'));
+		expect(selected(EXPORT_SQL.photos)).toEqual(await cols('site_photos'));
+		expect(selected(EXPORT_SQL.featured)).toEqual(await cols('site_featured'));
 	});
 
 	it('refuses an empty form id', async () => {

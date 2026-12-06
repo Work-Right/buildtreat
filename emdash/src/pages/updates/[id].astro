@@ -1,0 +1,60 @@
+---
+import { getEmDashEntry } from "emdash";
+import Base from "../../layouts/Base.astro";
+import UpdatePage from "../../components/UpdatePage.svelte";
+import { retreat } from "$lib/content";
+import { getGuest } from "../../lib/guest/guest";
+import { callGathering } from "../../lib/plugin";
+import { type GatheringSections, invitedPost, updatePosts } from "../../lib/site-data";
+
+/**
+ * One update on its own page, linked from the posts stream. A public update
+ * is an EmDash `updates` entry; an invite-only one comes from the gathering
+ * plugin's `sections` route, as the signed-in guest. Anything else is the
+ * same 404 as a missing id.
+ */
+const id = Astro.params.id ?? "";
+const guest = await getGuest(Astro.session);
+
+const { entry, error, cacheHint } = await getEmDashEntry("updates", id);
+if (error) console.error("update read failed", error.message);
+
+let post = entry
+	? (updatePosts([{ id: entry.id, title: entry.data.title, body: entry.data.body ?? "", publishedAt: entry.data.publishedAt ?? null }])[0] ?? null)
+	: null;
+const isPublic = post !== null;
+// One URL per update: the canonical uses the id the posts stream links to.
+const canonicalId = entry ? entry.id : id;
+
+if (!post && guest) {
+	try {
+		const result = await callGathering<GatheringSections>({ guest, method: "GET", path: "sections", origin: Astro.url.origin });
+		const found = result.success && result.data.tier === "invited" ? result.data.updates.find((u) => u.id === id) : undefined;
+		if (!result.success) console.error("gathering sections failed", result.error?.code);
+		post = found ? invitedPost(found) : null;
+	} catch (e) {
+		console.error("gathering sections failed", e);
+	}
+}
+
+if (!post || post.kind !== "update") return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+
+if (guest || !isPublic) {
+	// Personalized (or invite-only): never cache.
+	Astro.response.headers.set("cache-control", "private, no-store");
+} else if (Astro.cache?.enabled) {
+	Astro.cache.set(cacheHint);
+}
+
+const description = post.update.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+---
+
+<Base
+	title={`${post.update.title} — ${retreat.name}`}
+	description={isPublic ? description : null}
+	image={isPublic ? `${Astro.url.origin}/media/hero-landscape.png` : null}
+	canonical={`${Astro.url.origin}/updates/${encodeURIComponent(canonicalId)}`}
+>
+	{!isPublic && <meta slot="head" name="robots" content="noindex" />}
+	<UpdatePage post={post} />
+</Base>
