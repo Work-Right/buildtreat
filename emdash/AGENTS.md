@@ -107,7 +107,9 @@ TypeScript types natively):
   ```
   node scripts/emdash/export.ts --form-id <id> --out /tmp/gathering-import.json
   ```
-  It runs three read-only SELECTs through the logged-in `cf` CLI. The output
+  It runs six read-only SELECTs (one batch) through the logged-in `cf` CLI:
+  invites, late passes, registrations, and the site's sections, photo
+  metadata and who's-coming curation. The output
   holds registrant PII, so it is written with mode 0600, and the script
   refuses any path inside a git checkout.
 
@@ -119,8 +121,12 @@ TypeScript types natively):
 2. Run `node scripts/emdash/export.ts --form-id <that id> --out /tmp/gathering-import.json`.
 3. POST the file to the plugin's `import` route.
 4. Check the `notes` in the response, then compare
-   `registrations/list` counts with `/organizer` on the old site.
-5. Delete `/tmp/gathering-import.json`.
+   `registrations/list` counts with `/organizer` on the old site. The notes
+   list every **public** section and update the plugin skipped: recreate
+   those in EmDash (`retreat_sections`, `updates`) by hand.
+5. Photos don't move: the site's `SITE_MEDIA` binds the live site's bucket
+   (`buildtreat-site-media`), and imported photos keep their ids as keys.
+6. Delete `/tmp/gathering-import.json`.
 
 Production D1 is only read here. Writes to prod D1 stay with Bryan.
 
@@ -188,11 +194,10 @@ Two separate sign-ins:
 
 ## Known gaps
 
-- **`scripts/emdash/export.ts`** doesn't yet carry sections, photos or
-  featured attendees.
-- **The `SITE_MEDIA` bucket** (`buildtreat-emdash-site-photos`) must be
-  created at cutover. It must stay private, with no public access or custom
-  domain.
+- **`SITE_MEDIA` is the live site's private photo bucket.** Keep it private,
+  with no public access or custom domain. Both sites read it until the old
+  one is retired.
+- **Bluesky posts in the stream** (`site_bsky_posts`) aren't ported.
 - **The survey and its availability data aren't exported.** The survey is
   retired.
 - **The guest sign-in is a workaround.** It goes away if the upstream
