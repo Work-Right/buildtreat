@@ -106,8 +106,8 @@ the first request against an empty database.
     handle; no bio → their Bluesky bio. Profiles load once per page
     (`lib/builder-profiles.ts`: fixed appview host, 3 s timeout, Workers Cache
     API for an hour); an unknown or stale handle renders as written.
-  - **Images** inserted in the editor render as figures (EmDash media URLs or
-    https only). Other block types (embeds, HTML, tables) are left off the page.
+  - **Images** inserted in the editor render as figures (EmDash media only;
+    external image URLs are dropped). Other block types (embeds, HTML, tables) are left off the page.
   - **Markdown → rich text, once:** `node emdash/scripts/body-to-portable-text.ts
     --site <origin> --token-file <file> --backup <file>` (logic and safety
     notes in `lib/body-migration.ts`). EmDash can't retype a TEXT column as

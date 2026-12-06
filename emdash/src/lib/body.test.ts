@@ -56,14 +56,16 @@ describe("renderBody", () => {
 		expect(html).toContain("Runs things");
 	});
 
-	it("renders EmDash images as figures with escaped alt text, and skips unsafe or unknown blocks", () => {
+	it("renders EmDash images as figures with escaped alt text; external, unsafe or unknown blocks are skipped", () => {
 		const html = renderBody([
 			{ _type: "image", _key: "i1", asset: { _ref: "01ABC.jpg" }, alt: 'A "view"', width: 800, height: 600, caption: "Sunset" },
 			{ _type: "image", _key: "i2", asset: { url: "javascript:alert(1)" } },
+			{ _type: "image", _key: "i3", asset: { url: "https://tracker.example/pixel.gif" } },
+			{ _type: "image", _key: "i4", asset: { url: "/_emdash/api/media/file/../secret" } },
 			{ _type: "htmlBlock", _key: "h1", html: "<script>alert(1)</script>" },
 		]);
 		expect(html).toBe(
-			'<figure class="pt-image"><img src="/_emdash/api/media/file/01ABC.jpg" alt="A &quot;view&quot;" width="800" height="600" loading="lazy" decoding="async"><figcaption>Sunset</figcaption></figure>\n',
+			'<figure class="pt-image"><img src="/_emdash/api/media/file/01ABC.jpg" alt="A &quot;view&quot;" width="800" height="600" loading="lazy" decoding="async" referrerpolicy="no-referrer"><figcaption>Sunset</figcaption></figure>\n',
 		);
 	});
 

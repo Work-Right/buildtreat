@@ -53,10 +53,13 @@ export function builderLines(block: PortableTextBlock): string {
 const isBuildersCode = (block: PortableTextBlock): boolean =>
 	block._type === "code" && block.language === BUILDERS_BLOCK && typeof block.code === "string";
 
-/** EmDash media only: its own file route, or an https URL. Anything else → null. */
+/**
+ * EmDash media only: a same-site file route with a safe storage key. No
+ * external URLs, so a page never makes visitors' browsers call a third party.
+ */
 function imageSrc(block: PortableTextBlock): string | null {
 	const asset = (block.asset ?? {}) as { _ref?: unknown; url?: unknown };
-	if (typeof asset.url === "string" && (asset.url.startsWith(MEDIA_PREFIX) || asset.url.startsWith("https://"))) return asset.url;
+	if (typeof asset.url === "string" && asset.url.startsWith(MEDIA_PREFIX) && SAFE_KEY.test(asset.url.slice(MEDIA_PREFIX.length))) return asset.url;
 	if (typeof asset._ref === "string" && SAFE_KEY.test(asset._ref)) return `${MEDIA_PREFIX}${asset._ref}`;
 	return null;
 }
@@ -70,7 +73,7 @@ function renderImage(block: PortableTextBlock): string {
 	const h = dim(block.height);
 	const size = w && h ? ` width="${w}" height="${h}"` : "";
 	const caption = typeof block.caption === "string" && block.caption.trim() ? `<figcaption>${esc(block.caption.trim())}</figcaption>` : "";
-	return `<figure class="pt-image"><img src="${esc(src)}" alt="${esc(alt)}"${size} loading="lazy" decoding="async">${caption}</figure>\n`;
+	return `<figure class="pt-image"><img src="${esc(src)}" alt="${esc(alt)}"${size} loading="lazy" decoding="async" referrerpolicy="no-referrer">${caption}</figure>\n`;
 }
 
 /** Hrefs a page may link to: web, mail, and same-site paths. */
