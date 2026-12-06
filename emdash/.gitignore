@@ -13,3 +13,6 @@ data.db-*
 !.env.example
 .dev.vars
 .dev.vars.*
+
+# chainlink belongs to the repo root; never a stray copy here
+.chainlink/

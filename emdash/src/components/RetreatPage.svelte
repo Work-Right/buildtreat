@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import SignInSheet from '$lib/auth/SignInSheet.svelte';
 	import { retreat, siteHome } from '$lib/content';
 	import type { SiteData } from '$lib/server/site/page';
 	import { goldenAnchors, goldenBlocks } from '$lib/site/golden';
@@ -21,15 +22,18 @@
 	let {
 		site,
 		signedIn,
-		onsignin,
+		canSignIn = false,
 		status
 	}: {
 		site: SiteData;
 		signedIn: boolean;
-		/** Opens sign-in. Without it the hero shows no sign-in pill. */
-		onsignin?: () => void;
+		/** Offer the hero's sign-in pill, which opens the live site's sign-in sheet. */
+		canSignIn?: boolean;
 		status?: Snippet;
 	} = $props();
+
+	// The sheet lives here (not in the Astro page): islands can't receive callbacks.
+	let signInOpen = $state(false);
 
 	// The server already filtered by tier; this only orders the page. The
 	// invited view opens on logistics, then the public story.
@@ -56,7 +60,7 @@
 
 <div class="retreat-home" style:--rail-top={headH ? `${headH}px` : null}>
 	<div bind:clientHeight={headH}>
-		<HomeHero compact={site.tier === 'invited'} showSignIn={!signedIn && site.phase === 'before' && onsignin !== undefined} editor={site.editor} phase={site.phase} hasPosts={site.posts.length > 0} onsignin={onsignin ?? (() => {})} />
+		<HomeHero compact={site.tier === 'invited'} showSignIn={canSignIn && !signedIn && site.phase === 'before'} editor={site.editor} phase={site.phase} hasPosts={site.posts.length > 0} onsignin={() => (signInOpen = true)} />
 		{@render status?.()}
 	</div>
 
@@ -100,6 +104,8 @@
 		<WhosComing attendees={site.attendees} />
 		<PostsStream posts={site.posts} />
 	</main>
+
+	<SignInSheet open={signInOpen} onclose={() => (signInOpen = false)} />
 
 	<!-- The page's contentinfo, outside <main>, standing on the night ground. -->
 	<footer class="site-foot">

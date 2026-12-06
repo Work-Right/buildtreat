@@ -48,21 +48,29 @@ a site wants its visitors to sign in with their atproto account.
    `/_emdash/admin`. A visitor who clicked "Sign in" on an event page ends up
    on an admin dashboard they can't use, instead of back on the page they came
    from.
+3. **Sign-in asks for far more than identity.** The client always requests
+   `scope: "atproto transition:generic"` (`oauth-client.ts`,
+   `routes/client-metadata.ts`). The PDS consent screen therefore asks a
+   visitor to grant broad account access just to prove who they are, even
+   though the callback uses only the DID and profile and stores no tokens.
+   For a public sign-in button, that consent screen is a real trust barrier.
 
-We hit both while moving an invite-only event site (an atproto builders'
+We hit all three while moving an invite-only event site (an atproto builders'
 retreat) to EmDash. Visitors sign in with their atproto account, and a native
 plugin decides what each person may see by their DID. Today we work around (1)
 with a static `allowedDIDs` list of attendees and (2) with site middleware
-that rewrites the callback's redirect. Both workarounds are fragile.
+that rewrites the callback's redirect. Both workarounds are fragile. There's no
+workaround for (3); our current site asks only for `atproto`.
 
 ## Proposed behavior
 
-Two new options for `atproto()`:
+Three new options for `atproto()`:
 
 ```ts
 atproto({
-	openSignup: true, // any atproto account may create a user at defaultRole
-	defaultRole: 10,  // unchanged: Subscriber
+	openSignup: true,      // any atproto account may create a user at defaultRole
+	defaultRole: 10,       // unchanged: Subscriber
+	identityOnly: true,    // request scope "atproto" only
 });
 ```
 
@@ -83,6 +91,10 @@ atproto({
   - After a successful callback, the user goes to `returnTo` when it is set
     and still safe; otherwise to `/_emdash/admin` as today.
   - Failed callbacks keep redirecting to the admin login page with an error.
+- **`identityOnly`** (default `false`, so today's behavior is unchanged): when
+  it's `true`, the client and the client metadata request `scope: "atproto"`
+  only. Sign-in needs nothing more: the callback reads the DID and resolves
+  the profile publicly. A site that later wants repo access can leave it off.
 
 Worked example: a visitor on `/event/register` clicks "Sign in". The site's
 button posts `{ handle, returnTo: "/event/register" }`. They approve on their
@@ -92,6 +104,7 @@ PDS and come back signed in as a Subscriber on `/event/register`.
 
 - A site can let any atproto account sign in as `defaultRole` with one option.
 - A visitor returns to the page where they started sign-in.
+- A site can make sign-in ask for identity only.
 - Defaults don't change: existing configs behave exactly as before.
 
 ## Non-goals
@@ -104,7 +117,10 @@ PDS and come back signed in as a Subscriber on `/event/register`.
 
 ## Interfaces and compatibility
 
-- New optional config: `openSignup?: boolean` on `AtprotoAuthConfig`.
+- New optional config: `openSignup?: boolean` and `identityOnly?: boolean` on
+  `AtprotoAuthConfig`.
+- With `identityOnly`, `/.well-known/atproto-client-metadata.json` advertises
+  `scope: "atproto"`, so authorization servers don't offer more than that.
 - New optional body field: `returnTo?: string` on `atprotoLoginBody`.
 - The pending-state record gains an optional `returnTo`. State records are
   short-lived, so no migration is needed.
@@ -129,6 +145,8 @@ PDS and come back signed in as a Subscriber on `/event/register`.
   - first-user Admin behavior is unchanged;
   - `returnTo` is accepted when safe and rejected when unsafe;
   - the callback redirects to the stored `returnTo`;
-  - a callback with a tampered query string can't inject `returnTo`.
+  - a callback with a tampered query string can't inject `returnTo`;
+  - with `identityOnly`, both the authorize request and the client metadata
+    carry `scope: "atproto"`, and without it they're unchanged.
 - Manual: a demo site with `openSignup: true`. Sign in from a public page and
   land back on it as a Subscriber.

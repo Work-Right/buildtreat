@@ -5,7 +5,8 @@
 		"paths": {
 			"$lib/*": ["../src/lib/*"],
 			"$app/environment": ["./src/shims/app-environment.ts"],
-			"$app/state": ["./src/shims/app-state.ts"]
+			"$app/state": ["./src/shims/app-state.ts"],
+			"@svelte-atproto/oauth/client": ["./src/shims/atproto-client.ts"]
 		}
 	},
 	"include": ["src", ".astro/types.d.ts", "emdash-env.d.ts"]

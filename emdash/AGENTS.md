@@ -101,11 +101,37 @@ TypeScript types natively):
 
 Production D1 is only read here. Writes to prod D1 stay with Bryan.
 
+## Sign-in
+
+- **Atmosphere Login** handles sign-in. The live site's sign-in sheet
+  (`$lib/auth/SignInSheet.svelte`) works unchanged through
+  `src/shims/atproto-client.ts`, which is aliased as
+  `@svelte-atproto/oauth/client`: `login()` posts to
+  `/_emdash/api/auth/atproto/login` with the current page as `returnTo`, and
+  `logout()` posts to `/_emdash/api/auth/logout`.
+- **Returning guests to their page** (`src/middleware.ts` +
+  `src/lib/return-to.ts`, tested; mirrors the live `returnToFix`):
+  - the login POST's `returnTo` is validated (same-origin path, never
+    `/_emdash/…`) and kept in the `abr_return_to` cookie (HttpOnly, Lax,
+    10 minutes);
+  - a callback that redirects exactly to `/_emdash/admin` is sent there
+    instead, and the cookie is always cleared;
+  - error redirects are left alone.
+- **The sheet's invite pre-flight** (`GET /api/invited`) doesn't exist here
+  yet. It fails open by design, so the invite gate is Atmosphere's
+  `allowedDIDs` / `allowedHandles` at the callback.
+- **Dev quirk:** right after `pnpm build`, the first `pnpm dev` often exits
+  before it's ready. Run it again.
+
 ## Known gaps
 
 - **Photos (R2), sections, updates and who's coming** move in later plans
   (plugin Phase 3, then the site port).
 - **The survey and its availability data aren't exported.** The survey is
   retired.
-- **Visitor sign-in lands in `/_emdash/admin`** until the returnTo middleware
-  (Plan 5b, Task 3) or the upstream proposal lands.
+- **Sign-in asks guests for broad account access.** Atmosphere Login
+  hardcodes `scope: "atproto transition:generic"`, where the live site asks
+  for `atproto` (identity) only. A guest's PDS consent screen will ask for much
+  more than we use (EmDash stores no tokens after the callback). There's no
+  config for it; the fix is upstream, as `identityOnly` in
+  `docs/upstream/emdash-atproto-visitor-sign-in.md`. Resolve before cutover.

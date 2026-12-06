@@ -32,5 +32,5 @@ const site = publicSiteData({
 ---
 
 <Base title={site.preview.title} description={site.preview.description} image={site.preview.image}>
-	<RetreatPage client:load site={site} signedIn={Astro.locals.user != null} />
+	<RetreatPage client:load site={site} signedIn={Astro.locals.user != null} canSignIn />
 </Base>

@@ -1,11 +1,19 @@
 [
   {
-    "hash": "a99aac51fc9820444a2a1f39eaa99716f3ff8464",
-    "short_hash": "a99aac5",
+    "hash": "b2627c56f7a38afee37297ee812e2a8b2b73b1d2",
+    "short_hash": "b2627c5",
     "author": "Bryan Guffey",
-    "date": "2026-12-05T13:32:23-08:00",
-    "message": "feat(emdash): scaffold the EmDash site in emdash/\n\nEmDash Cloudflare site (Astro 7) with Atmosphere Login (attendees from env), the\ngathering and comail plugins pinned to merged commits, and a seed with public\nretreat_sections and updates collections. $lib aliases ../src/lib so the live\nsite's Svelte components and copy render as-is (svelte/markdown-it deduped).\nNot deployed: own pnpm root, no routes or resource ids.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 14
+    "date": "2026-12-05T21:15:06-08:00",
+    "message": "feat(emdash): public retreat home on EmDash, rendered by the live site's components\n\nBase layout (fonts, app.css, EmDash head hooks), publicDir ../static, $app shims\nfor the shared components, RetreatPage (RetreatHome minus SvelteKit), and a tested\npublicSiteData() adapter mirroring loadSite for public viewers. SiteSectionView.id\nwidened to number | string (type-only) for EmDash entry ids.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 16
+  },
+  {
+    "hash": "f404ff9aea7a76271af150a295fbe5ef55683eb7",
+    "short_hash": "f404ff9",
+    "author": "Bryan Guffey",
+    "date": "2026-12-05T19:22:42-08:00",
+    "message": "docs: Plan 5b gains the private photo proxy task (Bryan's decision)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 3
   },
   {
     "hash": "a99aac51fc9820444a2a1f39eaa99716f3ff8464",

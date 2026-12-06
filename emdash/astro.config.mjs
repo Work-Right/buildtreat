@@ -65,6 +65,7 @@ export default defineConfig({
 				// SvelteKit modules the shared components import (see src/shims/).
 				"$app/environment": fileURLToPath(new URL("./src/shims/app-environment.ts", import.meta.url)),
 				"$app/state": fileURLToPath(new URL("./src/shims/app-state.ts", import.meta.url)),
+				"@svelte-atproto/oauth/client": fileURLToPath(new URL("./src/shims/atproto-client.ts", import.meta.url)),
 			},
 			// Files under ../src/lib would otherwise resolve these from the root
 			// node_modules: two Svelte runtimes break components.
