@@ -116,6 +116,23 @@ describe('exportFromD1', () => {
 		expect(out.featured).toEqual([{ did: A, blurb: 'Builds feeds', shown: 1, position: 1, updated_at: '2026-11-02T00:00:00Z' }]);
 	});
 
+	it('exports the waitlist, promoted or not', async () => {
+		const db = await seeded();
+		await db
+			.prepare(
+				`INSERT INTO waitlist (did, handle, email, created_at, promoted_at) VALUES
+				 (?1, 'b.test', 'b@example.com', '2026-09-01T00:00:00Z', NULL),
+				 (?2, NULL, 'c@example.com', '2026-09-02T00:00:00Z', '2026-09-03T00:00:00Z')`
+			)
+			.bind(B, 'did:plc:cccccccccccccccccccccccc')
+			.run();
+		const out = await exportFromD1(db, 'form-1');
+		expect(out.waitlist).toEqual([
+			{ did: B, handle: 'b.test', email: 'b@example.com', created_at: '2026-09-01T00:00:00Z', promoted_at: null },
+			{ did: 'did:plc:cccccccccccccccccccccccc', handle: null, email: 'c@example.com', created_at: '2026-09-02T00:00:00Z', promoted_at: '2026-09-03T00:00:00Z' }
+		]);
+	});
+
 	it('selects every column the site tables have (migrations 0010 + 0011)', async () => {
 		const db = sqliteD1();
 		const cols = async (t: string) =>
@@ -124,6 +141,7 @@ describe('exportFromD1', () => {
 		expect(selected(EXPORT_SQL.sections)).toEqual(await cols('site_sections'));
 		expect(selected(EXPORT_SQL.photos)).toEqual(await cols('site_photos'));
 		expect(selected(EXPORT_SQL.featured)).toEqual(await cols('site_featured'));
+		expect(selected(EXPORT_SQL.waitlist)).toEqual(await cols('waitlist'));
 	});
 
 	it('refuses an empty form id', async () => {

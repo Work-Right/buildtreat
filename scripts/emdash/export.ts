@@ -3,7 +3,7 @@
  * EmDash gathering plugin's admin `import` route takes
  * (`Work-Right/emdash-plugin-gathering`, src/import.ts `BuildtreatExport`).
  *
- * Read-only: six SELECTs (invites, late passes, registrations, and the site's
+ * Read-only: seven SELECTs (invites, late passes, registrations, the waitlist, and the site's
  * sections, photo metadata and who's-coming curation). Public sections are
  * exported too; the plugin skips them with a note (they become EmDash
  * content), which lists what to recreate in EmDash. Photo bytes aren't here:
@@ -55,11 +55,12 @@ export const EXPORT_SQL = {
 	registrations: `SELECT ${REGISTRATION_COLUMNS.join(', ')} FROM registrations ORDER BY did`,
 	sections: 'SELECT id, title, body, visibility, position, updated_at, updated_by, kind, published_at FROM site_sections ORDER BY id',
 	photos: 'SELECT id, section_id, alt, width, height, content_type, position, created_at FROM site_photos ORDER BY section_id, position',
-	featured: 'SELECT did, blurb, shown, position, updated_at FROM site_featured ORDER BY position'
+	featured: 'SELECT did, blurb, shown, position, updated_at FROM site_featured ORDER BY position',
+	waitlist: 'SELECT did, handle, email, created_at, promoted_at FROM waitlist ORDER BY created_at'
 } as const;
 
 /** Statement order in the batch, and so in `cf`'s result sets. */
-const EXPORT_ORDER = ['allowlist', 'latePasses', 'registrations', 'sections', 'photos', 'featured'] as const;
+const EXPORT_ORDER = ['allowlist', 'latePasses', 'registrations', 'sections', 'photos', 'featured', 'waitlist'] as const;
 
 type Row = Record<string, unknown>;
 
@@ -94,6 +95,15 @@ export interface ExportFeatured {
 	updated_at: string;
 }
 
+/** A `waitlist` row (migration 0003); holds the joiner's email. */
+export interface ExportWaitlist {
+	did: string;
+	handle: string | null;
+	email: string;
+	created_at: string;
+	promoted_at: string | null;
+}
+
 /** The plugin's `BuildtreatExport` (src/import.ts). */
 export interface GatheringImport {
 	formId: string;
@@ -103,6 +113,7 @@ export interface GatheringImport {
 	sections: ExportSection[];
 	photos: ExportPhoto[];
 	featured: ExportFeatured[];
+	waitlist: ExportWaitlist[];
 }
 
 type RawRows = Record<(typeof EXPORT_ORDER)[number], unknown[]>;
@@ -207,6 +218,18 @@ export function toGatheringImport(formId: string, rows: RawRows): GatheringImpor
 				shown: r.shown as 0 | 1,
 				position: r.position as number,
 				updated_at: r.updated_at as string
+			})
+		),
+		waitlist: check(
+			'waitlist',
+			rows.waitlist,
+			(r) => isStr(r.did) && isNullableStr(r.handle) && isStr(r.email) && isStr(r.created_at) && isNullableStr(r.promoted_at),
+			(r) => ({
+				did: r.did as string,
+				handle: r.handle as string | null,
+				email: r.email as string,
+				created_at: r.created_at as string,
+				promoted_at: r.promoted_at as string | null
 			})
 		)
 	};
@@ -347,7 +370,7 @@ async function main(argv: string[]): Promise<void> {
 	writePrivate(outPath, JSON.stringify(data, null, 2) + '\n');
 	console.log(
 		`Wrote ${outPath}: ${data.allowlist.length} allowlist, ${data.latePasses.length} late passes, ${data.registrations.length} registrations, ` +
-			`${data.sections.length} sections/updates, ${data.photos.length} photos, ${data.featured.length} featured.`
+			`${data.sections.length} sections/updates, ${data.photos.length} photos, ${data.featured.length} featured, ${data.waitlist.length} waitlist.`
 	);
 }
 

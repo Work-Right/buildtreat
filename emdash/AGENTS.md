@@ -1,16 +1,29 @@
 # emdash/ — the EmDash port of buildersretre.at
 
-The next version of this site runs on [EmDash CMS](https://github.com/emdash-cms/emdash),
+buildersretre.at runs on [EmDash CMS](https://github.com/emdash-cms/emdash),
 with the event logic in the `@work-right/emdash-plugin-gathering` plugin
 (`Work-Right/emdash-plugin-gathering`).
 - Spec: `docs/superpowers/specs/2026-12-04-emdash-plugin-design.md`.
 - Plans: `docs/superpowers/plans/2026-12-04-emdash-gathering-core.md`, then later ones.
 
-**Nothing here is deployed.** Workers Builds builds the repo root, and this
-folder has its own `pnpm-workspace.yaml`, so it's a separate pnpm root that the
-root install never touches. Its `wrangler.jsonc` has no routes and no resource
-ids. The live SvelteKit site keeps running from `src/` until cutover, when
-this folder's site replaces it.
+**This is the live site since 2026-12-06** (worker `buildtreat-emdash`,
+custom domain `buildersretre.at`, no workers.dev or preview URL). The
+SvelteKit site in `src/` is still deployed as `atmospheric-builders-retreat`,
+but has no domain; its D1 is the archive. The cutover runbook and log are in
+`docs/cutover-emdash.md`.
+
+**Deploying is manual for now.** Workers Builds builds only the repo root, and
+this folder has its own `pnpm-workspace.yaml`, so it's a separate pnpm root
+that the root install never touches. The plugins are private git
+dependencies. From this machine:
+
+```
+cd emdash && ORGANIZER_DIDS=<did>[,<did>] pnpm deploy:site
+```
+
+Not `pnpm deploy`, which is pnpm's built-in command. The worker's
+`EMDASH_ENCRYPTION_KEY` secret (it encrypts plugin secrets such as comail's
+key) was set at cutover and persists across deploys. Bryan holds a copy.
 
 ## The site
 
@@ -88,7 +101,20 @@ the first request against an empty database.
     signed-in user has `content:read`.
 - **Who can sign in.** Any atproto account can sign in as a guest; the
   gathering plugin decides what each DID sees. Atmosphere Login, for the
-  admin, admits only `ORGANIZER_DIDS`. See "Sign-in" below.
+  admin, admits only `ORGANIZER_DIDS` (Bryan's DID). See "Sign-in" below.
+- **Contributors (people who write posts).** Admin → Users → **Invite**, with
+  an email and a role. comail emails the invite (without a configured email
+  provider, the admin shows a link to share instead), and the invitee signs
+  up with a **passkey**. That's EmDash's stock flow: no allowlist, no redeploy.
+  - **Contributor** writes and edits their own drafts and uploads media; an
+    Author or above publishes.
+  - **Author** also publishes and deletes their own posts.
+  - Both are below the plugin's organizer tier (Editor and up), so they get
+    only the public view of guest data, and plugin admin routes need Admin.
+  - Atproto sign-in for contributors would need their DIDs in
+    `ORGANIZER_DIDS` and a redeploy per person, which is why invites are
+    the path.
+- **`/organizer`** (the old console's address) redirects to `/_emdash/admin`.
 - **Plugins** are git dependencies pinned to merged commits of
   `Work-Right/emdash-plugin-gathering` and `Work-Right/emdash-plugin-comail`.
   Both repos are private, so a deploy needs Workers Builds access to them, or
@@ -111,28 +137,29 @@ TypeScript types natively):
   ```
   node scripts/emdash/export.ts --form-id <id> --out /tmp/gathering-import.json
   ```
-  It runs six read-only SELECTs (one batch) through the logged-in `cf` CLI:
-  invites, late passes, registrations, and the site's sections, photo
-  metadata and who's-coming curation. The output
-  holds registrant PII, so it is written with mode 0600, and the script
-  refuses any path inside a git checkout.
+  It runs seven read-only SELECTs (one batch) through the logged-in `cf` CLI:
+  invites, late passes, registrations, the waitlist, and the site's sections,
+  photo metadata and who's-coming curation. The output holds registrant PII,
+  so it is written with mode 0600, and the script refuses any path inside a
+  git checkout.
+- `public-content.ts` recreates the export's **public** sections and updates as
+  EmDash entries through the content API (idempotent by title).
 
-## Cutover data path (rehearse on a scratch EmDash site first)
+## Cutover
 
-1. On the new site, as Admin, POST the seed to the plugin's `forms/save`
-   (`{ id: null, revision: null, definition: <seed> }`), then call
-   `forms/activate` with the returned id.
-2. Run `node scripts/emdash/export.ts --form-id <that id> --out /tmp/gathering-import.json`.
-3. POST the file to the plugin's `import` route.
-4. Check the `notes` in the response, then compare
-   `registrations/list` counts with `/organizer` on the old site. The notes
-   list every **public** section and update the plugin skipped: recreate
-   those in EmDash (`retreat_sections`, `updates`) by hand.
-5. Photos don't move: the site's `SITE_MEDIA` binds the live site's bucket
-   (`buildtreat-site-media`), and imported photos keep their ids as keys.
-6. Delete `/tmp/gathering-import.json`.
+Runbook: `docs/cutover-emdash.md`. The short version:
 
-Production D1 is only read here. Writes to prod D1 stay with Bryan.
+- On an empty database, the first allowed Atmosphere sign-in becomes Admin, so
+  the site must not be reachable until Bryan is Admin. Setup, form, import and
+  public content all run locally first: `ORGANIZER_DIDS=… pnpm cutover:dev`,
+  which uses `wrangler.cutover.jsonc` (the real D1 and R2, as remote bindings)
+  on 127.0.0.1:4401. It needs the real `HOME`, where Wrangler's login lives.
+- `astro.config.mjs` refuses an empty `ORGANIZER_DIDS` under Workers Builds
+  (`WORKERS_CI`), `cutover:dev` and `pnpm deploy:site`.
+- `cutover-config.test.ts` keeps the two wrangler configs' ids in step.
+- Photos don't move: `SITE_MEDIA` is the live site's bucket, and imported
+  photos keep their ids as keys.
+- Production D1 is only read here. Writes to prod D1 stay with Bryan.
 
 ## Sign-in
 
@@ -213,5 +240,8 @@ Two separate sign-ins:
   proposal (`docs/upstream/emdash-atproto-visitor-sign-in.md`: `openSignup`,
   `returnTo`, `identityOnly`) and a DID on plugin `UserInfo` land. Until then
   it's the site's code to maintain.
-- **Guest sessions need the `SESSION` KV binding in production.** The
-  Cloudflare adapter wires it in dev. Provision it at cutover.
+- **Guest sessions need the `SESSION` KV binding in production.** Provisioned
+  (`wrangler.jsonc`); the Cloudflare adapter wires a local one in dev.
+- **Contributors write in both public collections.** EmDash roles aren't
+  per collection, so a Contributor can draft `retreat_sections` as well as
+  `updates`. Publishing stays with Authors and above.
