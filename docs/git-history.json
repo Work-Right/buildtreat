@@ -1,11 +1,11 @@
 [
   {
-    "hash": "7a3d1c843e146b7601b0191aba0e54ce53e1c11b",
-    "short_hash": "7a3d1c8",
+    "hash": "c64f4c7757714f5413ffddc9fc04eff7d7514b82",
+    "short_hash": "c64f4c7",
     "author": "Bryan Guffey",
-    "date": "2026-12-05T23:51:21-08:00",
-    "message": "docs(emdash): site plan matches the sign-in that shipped (ORGANIZER_DIDS, guest OAuth)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 2
+    "date": "2026-12-06T00:48:54-08:00",
+    "message": "chore(emdash): pin the gathering plugin to its merged waitlist release (016aa5d, 0.5.0)\n\nSame tree as b914a7a, which the waitlist form was live-tested against.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 3
   },
   {
     "hash": "cb9f16284a1f477afec3d85bce98b357eaf0f363",
