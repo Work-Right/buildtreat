@@ -1,11 +1,11 @@
 [
   {
-    "hash": "bfaadabb23148c1ddfe596e79be77d91e5dac372",
-    "short_hash": "bfaadab",
+    "hash": "7a3d1c843e146b7601b0191aba0e54ce53e1c11b",
+    "short_hash": "7a3d1c8",
     "author": "Bryan Guffey",
-    "date": "2026-12-05T23:50:43-08:00",
-    "message": "feat(emdash): waitlist join form in the status strip\n\nUninvited guests get the live strip's waitlist form; POST /api/waitlist (same origin, guest required) forwards to the plugin's waitlist/join, and the strip flips to 'on the waitlist'. Verified live against gathering PR #7 (b914a7a, installed temporarily): join, bad email, already invited (409), cross-origin (403), anonymous (401), browser submit. The site's pin moves to the merged release once #7 merges.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 5
+    "date": "2026-12-05T23:51:21-08:00",
+    "message": "docs(emdash): site plan matches the sign-in that shipped (ORGANIZER_DIDS, guest OAuth)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 2
   },
   {
     "hash": "cb9f16284a1f477afec3d85bce98b357eaf0f363",

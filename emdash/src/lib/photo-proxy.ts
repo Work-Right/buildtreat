@@ -12,8 +12,12 @@ import { type PluginResult, isRawPluginResponse } from "./plugin";
 /** A photo id: the plugin's lowercase UUID (as its own check). Anything else never reaches the plugin. */
 export const PHOTO_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-/** Personalized bytes: the guest's browser may keep them for an hour, shared caches never. */
-export const PHOTO_CACHE_CONTROL = "private, max-age=3600";
+/**
+ * Personalized bytes: the guest's browser may keep them for five minutes (the
+ * live site's value, which bounds how long a revoked guest keeps a photo),
+ * shared caches never. Sign-out clears the browser cache (`oauth/logout`).
+ */
+export const PHOTO_CACHE_CONTROL = "private, max-age=300";
 
 const notFound = () =>
 	new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });

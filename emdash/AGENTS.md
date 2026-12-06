@@ -59,7 +59,7 @@ the first request against an empty database.
   invite-only photos live in the private `SITE_MEDIA` R2 bucket. The page
   calls the plugin's raw `photos/file` route in-process as the guest, and the
   plugin re-checks visibility on every request. Anything the viewer can't see
-  is a 404. Only jpeg/png/webp are served, with `private, max-age=3600`.
+  is a 404. Only jpeg/png/webp are served, with `private, max-age=300` (the live value); sign-out sends `Clear-Site-Data: "cache"`.
 - **Update pages** (`pages/updates/[id].astro` + `components/UpdatePage.svelte`,
   the live `routes/updates/[id]` minus SvelteKit): an EmDash `updates` entry
   by id or slug, else (signed in) an invite-only update from the plugin. Day
