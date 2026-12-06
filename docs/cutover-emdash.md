@@ -2,8 +2,9 @@
 
 The runbook for moving buildersretre.at from the SvelteKit worker
 (`atmospheric-builders-retreat`, repo root) to the EmDash worker
-(`buildtreat-emdash`, `emdash/`). It was rehearsed end to end on 2026-12-06
-(see "Rehearsal" at the end).
+(`buildtreat-emdash`, `emdash/`). It was rehearsed and then **run on
+2026-12-06**: see "Cutover log" at the end. Keep it for a re-run (a fresh
+database, a second site).
 
 **The one rule.** On an empty database, EmDash's setup is open, and the first
 allowed Atmosphere sign-in becomes Admin. So the new site must never be
@@ -64,8 +65,15 @@ hold PII or tokens in `/tmp/emdash-cutover/`, never inside the checkout.
 ```sh
 cd emdash
 mkdir -m 700 -p /tmp/emdash-cutover
+# Plugin secrets (comail's key) are encrypted with EMDASH_ENCRYPTION_KEY; without
+# it, saving them fails ("plugin secret settings require EMDASH_ENCRYPTION_KEY").
+(umask 077; pnpm exec emdash secrets generate --write=/tmp/emdash-cutover/secrets.env >/dev/null)
+ln -s /tmp/emdash-cutover/secrets.env .dev.vars   # gitignored; the key stays in /tmp
 ORGANIZER_DIDS=<did>,<did> pnpm cutover:dev
 ```
+
+Save the key in a password manager. The deploy uploads the same one (step
+7), and losing it means re-entering every plugin secret.
 
 **`SITE_MEDIA` is the live site's photo bucket, bound remotely.** The import
 writes only photo metadata, but the plugin's photo admin uploads to and
@@ -152,8 +160,11 @@ Then stop the session: `pnpm exec astro dev stop`.
 ### 7. Deploy (still not reachable)
 
 ```sh
-ORGANIZER_DIDS=<did>,<did> pnpm deploy:site
+ORGANIZER_DIDS=<did>,<did> pnpm deploy:site --secrets-file /tmp/emdash-cutover/secrets.env
 ```
+
+`--secrets-file` uploads `EMDASH_ENCRYPTION_KEY` as a secret with this
+version. Later deploys keep it, so they don't need the flag.
 
 (Not `pnpm deploy`: that's pnpm's built-in workspace command.) The worker
 deploys with no workers.dev or preview URL, so nothing is
@@ -161,10 +172,18 @@ public yet.
 
 ### 8. Switch the domain
 
-In the Cloudflare dashboard:
-1. Workers → `atmospheric-builders-retreat` → Domains: remove
-   `buildersretre.at` (and `www`, if it is attached).
-2. Workers → `buildtreat-emdash` → Domains: add the same.
+One API call moves the hostname. `cf` has no Workers custom-domain command,
+so use Wrangler's OAuth token without printing it:
+
+```sh
+TOK=$(pnpm exec wrangler auth token | tail -1); A=<account id>
+curl -s -H "Authorization: Bearer $TOK" https://api.cloudflare.com/client/v4/accounts/$A/workers/domains   # current attachment + zone_id
+curl -s -X PUT -H "Authorization: Bearer $TOK" -H 'content-type: application/json' \
+  https://api.cloudflare.com/client/v4/accounts/$A/workers/domains \
+  --data '{"hostname":"buildersretre.at","service":"buildtreat-emdash","zone_id":"<zone id>","environment":"production","override_existing_origin":true}'
+```
+
+Only the apex is attached; there is no `www` custom domain.
 
 The live worker's `wrangler.jsonc` doesn't declare the domain, so a later
 deploy of the old site won't take it back.
@@ -183,18 +202,19 @@ deploy of the old site won't take it back.
 
 ## Rollback
 
-Move the domain back (step 8 reversed). The old worker and its D1 are never
+Move the domain back: step 8's `PUT` with `"service":"atmospheric-builders-retreat"`. The old worker and its D1 are never
 written by the cutover. Anything guests did on the new site in between
 stays in the new D1, to reconcile by hand.
 
 ## Cleanup (same day)
 
-- `rm -rf /tmp/emdash-cutover` (export, token, import result).
-- Revoke the cutover API token in Admin → API tokens.
+- `rm emdash/.dev.vars` (the symlink) and `rm -rf /tmp/emdash-cutover`
+  (export, token, key file, import result).
+- Revoke the cutover API token in Admin → API tokens, or with
+  `DELETE /_emdash/api/admin/api-tokens/<id>`.
 - The old worker's D1 stays as the archive of broadcasts and survey
   responses. Don't delete it.
-- Later: retire the old worker, add Workers Builds for `emdash/`, and drop
-  the "Nothing here is deployed" notes in `emdash/AGENTS.md`.
+- Later: retire the old worker and add Workers Builds for `emdash/`.
 
 ## Rehearsal (2026-12-06)
 
@@ -210,3 +230,27 @@ D1 and R2. One home-page load applied EmDash's schema and seed. Checked with a
 read-only D1 query: 78 tables, 2 collections, 0 users, setup not complete.
 Nobody signed in, and no dev bypass was used. The rehearsal's files were
 deleted afterwards.
+
+## Cutover log (2026-12-06)
+
+- **Admin:** Bryan's DID was the only `ORGANIZER_DIDS` entry. He became Admin
+  in the local session; the database then held 1 user (role 50), with setup
+  complete.
+- **Encryption key:** saving comail's key failed without
+  `EMDASH_ENCRYPTION_KEY`. Fixed as in step 1, and the key is saved in
+  Bryan's password manager.
+- **Import:** the form was saved and activated. The import added 22 invites,
+  4 late passes, 17 registrations (16 confirmed, 1 declined) and 5
+  invite-only or hidden sections. The 2 public sections were recreated in
+  EmDash. `registrations/list` counts matched the export.
+- **Home page:** signed out, it matched the live page at 393 px and
+  1440 px, with the same layout and content. The pixel diff wasn't zero (it
+  differed on every row, with no layout shift), unlike the rehearsal.
+- **Deploy and switch:** the worker was deployed with the key, and the domain
+  moved by API. Smoke test: `/` 200, `/oauth/client-metadata.json` 200
+  (client id on the real domain), `/_emdash/admin` → login, `/attendee` →
+  `/?signin`.
+- **Stragglers:** none. The old D1 still had 22 / 4 / 17, and no
+  registration had been updated since Dec 2.
+- **Cleanup:** the token was revoked (it now gets 401), and the cutover files
+  were deleted.

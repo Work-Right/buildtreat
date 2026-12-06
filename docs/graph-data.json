@@ -3112,6 +3112,17 @@
       "created_at": "2026-12-06T12:25:47.684055-08:00",
       "updated_at": "2026-12-06T12:25:47.684055-08:00",
       "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"confidence\":90}"
+    },
+    {
+      "id": 284,
+      "change_id": "fe42187c-197c-4834-aa52-405a978e68bf",
+      "node_type": "action",
+      "title": "PR #72 review fixes: draft recovery, deploy:site rename, duplicate-title guard, live bucket warning",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T12:34:56.122525-08:00",
+      "updated_at": "2026-12-06T12:34:56.122525-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-cutover-prep\",\"commit\":\"f395700\",\"confidence\":90}"
     }
   ],
   "edges": [
@@ -6128,6 +6139,17 @@
       "weight": 1.0,
       "rationale": "result",
       "created_at": "2026-12-06T12:25:50.158754-08:00"
+    },
+    {
+      "id": 278,
+      "from_node_id": 282,
+      "to_node_id": 284,
+      "from_change_id": "820be8e4-363b-4ca0-9ae6-335eb332d375",
+      "to_change_id": "fe42187c-197c-4834-aa52-405a978e68bf",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "review follow-up",
+      "created_at": "2026-12-06T12:34:59.012657-08:00"
     }
   ]
 }

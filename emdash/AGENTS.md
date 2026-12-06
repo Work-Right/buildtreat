@@ -1,18 +1,29 @@
 # emdash/ — the EmDash port of buildersretre.at
 
-The next version of this site runs on [EmDash CMS](https://github.com/emdash-cms/emdash),
+buildersretre.at runs on [EmDash CMS](https://github.com/emdash-cms/emdash),
 with the event logic in the `@work-right/emdash-plugin-gathering` plugin
 (`Work-Right/emdash-plugin-gathering`).
 - Spec: `docs/superpowers/specs/2026-12-04-emdash-plugin-design.md`.
 - Plans: `docs/superpowers/plans/2026-12-04-emdash-gathering-core.md`, then later ones.
 
-**Nothing here is deployed yet.** Workers Builds builds the repo root, and this
-folder has its own `pnpm-workspace.yaml`, so it's a separate pnpm root that the
-root install never touches. The Cloudflare resources exist (D1, `SESSION` KV,
-R2; ids in `wrangler.jsonc`) but the worker isn't deployed, and it has no
-workers.dev or preview URL. The live SvelteKit site keeps running from `src/`
-until cutover, when this folder's site replaces it. **The cutover runbook is
-`docs/cutover-emdash.md`.**
+**This is the live site since 2026-12-06** (worker `buildtreat-emdash`,
+custom domain `buildersretre.at`, no workers.dev or preview URL). The
+SvelteKit site in `src/` is still deployed as `atmospheric-builders-retreat`,
+but has no domain; its D1 is the archive. The cutover runbook and log are in
+`docs/cutover-emdash.md`.
+
+**Deploying is manual for now.** Workers Builds builds only the repo root, and
+this folder has its own `pnpm-workspace.yaml`, so it's a separate pnpm root
+that the root install never touches. The plugins are private git
+dependencies. From this machine:
+
+```
+cd emdash && ORGANIZER_DIDS=<did>[,<did>] pnpm deploy:site
+```
+
+Not `pnpm deploy`, which is pnpm's built-in command. The worker's
+`EMDASH_ENCRYPTION_KEY` secret (it encrypts plugin secrets such as comail's
+key) was set at cutover and persists across deploys. Bryan holds a copy.
 
 ## The site
 
@@ -90,7 +101,20 @@ the first request against an empty database.
     signed-in user has `content:read`.
 - **Who can sign in.** Any atproto account can sign in as a guest; the
   gathering plugin decides what each DID sees. Atmosphere Login, for the
-  admin, admits only `ORGANIZER_DIDS`. See "Sign-in" below.
+  admin, admits only `ORGANIZER_DIDS` (Bryan's DID). See "Sign-in" below.
+- **Contributors (people who write posts).** Admin → Users → **Invite**, with
+  an email and a role. comail emails the invite (without a configured email
+  provider, the admin shows a link to share instead), and the invitee signs
+  up with a **passkey**. That's EmDash's stock flow: no allowlist, no redeploy.
+  - **Contributor** writes and edits their own drafts and uploads media; an
+    Author or above publishes.
+  - **Author** also publishes and deletes their own posts.
+  - Both are below the plugin's organizer tier (Editor and up), so they get
+    only the public view of guest data, and plugin admin routes need Admin.
+  - Atproto sign-in for contributors would need their DIDs in
+    `ORGANIZER_DIDS` and a redeploy per person, which is why invites are
+    the path.
+- **`/organizer`** (the old console's address) redirects to `/_emdash/admin`.
 - **Plugins** are git dependencies pinned to merged commits of
   `Work-Right/emdash-plugin-gathering` and `Work-Right/emdash-plugin-comail`.
   Both repos are private, so a deploy needs Workers Builds access to them, or
@@ -218,3 +242,6 @@ Two separate sign-ins:
   it's the site's code to maintain.
 - **Guest sessions need the `SESSION` KV binding in production.** Provisioned
   (`wrangler.jsonc`); the Cloudflare adapter wires a local one in dev.
+- **Contributors write in both public collections.** EmDash roles aren't
+  per collection, so a Contributor can draft `retreat_sections` as well as
+  `updates`. Publishing stays with Authors and above.

@@ -1,11 +1,19 @@
 [
   {
-    "hash": "c30899222a380348c563670a28067b2b4a953faf",
-    "short_hash": "c308992",
+    "hash": "f395700674d0e06c1d78c7476290b8afdec100bb",
+    "short_hash": "f395700",
     "author": "Bryan Guffey",
-    "date": "2026-12-06T12:29:07-08:00",
-    "message": "fix(emdash): finish half-published content; rename deploy script\n\n- public-content: a same-title draft (create succeeded, publish failed) is\n  now published on re-run instead of skipped forever.\n- `deploy` → `deploy:site`: `pnpm deploy` is pnpm's built-in and would skip\n  the ORGANIZER_DIDS guard.\n- One token scope (`admin`) in both the runbook and the script header.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 7
+    "date": "2026-12-06T12:34:29-08:00",
+    "message": "docs(emdash): warn that the cutover session writes to the live photo bucket\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 2
+  },
+  {
+    "hash": "d75b9ece98d9ba6194ea8076983f378853d38c62",
+    "short_hash": "d75b9ec",
+    "author": "Bryan Guffey",
+    "date": "2026-12-06T12:32:11-08:00",
+    "message": "fix(emdash): refuse duplicate public titles instead of dropping one\n\nRe-runs match entries by title, so two live rows with one title in a\ncollection would land only once. Checked in --dry-run too.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 3
   },
   {
     "hash": "45f3c405adfe92d97819e46b81563adb03f68d79",
