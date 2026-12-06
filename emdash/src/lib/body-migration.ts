@@ -86,6 +86,16 @@ export interface MigrationLog {
 	(line: string): void;
 }
 
+/**
+ * The field order to restore: the order before the run, or, when an earlier
+ * run already dropped `body`, the seed's place for it (right after `title`).
+ */
+export function fieldOrder(slugs: string[]): string[] {
+	if (slugs.includes(BODY)) return slugs;
+	const at = slugs.indexOf("title") + 1;
+	return [...slugs.slice(0, at), BODY, ...slugs.slice(at)];
+}
+
 export async function migrateBodies(api: Api, backup: BackupStore, log: MigrationLog = console.log): Promise<void> {
 	const fieldsBefore = new Map<string, FieldInfo[]>();
 	for (const c of COLLECTIONS) fieldsBefore.set(c, await api.fields(c));
@@ -104,13 +114,13 @@ export async function migrateBodies(api: Api, backup: BackupStore, log: Migratio
 	// 2. Schema: drop and re-create `body` where it isn't rich text yet.
 	for (const c of pending) {
 		const fields = fieldsBefore.get(c)!;
-		const order = fields.some((f) => f.slug === BODY) ? fields.map((f) => f.slug) : null;
-		if (fields.some((f) => f.slug === BODY)) {
+		const hadBody = fields.some((f) => f.slug === BODY);
+		if (hadBody) {
 			await api.deleteField(c, BODY);
 			log(`${c}: dropped the markdown body field.`);
 		}
 		await api.createPortableTextField(c, BODY, "Body");
-		if (order) await api.reorderFields(c, order);
+		await api.reorderFields(c, fieldOrder(fields.map((f) => f.slug)));
 		log(`${c}: body is rich text.`);
 	}
 

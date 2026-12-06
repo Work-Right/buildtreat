@@ -74,7 +74,12 @@ describe("migrateBodies", () => {
 		fields.updates = [{ slug: "title", type: "string" }, { slug: "body", type: "portableText" }];
 		const { api, calls } = fakeApi(fields, { retreat_sections: [], updates: [] });
 		await migrateBodies(api, memBackup([{ collection: "retreat_sections", id: "s1", status: "published", markdown: "Hi" }]), () => {});
-		expect(calls).toEqual(["create retreat_sections.body", "update retreat_sections/s1 1", "publish retreat_sections/s1"]);
+		expect(calls).toEqual([
+			"create retreat_sections.body",
+			"reorder retreat_sections title,body,order",
+			"update retreat_sections/s1 1",
+			"publish retreat_sections/s1",
+		]);
 	});
 });
 

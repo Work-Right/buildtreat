@@ -76,8 +76,11 @@ function renderImage(block: PortableTextBlock): string {
 	return `<figure class="pt-image"><img src="${esc(src)}" alt="${esc(alt)}"${size} loading="lazy" decoding="async" referrerpolicy="no-referrer">${caption}</figure>\n`;
 }
 
-/** Hrefs a page may link to: web, mail, and same-site paths. */
-const SAFE_HREF = /^(https?:\/\/|mailto:|\/(?!\/)|#)/i;
+/**
+ * Hrefs a page may link to: web, mail, and same-site paths. A path can't start
+ * `//` or `/\`: browsers read both as another host.
+ */
+const SAFE_HREF = /^(https?:\/\/|mailto:|\/(?![\/\\])|#)/i;
 
 /**
  * Drop link marks whose href isn't safe, so the words stay but no link (and

@@ -37,13 +37,17 @@ describe("renderBody", () => {
 				markDefs: [
 					{ _key: "l1", _type: "link", href: "https://example.com" },
 					{ _key: "l2", _type: "link", href: "javascript:alert(1)" },
+					{ _key: "l3", _type: "link", href: "/\\evil.example" },
+					{ _key: "l4", _type: "link", href: "/schedule" },
 				],
-				children: [span("ok", ["l1"]), span(" "), span("bad", ["l2"])],
+				children: [span("ok", ["l1"]), span(" "), span("bad", ["l2"]), span(" "), span("away", ["l3"]), span(" "), span("here", ["l4"])],
 			},
 		]);
 		expect(html).toContain('<a href="https://example.com" rel="noopener noreferrer">ok</a>');
 		expect(html).not.toContain("javascript:");
-		expect(html).toContain("</a> bad</p>");
+		expect(html).toContain("</a> bad away ");
+		expect(html).not.toContain("evil.example");
+		expect(html).toContain('<a href="/schedule"');
 	});
 
 	it("renders a Builders block as cards between text, with profiles and bio fallback", () => {
