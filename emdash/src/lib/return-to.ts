@@ -37,5 +37,8 @@ export function safeReturnTo(raw: string, origin: string): string | null {
 	if (url.origin !== origin || decodedUrl.origin !== origin) return null;
 	const admin = (path: string) => path === "/_emdash" || path.startsWith("/_emdash/");
 	if (admin(url.pathname) || admin(decodedUrl.pathname)) return null;
-	return url.pathname + url.search + url.hash;
+	// Normalizing can turn "/.//host" into "//host" (protocol-relative): check the result too.
+	const out = url.pathname + url.search + url.hash;
+	if (!out.startsWith("/") || out.startsWith("//") || out.includes("\\")) return null;
+	return out;
 }

@@ -31,6 +31,10 @@ describe("safeReturnTo", () => {
 			"%E0%A4%A",
 			"/_emdash/admin",
 			"/_emdash/api/auth/atproto/login",
+			"/.//evil.test",
+			"/..//evil.test",
+			"/a/..//evil.test",
+			"/%2E//evil.test",
 		]) {
 			expect(safeReturnTo(bad, ORIGIN), bad).toBeNull();
 		}

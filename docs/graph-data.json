@@ -3024,6 +3024,17 @@
       "created_at": "2026-12-05T23:31:59.165015-08:00",
       "updated_at": "2026-12-05T23:31:59.165015-08:00",
       "metadata_json": "{\"branch\":\"feat/emdash-site\",\"commit\":\"29d1bbd\",\"confidence\":90}"
+    },
+    {
+      "id": 276,
+      "change_id": "9f1f4315-d8e5-4705-a61b-2242a25b6df1",
+      "node_type": "action",
+      "title": "Opened site PR #71; refreshed upstream proposal",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-05T23:47:15.019879-08:00",
+      "updated_at": "2026-12-05T23:47:15.019879-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-site\",\"commit\":\"cb9f162\",\"confidence\":90}"
     }
   ],
   "edges": [
@@ -5952,6 +5963,17 @@
       "weight": 1.0,
       "rationale": "Plan 5b",
       "created_at": "2026-12-05T23:32:04.948893-08:00"
+    },
+    {
+      "id": 270,
+      "from_node_id": 270,
+      "to_node_id": 276,
+      "from_change_id": "804d8481-2826-484c-ad3d-96c8c93b595c",
+      "to_change_id": "9f1f4315-d8e5-4705-a61b-2242a25b6df1",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Plan 5b",
+      "created_at": "2026-12-05T23:47:16.675953-08:00"
     }
   ]
 }
