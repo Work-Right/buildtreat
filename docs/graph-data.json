@@ -3013,6 +3013,17 @@
       "created_at": "2026-12-05T23:24:44.456962-08:00",
       "updated_at": "2026-12-05T23:24:44.456962-08:00",
       "metadata_json": "{\"branch\":\"feat/emdash-site\",\"commit\":\"b7001b9\",\"confidence\":85}"
+    },
+    {
+      "id": 275,
+      "change_id": "f885140d-abaa-4b89-94ba-ae8ddcd1b757",
+      "node_type": "action",
+      "title": "Task 5a: invite-only sections, photo proxy, who's coming on EmDash home",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-05T23:31:59.165015-08:00",
+      "updated_at": "2026-12-05T23:31:59.165015-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-site\",\"commit\":\"29d1bbd\",\"confidence\":90}"
     }
   ],
   "edges": [
@@ -5930,6 +5941,17 @@
       "weight": 1.0,
       "rationale": "Plan 5b",
       "created_at": "2026-12-05T23:24:49.086258-08:00"
+    },
+    {
+      "id": 269,
+      "from_node_id": 270,
+      "to_node_id": 275,
+      "from_change_id": "804d8481-2826-484c-ad3d-96c8c93b595c",
+      "to_change_id": "f885140d-abaa-4b89-94ba-ae8ddcd1b757",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Plan 5b",
+      "created_at": "2026-12-05T23:32:04.948893-08:00"
     }
   ]
 }

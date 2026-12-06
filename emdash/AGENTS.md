@@ -60,6 +60,13 @@ the first request against an empty database.
   calls the plugin's raw `photos/file` route in-process as the guest, and the
   plugin re-checks visibility on every request. Anything the viewer can't see
   is a 404. Only jpeg/png/webp are served, with `private, max-age=3600`.
+- **Update pages** (`pages/updates/[id].astro` + `components/UpdatePage.svelte`,
+  the live `routes/updates/[id]` minus SvelteKit): an EmDash `updates` entry
+  by id or slug, else (signed in) an invite-only update from the plugin. Day
+  labels and tags come from the stream's own builders (`updatePosts`,
+  `invitedPost`). Invite-only pages are `noindex` and `private, no-store`;
+  anything unseen is a 404. Not ported: the standard.site `<link>`s (live
+  updates publish to standard.site; the EmDash site doesn't yet).
 - **Caching:** the anonymous home is route-cached by content tags, with
   `maxAge: 60` because who's coming lives in the plugin. Signed-in pages are
   `private, no-store`.

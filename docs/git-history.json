@@ -1,5 +1,13 @@
 [
   {
+    "hash": "29d1bbd74e48a62c0f5d6db7131a5c155bb9ed61",
+    "short_hash": "29d1bbd",
+    "author": "Bryan Guffey",
+    "date": "2026-12-05T23:31:42-08:00",
+    "message": "feat(emdash): invite-only sections, photo proxy and who's coming on the home\n\n- callGathering takes a `query` (EmDash reads GET input from the query string)\n- /media/site/[id] proxies the plugin's raw photos/file as the guest: 404 for\n  anything unseen, image types only, private max-age=3600\n- withGathering merges the plugin's sections/updates (as invite-only) and\n  attendees into SiteData; plugin failures render the public page\n- anonymous home caps the route cache at 60s (who's coming lives in the plugin)\n- wrangler: private SITE_MEDIA R2 binding the plugin reads photos from\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 12
+  },
+  {
     "hash": "b7001b92b563af4d4e689790418463a01dbabf8f",
     "short_hash": "b7001b9",
     "author": "Bryan Guffey",
@@ -8,12 +16,12 @@
     "files_changed": 11
   },
   {
-    "hash": "5357c59350ba1c5bc5fb7125f405d9d1da4eb4a2",
-    "short_hash": "5357c59",
+    "hash": "b7001b92b563af4d4e689790418463a01dbabf8f",
+    "short_hash": "b7001b9",
     "author": "Bryan Guffey",
-    "date": "2026-12-05T22:35:00-08:00",
-    "message": "feat(emdash): status strip from the gathering plugin for signed-in guests\n\nThe home asks the plugin for the guest's 'me' (in-process, as the guest) and\nrenders the live strip's states: open (with the Pacific deadline), registered,\ndeclined, closed, not invited, or an honest 'couldn't load'. No waitlist (the\nplugin has none). Route cache hints only for anonymous requests; personalized\npages are private, no-store. Checked live: states render, sign-out clears.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 6
+    "date": "2026-12-05T23:24:31-08:00",
+    "message": "feat(emdash): registration page rendered from the plugin's form\n\n/register renders the gathering plugin's active form definition in the live\nregistration look: sections from headings, chips for choices, agreement rows with\nexpandable text, show-when conditions with parity tests against the plugin's own\nvisibleFields. Posts only visible answers through /api/register (and /api/decline);\nplugin field errors show in place with focus on the first. Checked in a browser at\n1440 and 393. Pins TypeScript 6 for astro check (0 errors, 0 warnings).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 11
   },
   {
     "hash": "5357c59350ba1c5bc5fb7125f405d9d1da4eb4a2",

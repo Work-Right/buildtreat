@@ -141,6 +141,20 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const newestFirst = (a: SitePostView, b: SitePostView) => (a.sortKey < b.sortKey ? 1 : a.sortKey > b.sortKey ? -1 : 0);
 
+/** An invited update as a stream item; null without a valid publish day. */
+export function invitedPost(u: GatheringSection): SitePostView | null {
+	if (u.publishedAt === null || !DAY_RE.test(u.publishedAt)) return null;
+	return {
+		kind: "update",
+		key: `g:${u.id}`,
+		// "|2|" sorts ahead of an EmDash update ("|1|<instant>") on the same day.
+		sortKey: `${u.publishedAt}|2|`,
+		datetime: u.publishedAt,
+		dateLabel: dayLabel.format(new Date(`${u.publishedAt}T12:00:00Z`)),
+		update: invitedView(u),
+	};
+}
+
 /** Cards need a verified handle (as `AttendeeView` does); entries without one are skipped. */
 export function attendeeViews(attendees: GatheringAttendee[]): AttendeeView[] {
 	return attendees
@@ -162,19 +176,7 @@ export function withGathering(
 	const attendees = attendeeViews(input.attendees);
 	const g = input.gathering;
 	if (!g || g.tier !== "invited") return { ...site, attendees };
-	const updates = g.updates
-		.filter((u): u is GatheringSection & { publishedAt: string } => u.publishedAt !== null && DAY_RE.test(u.publishedAt))
-		.map(
-			(u): SitePostView => ({
-				kind: "update",
-				key: `g:${u.id}`,
-				// "|2|" sorts ahead of an EmDash update ("|1|<instant>") on the same day.
-				sortKey: `${u.publishedAt}|2|`,
-				datetime: u.publishedAt,
-				dateLabel: dayLabel.format(new Date(`${u.publishedAt}T12:00:00Z`)),
-				update: invitedView(u),
-			}),
-		);
+	const updates = g.updates.map(invitedPost).filter((p): p is SitePostView => p !== null);
 	return {
 		...site,
 		tier: "invited",

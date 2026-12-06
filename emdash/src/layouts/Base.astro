@@ -37,6 +37,7 @@ const page = createPublicPageContext({
 		<link rel="icon" href={favicon.src} />
 		<title>{title}</title>
 		<EmDashHead page={page} />
+		<slot name="head" />
 	</head>
 	<body>
 		<EmDashBodyStart page={page} />
