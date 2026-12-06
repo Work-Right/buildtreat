@@ -1,11 +1,11 @@
 [
   {
-    "hash": "c64f4c7757714f5413ffddc9fc04eff7d7514b82",
-    "short_hash": "c64f4c7",
+    "hash": "30c679f9ca569f0c94e282261d08bec7eed65366",
+    "short_hash": "30c679f",
     "author": "Bryan Guffey",
-    "date": "2026-12-06T00:48:54-08:00",
-    "message": "chore(emdash): pin the gathering plugin to its merged waitlist release (016aa5d, 0.5.0)\n\nSame tree as b914a7a, which the waitlist form was live-tested against.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 3
+    "date": "2026-12-06T00:53:19-08:00",
+    "message": "fix(emdash): invite-only photos cache 5 min (live value); sign-out clears the browser cache\n\nPR-Agent e491de0027b1: private, max-age=3600 left photos in the browser for an hour after revocation or sign-out. Back to the live site's 300s, and /oauth/logout sends Clear-Site-Data: \"cache\" for shared devices.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 4
   },
   {
     "hash": "cb9f16284a1f477afec3d85bce98b357eaf0f363",
