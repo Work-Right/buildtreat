@@ -10,8 +10,10 @@
  *   2. drop `body`, re-create it as `portableText`, restore the field order;
  *   3. write each body back as Portable Text (`markdownToPortableText`) and
  *      republish the entries that were published.
- * Every step is safe to re-run: a body that is already rich text is never
- * overwritten from the backup. Entries with an unpublished draft are refused
+ * Every step is safe to re-run: each converted entry is marked done in the
+ * backup, and a body that is already rich text is never overwritten from it.
+ * Between steps 2 and 3 (seconds, for a handful of entries) the live pages
+ * show those sections and updates without a body. Entries with an unpublished draft are refused
  * up front: their draft revision would keep a markdown string the rich-text
  * editor can't open. Publish or discard those drafts first.
  *
@@ -40,6 +42,8 @@ export interface BackupEntry {
 	id: string;
 	status: string;
 	markdown: string;
+	/** Set once this entry was written back; a re-run never touches it again. */
+	done?: boolean;
 }
 
 export interface Api {
@@ -133,12 +137,14 @@ export async function migrateBodies(api: Api, backup: BackupStore, log: Migratio
 		for (const e of await api.entries(c)) current.set(`${c}/${e.id}`, e.body);
 	}
 	for (const e of saved) {
-		if (Array.isArray(current.get(`${e.collection}/${e.id}`))) {
-			log(`${e.collection}/${e.id}: already rich text, left as is.`);
+		if (e.done || Array.isArray(current.get(`${e.collection}/${e.id}`))) {
+			log(`${e.collection}/${e.id}: already converted, left as is.`);
 			continue;
 		}
 		await api.updateBody(e.collection, e.id, toPortableText(e.markdown));
 		if (e.status === "published") await api.publish(e.collection, e.id);
+		e.done = true;
+		await backup.write(saved);
 		log(`${e.collection}/${e.id}: converted${e.status === "published" ? " and republished" : ""}.`);
 	}
 	log("Done.");

@@ -106,6 +106,21 @@ describe("migrateBodies re-run", () => {
 	});
 });
 
+describe("migrateBodies progress", () => {
+	it("marks converted entries done, so a re-run leaves even a cleared body alone", async () => {
+		const fields = () => ({
+			retreat_sections: [{ slug: "title", type: "string" }, { slug: "body", type: "portableText" }],
+			updates: [{ slug: "title", type: "string" }, { slug: "body", type: "portableText" }],
+		});
+		const backup = memBackup([{ collection: "retreat_sections", id: "s1", status: "published", markdown: "Old" }]);
+		await migrateBodies(fakeApi(fields(), { retreat_sections: [{ id: "s1", status: "published", body: null }], updates: [] }).api, backup, () => {});
+		expect(backup.get()?.[0].done).toBe(true);
+		const rerun = fakeApi(fields(), { retreat_sections: [{ id: "s1", status: "published", body: null }], updates: [] });
+		await migrateBodies(rerun.api, backup, () => {});
+		expect(rerun.calls).toEqual([]);
+	});
+});
+
 describe("toPortableText", () => {
 	it("turns a builders fence into a Builders block", () => {
 		const blocks = toPortableText("Hi\n\n```builders\n@alice.example — Bio\n```\n\n```js\nx\n```");
