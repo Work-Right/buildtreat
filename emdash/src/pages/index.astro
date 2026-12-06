@@ -2,17 +2,16 @@
 import { getEmDashCollection } from "emdash";
 import Base from "../layouts/Base.astro";
 import RetreatPage from "../components/RetreatPage.svelte";
+import { getGuest } from "../lib/guest/guest";
+import { callGathering } from "../lib/plugin";
 import { publicSiteData } from "../lib/site-data";
+import { type MeLike, statusView } from "../lib/status";
 
 // Published entries only (drafts never reach the public query).
 const [sections, updates] = await Promise.all([
 	getEmDashCollection("retreat_sections"),
 	getEmDashCollection("updates"),
 ]);
-if (Astro.cache?.enabled) {
-	Astro.cache.set(sections.cacheHint);
-	Astro.cache.set(updates.cacheHint);
-}
 
 const site = publicSiteData({
 	sections: sections.entries.map((e) => ({
@@ -29,8 +28,29 @@ const site = publicSiteData({
 	})),
 	origin: Astro.url.origin,
 });
+
+// The signed-in guest (site-owned sign-in) and their state in the gathering plugin.
+const guest = await getGuest(Astro.session);
+// Only the anonymous page may be cached: a signed-in page carries the guest's status.
+if (!guest && Astro.cache?.enabled) {
+	Astro.cache.set(sections.cacheHint);
+	Astro.cache.set(updates.cacheHint);
+}
+let me: MeLike | null = null;
+if (guest) {
+	try {
+		const result = await callGathering<MeLike>({ guest, method: "GET", path: "me", origin: Astro.url.origin });
+		if (result.success) me = result.data;
+		else console.error("gathering me failed", result.error?.code);
+	} catch (error) {
+		console.error("gathering me failed", error);
+	}
+	// Personalized: never cache this response.
+	Astro.response.headers.set("cache-control", "private, no-store");
+}
+const status = statusView(guest, me);
 ---
 
 <Base title={site.preview.title} description={site.preview.description} image={site.preview.image}>
-	<RetreatPage client:load site={site} signedIn={Astro.locals.user != null} canSignIn />
+	<RetreatPage client:load site={site} signedIn={guest !== null} canSignIn status={status} />
 </Base>

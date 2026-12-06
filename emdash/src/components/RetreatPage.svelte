@@ -1,6 +1,7 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import SignInSheet from '$lib/auth/SignInSheet.svelte';
+	import Status from './Status.svelte';
+	import type { StatusView } from '../lib/status';
 	import { retreat, siteHome } from '$lib/content';
 	import type { SiteData } from '$lib/server/site/page';
 	import { goldenAnchors, goldenBlocks } from '$lib/site/golden';
@@ -16,20 +17,21 @@
 	/**
 	 * The EmDash site's retreat home: the live site's `RetreatHome.svelte` without
 	 * SvelteKit (route types, form actions, the OAuth client). Same regions, nav,
-	 * layout and styles. The status strip arrives as a snippet from the page,
-	 * which knows the visitor's state from the gathering plugin.
+	 * layout and styles. The status strip's state comes from the page, which
+	 * asks the gathering plugin about the signed-in guest (`lib/status.ts`).
 	 */
 	let {
 		site,
 		signedIn,
 		canSignIn = false,
-		status
+		status = null
 	}: {
 		site: SiteData;
 		signedIn: boolean;
 		/** Offer the hero's sign-in pill, which opens the live site's sign-in sheet. */
 		canSignIn?: boolean;
-		status?: Snippet;
+		/** Null for anonymous visitors: no strip. */
+		status?: StatusView | null;
 	} = $props();
 
 	// The sheet lives here (not in the Astro page): islands can't receive callbacks.
@@ -61,7 +63,7 @@
 <div class="retreat-home" style:--rail-top={headH ? `${headH}px` : null}>
 	<div bind:clientHeight={headH}>
 		<HomeHero compact={site.tier === 'invited'} showSignIn={canSignIn && !signedIn && site.phase === 'before'} editor={site.editor} phase={site.phase} hasPosts={site.posts.length > 0} onsignin={() => (signInOpen = true)} />
-		{@render status?.()}
+		{#if status}<Status view={status} />{/if}
 	</div>
 
 	{#if showNav}

@@ -1,11 +1,11 @@
 [
   {
-    "hash": "0535984a42abfc9bb19e919b31909e5039134f0e",
-    "short_hash": "0535984",
+    "hash": "b36d4d2ed3ce08d562c42ef3d7585a9ea9b0a536",
+    "short_hash": "b36d4d2",
     "author": "Bryan Guffey",
-    "date": "2026-12-05T21:58:25-08:00",
-    "message": "fix(emdash): guest DIDs from the OAuth callback must be 24-char did:plc (or did:web)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 4
+    "date": "2026-12-05T22:25:30-08:00",
+    "message": "Merge remote-tracking branch 'origin/main' into feat/emdash-site",
+    "files_changed": 0
   },
   {
     "hash": "9828aaa43e62a2726b4d7ed492fd9328827557c8",
