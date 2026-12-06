@@ -39,6 +39,10 @@ jobs:
 
       - name: Tests (vitest)
         run: pnpm test
+        env:
+          # Venue words the published decision-graph exports must never contain
+          # (scripts/privacy/published-exports.test.ts). Kept out of the repo.
+          PUBLISH_BLOCKLIST: ${{ secrets.PUBLISH_BLOCKLIST }}
 
       - name: Build (Cloudflare adapter)
         run: pnpm build
