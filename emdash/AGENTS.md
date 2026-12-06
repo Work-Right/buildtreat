@@ -47,9 +47,25 @@ the first request against an empty database.
 - **Page data** (`src/lib/site-data.ts`, tested): `publicSiteData()` builds the
   `SiteData` the components take, from published entries. It mirrors
   `loadSite` for a public viewer: the same renderer, preview rules, Pacific
-  update days and ordering. Invite-only sections, photos and who's coming
-  arrive with the tier wiring (Plan 5b, Tasks 4 and 5a).
-- **Content model** (`seed/seed.json`):
+  update days and ordering. `withGathering()` adds the plugin's part:
+  - invite-only sections and updates from the plugin's `sections` route
+    (called as the guest). Sections follow the public ones, since two stores
+    can't share one order; an invited update leads an EmDash update from the
+    same day;
+  - who's coming from the public `attendees` route (entries without a
+    verified handle are skipped);
+  - plugin reads never break the page: a failure renders the public page.
+- **Photo proxy** (`pages/media/site/[id].ts` + `lib/photo-proxy.ts`, tested):
+  invite-only photos live in the private `SITE_MEDIA` R2 bucket. The page
+  calls the plugin's raw `photos/file` route in-process as the guest, and the
+  plugin re-checks visibility on every request. Anything the viewer can't see
+  is a 404. Only jpeg/png/webp are served, with `private, max-age=3600`.
+- **Caching:** the anonymous home is route-cached by content tags, with
+  `maxAge: 60` because who's coming lives in the plugin. Signed-in pages are
+  `private, no-store`.
+- **Content model** (`seed/seed.json`). The plugin's sections render as
+  invite-only, so keep public content in EmDash and invited/hidden content in
+  the plugin.
   - `retreat_sections` (title, markdown `body`, `order`) and `updates` (title,
     markdown `body`) hold **public** content only.
   - Bodies are markdown in a `text` field, rendered by `$lib/markdown/render`
@@ -165,8 +181,11 @@ Two separate sign-ins:
 
 ## Known gaps
 
-- **Photos (R2), sections, updates and who's coming** move in later plans
-  (plugin Phase 3, then the site port).
+- **`scripts/emdash/export.ts`** doesn't yet carry sections, photos or
+  featured attendees.
+- **The `SITE_MEDIA` bucket** (`buildtreat-emdash-site-photos`) must be
+  created at cutover. It must stay private, with no public access or custom
+  domain.
 - **The survey and its availability data aren't exported.** The survey is
   retired.
 - **The guest sign-in is a workaround.** It goes away if the upstream

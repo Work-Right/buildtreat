@@ -7,7 +7,11 @@
 	"compatibility_date": "2026-02-24",
 	"compatibility_flags": ["nodejs_compat"],
 	"d1_databases": [{ "binding": "DB", "database_name": "buildtreat-emdash" }],
-	"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "buildtreat-emdash-media" }],
+	"r2_buckets": [
+		{ "binding": "MEDIA", "bucket_name": "buildtreat-emdash-media" },
+		// Private: the gathering plugin's invite-only photos, served only through /media/site/[id].
+		{ "binding": "SITE_MEDIA", "bucket_name": "buildtreat-emdash-site-photos" }
+	],
 	"durable_objects": {
 		"bindings": [{ "name": "EMDASH_ROOMS", "class_name": "EmDashRoom" }]
 	},

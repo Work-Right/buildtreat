@@ -2,15 +2,17 @@
  * The retreat home's data on the EmDash site, in the shape the live site's
  * components take (`SiteData` from `src/lib/server/site/page.ts`).
  *
- * Today this covers the public viewer: public sections and updates from EmDash
- * content. Invite-only sections, photos and who's coming come from the
- * gathering plugin once the tier wiring lands (Plan 5b, Tasks 4 and 5a).
- * Mirrors `loadSite`: same markdown renderer (`html: false`), same preview
- * rules, same day labels and newest-first ordering.
+ * Public sections and updates are EmDash content (`publicSiteData`).
+ * Invite-only sections, updates and photos come from the gathering plugin's
+ * `sections` route, and who's coming from its public `attendees` route
+ * (`withGathering`). Mirrors `loadSite`: same markdown renderer
+ * (`html: false`), same preview rules, same day labels and newest-first
+ * ordering.
  */
 import { retreat, siteHome } from "$lib/content";
 import { renderMarkdown } from "$lib/markdown/render";
-import type { SiteData, SitePostView, SiteSectionView } from "$lib/server/site/page";
+import type { SiteData, SitePhotoView, SitePostView, SiteSectionView } from "$lib/server/site/page";
+import type { AttendeeView } from "$lib/server/site/featured";
 import { retreatToday } from "$lib/server/site/sections";
 import { retreatPhase } from "$lib/site/phase";
 
@@ -93,5 +95,91 @@ export function publicSiteData(input: {
 			description: (first ? plain(first.body) : siteHome.fallbackDescription).slice(0, 200),
 			image: `${input.origin}/media/hero-landscape.png`,
 		},
+	};
+}
+
+/** The plugin's `sections` response (routes/site.ts `sections`). */
+export interface GatheringSections {
+	tier: "public" | "invited";
+	sections: GatheringSection[];
+	updates: GatheringSection[];
+}
+
+export interface GatheringSection {
+	id: string;
+	title: string;
+	body: string;
+	kind: "section" | "update";
+	/** A calendar day (`YYYY-MM-DD`) on updates. */
+	publishedAt: string | null;
+	photos?: Array<{ id: string; alt: string; width: number; height: number; contentType: string }>;
+}
+
+/** The plugin's `attendees` entry. A handle can be null when the appview had no verified one. */
+export interface GatheringAttendee {
+	did: string;
+	handle: string | null;
+	displayName: string | null;
+	avatar: string | null;
+	blurb: string;
+}
+
+/**
+ * The plugin's sections, shown as invite-only. The plugin holds the invited
+ * and hidden content (public content is EmDash's), and its route only returns
+ * what the viewer's tier may see. Photos without alt text stay off the page,
+ * as on the live site; each one loads through the site's proxy.
+ */
+function invitedView(s: GatheringSection): SiteSectionView {
+	const photos: SitePhotoView[] = (s.photos ?? [])
+		.filter((p) => p.alt)
+		.map((p) => ({ id: p.id, alt: p.alt, width: p.width, height: p.height, src: `/media/site/${p.id}` }));
+	return { id: s.id, title: s.title, html: renderMarkdown(s.body), visibility: "invited", photos };
+}
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+const newestFirst = (a: SitePostView, b: SitePostView) => (a.sortKey < b.sortKey ? 1 : a.sortKey > b.sortKey ? -1 : 0);
+
+/** Cards need a verified handle (as `AttendeeView` does); entries without one are skipped. */
+export function attendeeViews(attendees: GatheringAttendee[]): AttendeeView[] {
+	return attendees
+		.filter((a): a is GatheringAttendee & { handle: string } => typeof a.handle === "string" && a.handle !== "")
+		.map((a) => ({ did: a.did, handle: a.handle, displayName: a.displayName, avatar: a.avatar, blurb: a.blurb }));
+}
+
+/**
+ * Add the plugin's part to the public page data. Invite-only sections follow
+ * the public ones (two stores can't share one order); an invited update
+ * leads an EmDash update from the same day, as the live site's updates do.
+ * A null `gathering` (anonymous viewer, or the plugin couldn't answer) adds
+ * no sections.
+ */
+export function withGathering(
+	site: SiteData,
+	input: { gathering: GatheringSections | null; attendees: GatheringAttendee[] },
+): SiteData {
+	const attendees = attendeeViews(input.attendees);
+	const g = input.gathering;
+	if (!g || g.tier !== "invited") return { ...site, attendees };
+	const updates = g.updates
+		.filter((u): u is GatheringSection & { publishedAt: string } => u.publishedAt !== null && DAY_RE.test(u.publishedAt))
+		.map(
+			(u): SitePostView => ({
+				kind: "update",
+				key: `g:${u.id}`,
+				// "|2|" sorts ahead of an EmDash update ("|1|<instant>") on the same day.
+				sortKey: `${u.publishedAt}|2|`,
+				datetime: u.publishedAt,
+				dateLabel: dayLabel.format(new Date(`${u.publishedAt}T12:00:00Z`)),
+				update: invitedView(u),
+			}),
+		);
+	return {
+		...site,
+		tier: "invited",
+		sections: [...site.sections, ...g.sections.map(invitedView)],
+		posts: [...site.posts, ...updates].sort(newestFirst),
+		attendees,
 	};
 }

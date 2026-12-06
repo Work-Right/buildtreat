@@ -4,7 +4,7 @@ import Base from "../layouts/Base.astro";
 import RetreatPage from "../components/RetreatPage.svelte";
 import { getGuest } from "../lib/guest/guest";
 import { callGathering } from "../lib/plugin";
-import { publicSiteData } from "../lib/site-data";
+import { type GatheringAttendee, type GatheringSections, publicSiteData, withGathering } from "../lib/site-data";
 import { type MeLike, statusView } from "../lib/status";
 
 // Published entries only (drafts never reach the public query).
@@ -13,7 +13,7 @@ const [sections, updates] = await Promise.all([
 	getEmDashCollection("updates"),
 ]);
 
-const site = publicSiteData({
+const publicSite = publicSiteData({
 	sections: sections.entries.map((e) => ({
 		id: e.id,
 		title: e.data.title,
@@ -31,23 +31,38 @@ const site = publicSiteData({
 
 // The signed-in guest (site-owned sign-in) and their state in the gathering plugin.
 const guest = await getGuest(Astro.session);
-// Only the anonymous page may be cached: a signed-in page carries the guest's status.
-if (!guest && Astro.cache?.enabled) {
-	Astro.cache.set(sections.cacheHint);
-	Astro.cache.set(updates.cacheHint);
-}
-let me: MeLike | null = null;
-if (guest) {
+const origin = Astro.url.origin;
+
+/** A plugin read that never breaks the page: a failure logs its code and yields null. */
+async function read<T>(label: string, call: Parameters<typeof callGathering>[0]): Promise<T | null> {
 	try {
-		const result = await callGathering<MeLike>({ guest, method: "GET", path: "me", origin: Astro.url.origin });
-		if (result.success) me = result.data;
-		else console.error("gathering me failed", result.error?.code);
+		const result = await callGathering<T>(call);
+		if (result.success) return result.data;
+		console.error(`gathering ${label} failed`, result.error?.code);
 	} catch (error) {
-		console.error("gathering me failed", error);
+		console.error(`gathering ${label} failed`, error);
 	}
+	return null;
+}
+
+const [me, gathering, attendees] = await Promise.all([
+	guest ? read<MeLike>("me", { guest, method: "GET", path: "me", origin }) : null,
+	guest ? read<GatheringSections>("sections", { guest, method: "GET", path: "sections", origin }) : null,
+	read<{ attendees: GatheringAttendee[] }>("attendees", { guest: null, method: "GET", path: "attendees", origin }),
+]);
+
+if (guest) {
 	// Personalized: never cache this response.
 	Astro.response.headers.set("cache-control", "private, no-store");
+} else if (Astro.cache?.enabled) {
+	// Only the anonymous page may be cached. Content tags invalidate on edits;
+	// who's coming lives in the plugin, so cap the age at its own 60 seconds.
+	Astro.cache.set(sections.cacheHint);
+	Astro.cache.set(updates.cacheHint);
+	Astro.cache.set({ maxAge: 60 });
 }
+
+const site = withGathering(publicSite, { gathering, attendees: attendees?.attendees ?? [] });
 const status = statusView(guest, me);
 ---
 

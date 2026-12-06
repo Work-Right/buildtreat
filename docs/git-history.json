@@ -1,5 +1,13 @@
 [
   {
+    "hash": "b7001b92b563af4d4e689790418463a01dbabf8f",
+    "short_hash": "b7001b9",
+    "author": "Bryan Guffey",
+    "date": "2026-12-05T23:24:31-08:00",
+    "message": "feat(emdash): registration page rendered from the plugin's form\n\n/register renders the gathering plugin's active form definition in the live\nregistration look: sections from headings, chips for choices, agreement rows with\nexpandable text, show-when conditions with parity tests against the plugin's own\nvisibleFields. Posts only visible answers through /api/register (and /api/decline);\nplugin field errors show in place with focus on the first. Checked in a browser at\n1440 and 393. Pins TypeScript 6 for astro check (0 errors, 0 warnings).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 11
+  },
+  {
     "hash": "5357c59350ba1c5bc5fb7125f405d9d1da4eb4a2",
     "short_hash": "5357c59",
     "author": "Bryan Guffey",
@@ -8,12 +16,12 @@
     "files_changed": 6
   },
   {
-    "hash": "a38c3c4ad08788acbc8e2168c5db19ee31e8ebd6",
-    "short_hash": "a38c3c4",
+    "hash": "5357c59350ba1c5bc5fb7125f405d9d1da4eb4a2",
+    "short_hash": "5357c59",
     "author": "Bryan Guffey",
-    "date": "2026-12-05T22:25:49-08:00",
-    "message": "chore(emdash): pin the gathering plugin to its merged siteGuests release (cc12d6b)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 3
+    "date": "2026-12-05T22:35:00-08:00",
+    "message": "feat(emdash): status strip from the gathering plugin for signed-in guests\n\nThe home asks the plugin for the guest's 'me' (in-process, as the guest) and\nrenders the live strip's states: open (with the Pacific deadline), registered,\ndeclined, closed, not invited, or an honest 'couldn't load'. No waitlist (the\nplugin has none). Route cache hints only for anonymous requests; personalized\npages are private, no-store. Checked live: states render, sign-out clears.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 6
   },
   {
     "hash": "9828aaa43e62a2726b4d7ed492fd9328827557c8",

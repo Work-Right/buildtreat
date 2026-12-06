@@ -41,11 +41,21 @@ export function guestCaller(guest: Guest): Caller {
 }
 
 export async function callGathering<T>(
-	input: { guest: Guest | null; method: "GET" | "POST"; path: string; body?: unknown; origin: string },
+	input: {
+		guest: Guest | null;
+		method: "GET" | "POST";
+		path: string;
+		/** GET input: EmDash reads a GET route's input from the query string. */
+		query?: Record<string, string>;
+		body?: unknown;
+		origin: string;
+	},
 	runWithRuntime: RunWithRuntime = defaultRunWithRuntime,
 ): Promise<PluginResult<T>> {
 	const path = input.path.replace(/^\/+/, "");
-	const request = new Request(`${input.origin}/_emdash/api/plugins/${PLUGIN_ID}/${path}`, {
+	const url = new URL(`${input.origin}/_emdash/api/plugins/${PLUGIN_ID}/${path}`);
+	for (const [key, value] of Object.entries(input.query ?? {})) url.searchParams.set(key, value);
+	const request = new Request(url, {
 		method: input.method,
 		headers: { "content-type": "application/json" },
 		...(input.method === "POST" ? { body: JSON.stringify(input.body ?? {}) } : {}),
@@ -72,4 +82,16 @@ export function failureStatus(result: { status?: number; error?: { code?: string
 		default:
 			return 500;
 	}
+}
+
+/** A raw route's result (`response: "raw"`): EmDash's `pluginResponse()` envelope. */
+export interface RawPluginResponse {
+	__emdashPluginResponse: true;
+	status: number;
+	headers: Array<[string, string]>;
+	body: { kind: "text"; value: string } | { kind: "bytes"; value: Uint8Array } | null;
+}
+
+export function isRawPluginResponse(value: unknown): value is RawPluginResponse {
+	return typeof value === "object" && value !== null && (value as { __emdashPluginResponse?: unknown }).__emdashPluginResponse === true;
 }

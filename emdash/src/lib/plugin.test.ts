@@ -38,6 +38,16 @@ describe("callGathering", () => {
 	});
 });
 
+describe("callGathering query", () => {
+	it("puts GET input in the query string, keeping the route path clean", async () => {
+		const { run, calls } = recorder({ success: true, data: null });
+		await callGathering({ guest: null, method: "GET", path: "photos/file", query: { id: "a b&c" }, origin: "https://site.test" }, run);
+		expect(calls[0]!.path).toBe("/photos/file");
+		expect(new URL(calls[0]!.url).searchParams.get("id")).toBe("a b&c");
+		expect(new URL(calls[0]!.url).pathname).toBe("/_emdash/api/plugins/gathering/photos/file");
+	});
+});
+
 describe("guestCaller", () => {
 	it("is Subscriber-level and carries nothing but the DID", () => {
 		expect(guestCaller({ did: DID })).toEqual({ id: DID, email: "", name: null, role: 10, createdAt: new Date(0) });
