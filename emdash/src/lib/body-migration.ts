@@ -42,7 +42,9 @@ export interface BackupEntry {
 	id: string;
 	status: string;
 	markdown: string;
-	/** Set once this entry was written back; a re-run never touches it again. */
+	/** Set once the body was written back as Portable Text. */
+	converted?: boolean;
+	/** Set once written back and (if it was live) republished; a re-run skips it. */
 	done?: boolean;
 }
 
@@ -137,15 +139,29 @@ export async function migrateBodies(api: Api, backup: BackupStore, log: Migratio
 		for (const e of await api.entries(c)) current.set(`${c}/${e.id}`, e.body);
 	}
 	for (const e of saved) {
-		if (e.done || Array.isArray(current.get(`${e.collection}/${e.id}`))) {
-			log(`${e.collection}/${e.id}: already converted, left as is.`);
+		const key = `${e.collection}/${e.id}`;
+		if (e.done) {
+			log(`${key}: already converted, left as is.`);
 			continue;
 		}
-		await api.updateBody(e.collection, e.id, toPortableText(e.markdown));
+		if (!e.converted) {
+			// Rich text this run didn't write: someone has edited it since. Leave it
+			// (and its publish state) alone.
+			if (Array.isArray(current.get(key))) {
+				e.done = true;
+				await backup.write(saved);
+				log(`${key}: already rich text, left as is.`);
+				continue;
+			}
+			await api.updateBody(e.collection, e.id, toPortableText(e.markdown));
+			e.converted = true;
+			await backup.write(saved);
+		}
+		// A failed publish leaves `done` unset, so a re-run publishes it.
 		if (e.status === "published") await api.publish(e.collection, e.id);
 		e.done = true;
 		await backup.write(saved);
-		log(`${e.collection}/${e.id}: converted${e.status === "published" ? " and republished" : ""}.`);
+		log(`${key}: converted${e.status === "published" ? " and republished" : ""}.`);
 	}
 	log("Done.");
 }

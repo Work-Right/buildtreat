@@ -1,10 +1,10 @@
 [
   {
-    "hash": "d65f020d85e54ef8cf0bed60aefc483c09f2241f",
-    "short_hash": "d65f020",
+    "hash": "82bdf6aeccba1d1e90f668eed8e73174de4bf958",
+    "short_hash": "82bdf6a",
     "author": "Bryan Guffey",
-    "date": "2026-12-06T14:24:13-08:00",
-    "message": "fix(emdash): percent-encode link targets before markdown conversion\n\nportableTextToMarkdown writes hrefs as-is, so a ')' or space in a link\ntarget could end the link and start new markdown. Encode whitespace,\nparentheses, brackets, angle brackets and backslashes first.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "date": "2026-12-06T14:28:33-08:00",
+    "message": "fix(emdash): migration never overwrites a body that is already rich text\n\nRe-running after a completed migration reused the backup and rewrote every\nbody, losing edits made since. Step 3 now skips entries whose current body\nis Portable Text.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 3
   },
   {

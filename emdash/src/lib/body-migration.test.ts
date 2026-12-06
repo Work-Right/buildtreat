@@ -121,6 +121,26 @@ describe("migrateBodies progress", () => {
 	});
 });
 
+describe("migrateBodies publish failure", () => {
+	it("a re-run publishes an entry whose body was written but whose publish failed", async () => {
+		const fields = () => ({
+			retreat_sections: [{ slug: "title", type: "string" }, { slug: "body", type: "portableText" }],
+			updates: [{ slug: "title", type: "string" }, { slug: "body", type: "portableText" }],
+		});
+		const backup = memBackup([{ collection: "retreat_sections", id: "s1", status: "published", markdown: "Old" }]);
+		const first = fakeApi(fields(), { retreat_sections: [{ id: "s1", status: "published", body: null }], updates: [] });
+		first.api.publish = () => Promise.reject(new Error("network"));
+		await expect(migrateBodies(first.api, backup, () => {})).rejects.toThrow("network");
+		expect(backup.get()?.[0]).toMatchObject({ converted: true });
+		expect(backup.get()?.[0].done).toBeUndefined();
+		const blocks = [{ _type: "block", _key: "k", style: "normal", markDefs: [], children: [] }];
+		const rerun = fakeApi(fields(), { retreat_sections: [{ id: "s1", status: "draft", body: blocks }], updates: [] });
+		await migrateBodies(rerun.api, backup, () => {});
+		expect(rerun.calls).toEqual(["publish retreat_sections/s1"]);
+		expect(backup.get()?.[0].done).toBe(true);
+	});
+});
+
 describe("toPortableText", () => {
 	it("turns a builders fence into a Builders block", () => {
 		const blocks = toPortableText("Hi\n\n```builders\n@alice.example — Bio\n```\n\n```js\nx\n```");
