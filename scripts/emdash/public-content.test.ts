@@ -60,6 +60,26 @@ describe('applyPublicContent', () => {
 	});
 });
 
+describe('applyPublicContent duplicates', () => {
+	it('refuses a plan with two entries of the same title in one collection, before writing anything', async () => {
+		const calls: string[] = [];
+		const api = {
+			existing: async () => new Map(),
+			create: async (e: PlannedEntry) => (calls.push(`create ${e.data.title}`), 'x'),
+			publish: async () => void calls.push('publish')
+		};
+		const plan = planPublicContent([row({ id: 1, title: 'Same' }), row({ id: 2, title: 'Same', position: 2 })]);
+		await expect(applyPublicContent(plan, api, () => {})).rejects.toThrow(/live #1 and #2.*"Same"/);
+		expect(calls).toEqual([]);
+	});
+
+	it('allows the same title in different collections', async () => {
+		const api = { existing: async () => new Map(), create: async () => 'x', publish: async () => {} };
+		const plan = planPublicContent([row({ id: 1, title: 'Same' }), row({ id: 2, title: 'Same', kind: 'update', published_at: '2026-11-15' })]);
+		expect(await applyPublicContent(plan, api, () => {})).toEqual({ created: 2, published: 0, skipped: 0 });
+	});
+});
+
 describe('emdashApi', () => {
 	it('sends the token and CSRF header, and reads the created id', async () => {
 		const seen: Array<{ url: string; method: string; auth: string | null; csrf: string | null; body: unknown }> = [];

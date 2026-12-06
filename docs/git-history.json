@@ -8,12 +8,12 @@
     "files_changed": 7
   },
   {
-    "hash": "6ce8cafb8fec130fd2ae45606ad6de71d85349ee",
-    "short_hash": "6ce8caf",
+    "hash": "45f3c405adfe92d97819e46b81563adb03f68d79",
+    "short_hash": "45f3c40",
     "author": "Bryan Guffey",
-    "date": "2026-12-06T12:14:23-08:00",
-    "message": "feat(emdash): cutover prep — export waitlist, recreate public content, provision resources\n\n- export.ts also exports the waitlist (plugin 0.5 imports it)\n- scripts/emdash/public-content.ts: create + publish the live site's public sections/updates as EmDash entries via an API token (idempotent by title), tested\n- astro.config: EMDASH_STATE_DIR keeps local dev state (rehearsal PII) outside the checkout\n- wrangler.jsonc: ids for the new D1 and SESSION KV (created empty 2026-12-06); workers.dev and preview URLs off so nothing is public before cutover\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 8
+    "date": "2026-12-06T12:25:08-08:00",
+    "message": "feat(emdash): cutover session, admin-allowlist guard, and runbook\n\n- wrangler.cutover.jsonc + `pnpm cutover:dev`: run the site locally against\n  the real D1 and R2 (remote bindings), so setup, form, import and public\n  content happen before the site is reachable.\n- astro.config.mjs refuses an empty ORGANIZER_DIDS under Workers Builds,\n  cutover:dev and `pnpm deploy` (the first allowed sign-in becomes Admin).\n- cutover-config.test.ts keeps both configs' ids in step.\n- docs/cutover-emdash.md: decisions, day-of steps, verification, rollback.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 7
   },
   {
     "hash": "cb9f16284a1f477afec3d85bce98b357eaf0f363",

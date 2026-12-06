@@ -102,6 +102,21 @@ export function emdashApi(site: string, token: string, fetchImpl: Fetch = fetch)
 	};
 }
 
+/** Re-runs match by title, so two live rows with one title in a collection can't both land. */
+export function assertUniqueTitles(plan: PlannedEntry[]): void {
+	const seen = new Map<string, number>();
+	for (const entry of plan) {
+		const key = `${entry.collection}\u0000${entry.data.title}`;
+		const first = seen.get(key);
+		if (first !== undefined) {
+			throw new Error(
+				`live #${first} and #${entry.sourceId} are both "${entry.data.title}" in ${entry.collection}: rename one on the live site and re-export.`
+			);
+		}
+		seen.set(key, entry.sourceId);
+	}
+}
+
 /**
  * Create and publish each planned entry. A published entry with the same title
  * is skipped; a draft with the same title is published (a create whose publish
@@ -112,6 +127,7 @@ export async function applyPublicContent(
 	api: Api,
 	log: (line: string) => void = console.log
 ): Promise<{ created: number; published: number; skipped: number }> {
+	assertUniqueTitles(plan);
 	const byCollection = new Map<string, Map<string, Existing>>();
 	let created = 0;
 	let published = 0;
@@ -157,6 +173,7 @@ async function main(argv: string[]): Promise<void> {
 	}
 	const exported = JSON.parse(readFileSync(input, 'utf8')) as { sections?: ExportSection[] };
 	const plan = planPublicContent(exported.sections ?? []);
+	assertUniqueTitles(plan);
 	if (dryRun) {
 		for (const e of plan) console.log(`would add ${e.collection} "${e.data.title}" (live #${e.sourceId})`);
 		return;
