@@ -1,17 +1,44 @@
 <script lang="ts">
 	/**
 	 * The EmDash site's status strip: the live `StatusStrip.svelte` without
-	 * SvelteKit form actions or the waitlist (the gathering plugin has none).
+	 * SvelteKit form actions (the waitlist form posts to `/api/waitlist`).
 	 * Same states, copy and styles; the state comes from `lib/status.ts`.
 	 */
 	import { logout } from '@svelte-atproto/oauth/client';
-	import { retreat, retreatDates, siteHome } from '$lib/content';
+	import { retreat, retreatDates, siteHome, waitlist } from '$lib/content';
 	import type { StatusView } from '../lib/status';
 
 	let { view }: { view: StatusView } = $props();
 
 	const stay = `${retreatDates.short} · ${retreat.facts.find((f) => f.label === 'What')?.value ?? ''}`;
 	let signingOut = $state(false);
+
+	// The waitlist form: joining flips the strip to "on the waitlist" in place.
+	let joined = $state(false);
+	let joining = $state(false);
+	let joinError = $state<string | null>(null);
+
+	async function joinWaitlist(event: SubmitEvent) {
+		event.preventDefault();
+		const email = String(new FormData(event.currentTarget as HTMLFormElement).get('email') ?? '');
+		joining = true;
+		joinError = null;
+		try {
+			const res = await fetch('/api/waitlist', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ email }),
+			});
+			const data = (await res.json().catch(() => ({}))) as { waitlist?: string; error?: string };
+			if (res.ok && data.waitlist === 'member') joined = true;
+			else if (res.status === 409) location.reload(); // already invited: show the invited strip
+			else joinError = data.error ?? 'Something went wrong — try again.';
+		} catch {
+			joinError = 'Couldn’t reach the site — try again.';
+		} finally {
+			joining = false;
+		}
+	}
 	let signOutError = $state<string | null>(null);
 
 	async function signOut() {
@@ -34,7 +61,16 @@
 			<p class="lead">We couldn’t load your registration just now — refresh to try again.</p>
 		{:else if view.kind === 'not-invited'}
 			<p class="lead">Signed in as @{view.handle ?? 'you'} — {siteHome.notInvited}</p>
-			<a class="quiet" href={retreat.organizerLink} target="_blank" rel="noopener">DM @{retreat.organizerHandle} →</a>
+			{#if view.waitlist === 'member' || joined}
+				<p class="muted">{waitlist.member.lead}</p>
+			{:else}
+				<form class="waitlist" onsubmit={joinWaitlist}>
+					<label class="visually-hidden" for="wl-email">{waitlist.invite.emailLabel}</label>
+					<input id="wl-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com" />
+					<button class="pill" disabled={joining}>{waitlist.invite.cta}</button>
+				</form>
+				{#if joinError}<p class="error" role="alert">{joinError}</p>{/if}
+			{/if}
 		{:else if view.kind === 'confirmed'}
 			<span class="ring on" aria-hidden="true"></span>
 			<p class="lead">{siteHome.registeredLine}</p>
@@ -58,7 +94,7 @@
 			<p class="muted">{stay}</p>
 		{/if}
 	</div>
-	<!-- Own row so it never competes with the register pill. -->
+	<!-- Own row so it never competes with the register pill or the waitlist form. -->
 	<div class="account">
 		{#if view.kind !== 'not-invited' && view.handle}<span class="who">@{view.handle}</span>{/if}
 		<button class="signout" onclick={signOut} disabled={signingOut}>{siteHome.signOut}</button>
@@ -161,6 +197,32 @@
 		margin-left: auto;
 		padding-inline: 2rem;
 	}
+	.waitlist {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
+		flex-wrap: wrap;
+		margin-left: auto;
+	}
+	.waitlist input {
+		min-width: min(16rem, 100%);
+		background: transparent;
+		border: none;
+		border-bottom: 1px solid var(--ink-45);
+		border-radius: 0;
+		font-size: 1.125rem;
+		padding: 0.45rem 0;
+	}
+	.waitlist input::placeholder {
+		color: var(--ink-45);
+	}
+	.waitlist input:focus {
+		outline: none;
+		border-bottom-color: var(--ink);
+	}
+	.waitlist .pill {
+		width: auto;
+	}
 	.error {
 		flex-basis: 100%;
 		color: var(--ink-70);
@@ -189,8 +251,15 @@
 			justify-self: start;
 		}
 		.row > .cta,
+		.row > .waitlist {
+			justify-self: stretch;
+		}
 		.row:not(:has(.ring)) > * {
 			grid-column: 1 / -1;
+		}
+		.waitlist .pill,
+		.waitlist input {
+			width: 100%;
 		}
 	}
 </style>

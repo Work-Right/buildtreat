@@ -23,7 +23,13 @@ describe("statusView", () => {
 		expect(statusView({ did: base.did }, { ...base, tier: "public", gate: null })).toEqual({
 			kind: "not-invited",
 			handle: "alice.example",
+			waitlist: "none",
 		});
+	});
+
+	it("carries the guest's waitlist state", () => {
+		const view = statusView({ did: base.did }, { ...base, tier: "public", gate: null, waitlist: "member" });
+		expect(view).toEqual({ kind: "not-invited", handle: "alice.example", waitlist: "member" });
 	});
 
 	it("maps an open registration with its deadline", () => {

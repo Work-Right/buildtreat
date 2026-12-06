@@ -8,11 +8,11 @@
     "files_changed": 2
   },
   {
-    "hash": "22bddd462ffd35021e8400461fe6ee4e2aeca464",
-    "short_hash": "22bddd4",
+    "hash": "cb9f16284a1f477afec3d85bce98b357eaf0f363",
+    "short_hash": "cb9f162",
     "author": "Bryan Guffey",
-    "date": "2026-12-05T23:45:48-08:00",
-    "message": "docs(emdash): run dev on 127.0.0.1 for guest sign-in\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "date": "2026-12-05T23:47:02-08:00",
+    "message": "docs(upstream): visitor sign-in proposal reflects the real workaround, evidence re-checked on auth-atproto 0.2.53\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 2
   },
   {
