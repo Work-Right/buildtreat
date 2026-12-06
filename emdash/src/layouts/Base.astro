@@ -1,0 +1,46 @@
+---
+import "@fontsource-variable/big-shoulders";
+import "@fontsource-variable/hanken-grotesk";
+import "../../../src/app.css";
+import favicon from "$lib/assets/favicon.svg";
+import { EmDashBodyEnd, EmDashBodyStart, EmDashHead } from "emdash/ui";
+import { createPublicPageContext } from "emdash/page";
+
+interface Props {
+	title: string;
+	description?: string | null;
+	image?: string | null;
+	canonical?: string | null;
+}
+
+const { title, description = null, image = null, canonical = null } = Astro.props;
+
+// EmDash's head contributions (plugin metadata, SEO) for a custom page.
+const page = createPublicPageContext({
+	Astro,
+	kind: "custom",
+	pageType: "website",
+	title,
+	pageTitle: title,
+	description,
+	canonical,
+	image,
+	siteName: title,
+});
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" href={favicon.src} />
+		<title>{title}</title>
+		<EmDashHead page={page} />
+	</head>
+	<body>
+		<EmDashBodyStart page={page} />
+		<slot />
+		<EmDashBodyEnd page={page} />
+	</body>
+</html>

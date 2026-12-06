@@ -1,12 +1,36 @@
 ---
-import EveningClock from "$lib/site/EveningClock.svelte";
-import { retreat } from "$lib/content";
+import { getEmDashCollection } from "emdash";
+import Base from "../layouts/Base.astro";
+import RetreatPage from "../components/RetreatPage.svelte";
+import { publicSiteData } from "../lib/site-data";
+
+// Published entries only (drafts never reach the public query).
+const [sections, updates] = await Promise.all([
+	getEmDashCollection("retreat_sections"),
+	getEmDashCollection("updates"),
+]);
+if (Astro.cache?.enabled) {
+	Astro.cache.set(sections.cacheHint);
+	Astro.cache.set(updates.cacheHint);
+}
+
+const site = publicSiteData({
+	sections: sections.entries.map((e) => ({
+		id: e.id,
+		title: e.data.title,
+		body: e.data.body ?? "",
+		order: e.data.order ?? null,
+	})),
+	updates: updates.entries.map((e) => ({
+		id: e.id,
+		title: e.data.title,
+		body: e.data.body ?? "",
+		publishedAt: e.data.publishedAt ?? null,
+	})),
+	origin: Astro.url.origin,
+});
 ---
 
-<html lang="en">
-	<head><meta charset="utf-8" /><title>{retreat.name}</title></head>
-	<body>
-		<h1 id="name">{retreat.name}</h1>
-		<EveningClock time="4:10 PM" light="Golden hour" />
-	</body>
-</html>
+<Base title={site.preview.title} description={site.preview.description} image={site.preview.image}>
+	<RetreatPage client:load site={site} signedIn={Astro.locals.user != null} />
+</Base>

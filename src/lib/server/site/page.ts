@@ -18,7 +18,8 @@ export interface SitePhotoView {
 }
 
 export interface SiteSectionView {
-	id: number;
+	/** D1 row id here; an EmDash entry id (string) on the EmDash site (emdash/). */
+	id: number | string;
 	title: string;
 	html: string;
 	visibility: 'public' | 'invited';

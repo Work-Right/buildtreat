@@ -8,12 +8,12 @@
     "files_changed": 14
   },
   {
-    "hash": "a958f4f94cfc969c4194b13b156765af57fe6ed1",
-    "short_hash": "a958f4f",
+    "hash": "a99aac51fc9820444a2a1f39eaa99716f3ff8464",
+    "short_hash": "a99aac5",
     "author": "Bryan Guffey",
-    "date": "2026-12-05T13:29:19-08:00",
-    "message": "docs: plan for the EmDash site in emdash/ (Plan 5b)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 2
+    "date": "2026-12-05T13:32:23-08:00",
+    "message": "feat(emdash): scaffold the EmDash site in emdash/\n\nEmDash Cloudflare site (Astro 7) with Atmosphere Login (attendees from env), the\ngathering and comail plugins pinned to merged commits, and a seed with public\nretreat_sections and updates collections. $lib aliases ../src/lib so the live\nsite's Svelte components and copy render as-is (svelte/markdown-it deduped).\nNot deployed: own pnpm root, no routes or resource ids.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 14
   },
   {
     "hash": "fbda0ff559bc94779ce1ba97269d7dcbe975e20f",
@@ -262,14 +262,6 @@
     "date": "2026-10-09T15:01:16-07:00",
     "message": "fix: registration honors late passes after REG_DEADLINE\n\nRegistration closed on Sep 20 with a hard deadline check — an invited\nbuilder who missed it (Chris Shank) had no way in, even though the\norganizer panel already grants per-person late passes for the survey.\nregistrationGate() applies the same pass to sign-ups: the page load\nre-asks the gate for the signed-in user and the register action enforces\nit. The survey's global reopen switch is intentionally not consulted.\n\nCo-Authored-By: Claude Fable 5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YS7dro4fFpSEXJ9WtXmaBX",
     "files_changed": 6
-  },
-  {
-    "hash": "86a15d560f490449a843111aedbae5dc5cae827a",
-    "short_hash": "86a15d5",
-    "author": "Bryan Guffey",
-    "date": "2026-10-09T14:57:52-07:00",
-    "message": "feat: single venue photo in email templates, replacing the two contender shots\n\nBermuda Dunes has no usable open-licensed photography, so the email\nimage row now carries one full-width shot of the La Quinta Resort a few\nmiles east (Digimint, CC BY-SA 3.0, credited in static/media/CREDITS.md)\nlabeled 'Bermuda Dunes'. Both broadcasts and the registration\nconfirmation pick it up via locationImages(); the public site is\nuntouched and still says Palm Springs.\n\nCo-Authored-By: Claude Fable 5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YS7dro4fFpSEXJ9WtXmaBX",
-    "files_changed": 8
   },
   {
     "hash": "5bb1810cd14e9e11c2b45a430f449d3158153c86",

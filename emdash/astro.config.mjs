@@ -24,6 +24,8 @@ function envList(name) {
 
 export default defineConfig({
 	output: "server",
+	// The live site's static assets (hero art, grain, email images), at the same paths.
+	publicDir: fileURLToPath(new URL("../static", import.meta.url)),
 	adapter: cloudflare(),
 	integrations: [
 		react(), // the EmDash admin is React
@@ -44,10 +46,26 @@ export default defineConfig({
 		}),
 	],
 	vite: {
+		server: {
+			// Dev only: let Vite serve the shared files above this folder (app.css,
+			// components, static assets). Nothing else outside emdash/.
+			fs: {
+				allow: [
+					fileURLToPath(new URL(".", import.meta.url)),
+					fileURLToPath(new URL("../src", import.meta.url)),
+					fileURLToPath(new URL("../static", import.meta.url)),
+				],
+			},
+		},
 		resolve: {
 			// One source of truth until cutover: the live site's components, copy and
 			// markdown renderer, imported as-is (see emdash/AGENTS.md).
-			alias: { $lib: fileURLToPath(new URL("../src/lib", import.meta.url)) },
+			alias: {
+				$lib: fileURLToPath(new URL("../src/lib", import.meta.url)),
+				// SvelteKit modules the shared components import (see src/shims/).
+				"$app/environment": fileURLToPath(new URL("./src/shims/app-environment.ts", import.meta.url)),
+				"$app/state": fileURLToPath(new URL("./src/shims/app-state.ts", import.meta.url)),
+			},
 			// Files under ../src/lib would otherwise resolve these from the root
 			// node_modules: two Svelte runtimes break components.
 			dedupe: ["svelte", "markdown-it"],

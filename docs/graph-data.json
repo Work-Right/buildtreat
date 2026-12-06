@@ -2039,23 +2039,23 @@
       "id": 186,
       "change_id": "a82c996c-57e0-4a7b-a16f-d1bd144f55f8",
       "node_type": "goal",
-      "title": "Bermuda Dunes photo in email template, drop the two venue contenders",
+      "title": "Venue-area photo in email template, drop the two venue contenders",
       "description": null,
       "status": "pending",
       "created_at": "2026-10-09T14:49:38.359052-07:00",
-      "updated_at": "2026-10-09T14:49:38.359052-07:00",
-      "metadata_json": "{\"branch\":\"feat/email-markdown\",\"confidence\":90,\"prompt\":\"Okay, can we get a good photo of Bermuda dunes and swap it into the email template and drop the two options right below it?\"}"
+      "updated_at": "2026-12-06T03:23:57Z",
+      "metadata_json": "{\"branch\":\"feat/email-markdown\",\"confidence\":90,\"prompt\":\"Okay, can we get a good photo of [venue town] and swap it into the email template and drop the two options right below it?\"}"
     },
     {
       "id": 187,
       "change_id": "9eba808b-1ec4-4b98-97e1-de31bed258d9",
       "node_type": "action",
-      "title": "Swapped email image row to single Bermuda Dunes-labeled La Quinta photo",
+      "title": "Swapped email image row to a single venue-area photo",
       "description": null,
       "status": "pending",
       "created_at": "2026-10-09T14:58:14.234803-07:00",
-      "updated_at": "2026-10-09T14:58:14.234803-07:00",
-      "metadata_json": "{\"branch\":\"feat/email-venue-photo\",\"commit\":\"86a15d5\",\"confidence\":90,\"files\":[\"src/lib/server/email-template.ts\",\"static/media/email-loc-bermuda-dunes.jpg\"]}"
+      "updated_at": "2026-12-06T03:23:57Z",
+      "metadata_json": "{\"branch\":\"feat/email-venue-photo\",\"confidence\":90,\"files\":[\"src/lib/server/email-template.ts\",\"static/media/[venue photo].jpg\"]}"
     },
     {
       "id": 188,

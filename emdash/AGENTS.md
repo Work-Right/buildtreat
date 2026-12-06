@@ -19,6 +19,7 @@ An EmDash Cloudflare site (Astro 7). Plan: `docs/superpowers/plans/2026-12-05-em
 ```
 cd emdash
 pnpm install
+pnpm test                                    # vitest (src/**/*.test.ts)
 HOME=/tmp/emdash-home pnpm dev --port 4401   # wrangler wants a writable HOME in Sesh
 pnpm exec astro dev stop                     # it's a daemon: pkill doesn't stop it
 ```
@@ -32,6 +33,22 @@ the first request against an empty database.
   `markdown-it` are deduped to this folder's copies; without that, files under
   `../src/lib` load a second Svelte runtime from the root `node_modules`. Only
   SvelteKit-coupled pieces get EmDash-native replacements in `src/components/`.
+  - `src/shims/app-environment.ts` and `app-state.ts` stand in for SvelteKit's
+    `$app/environment` and `$app/state` (aliased in `astro.config.mjs`,
+    `tsconfig.json` and `vitest.config.ts`). `dev` is always false, so
+    `photo-src.ts` is the identity, as in production.
+  - `RetreatPage.svelte` is `RetreatHome.svelte` minus SvelteKit (route types,
+    form actions, `StatusStrip`): same regions, nav, layout and styles. The
+    status strip arrives as a snippet. If you change `RetreatHome`'s markup or
+    styles before cutover, mirror the change here.
+  - `publicDir` is `../static`, so hero art, grain and email images resolve at
+    the same paths. In dev, Vite may serve only `emdash/`, `../src` and
+    `../static` (`server.fs.allow`).
+- **Page data** (`src/lib/site-data.ts`, tested): `publicSiteData()` builds the
+  `SiteData` the components take, from published entries. It mirrors
+  `loadSite` for a public viewer: the same renderer, preview rules, Pacific
+  update days and ordering. Invite-only sections, photos and who's coming
+  arrive with the tier wiring (Plan 5b, Tasks 4 and 5a).
 - **Content model** (`seed/seed.json`):
   - `retreat_sections` (title, markdown `body`, `order`) and `updates` (title,
     markdown `body`) hold **public** content only.
