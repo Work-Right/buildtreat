@@ -42,7 +42,7 @@ export interface GuestClient {
 	callback(params: URLSearchParams): Promise<{ session: { did: string }; state: unknown }>;
 }
 
-const DID_RE = /^did:(plc:[a-z2-7]+|web:[a-z0-9.%-]+(?::[a-z0-9._%-]+)*)$/i;
+const DID_RE = /^did:(plc:[a-z2-7]{24}|web:[a-z0-9.%-]+(?::[a-z0-9._%-]+)*)$/i;
 const HANDLE_RE = /^[a-z0-9][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+$/i;
 
 export const isDid = (value: string) => DID_RE.test(value);

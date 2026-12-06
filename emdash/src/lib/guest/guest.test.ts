@@ -152,6 +152,15 @@ describe("finishSignIn", () => {
 		expect(await getGuest(session)).toBeNull();
 		expect(session.regenerated).toBe(0);
 	});
+	it("refuses a did:plc of the wrong length", async () => {
+		const session = memorySession();
+		const client = fakeClient({
+			async callback() {
+				return { session: { did: "did:plc:abc" }, state: null };
+			},
+		});
+		expect(await finishSignIn(new URLSearchParams(), client, session, ORIGIN)).toBe("/?signin=failed");
+	});
 	it("refuses a callback whose subject isn't a well-formed DID", async () => {
 		const session = memorySession();
 		const client = fakeClient({

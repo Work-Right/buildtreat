@@ -1,5 +1,13 @@
 [
   {
+    "hash": "9828aaa43e62a2726b4d7ed492fd9328827557c8",
+    "short_hash": "9828aaa",
+    "author": "Bryan Guffey",
+    "date": "2026-12-05T21:57:15-08:00",
+    "message": "feat(emdash): guests sign in with the site's own identity-only atproto OAuth\n\nWorks around Atmosphere Login for guests (broad transition:generic scope, no open\nsignup, admin landing, no DID for plugins). Guests get scope 'atproto' via\n@atcute/oauth-node-client; only the PDS-verified DID is kept, in the Astro\nsession. The site calls the gathering plugin in-process with caller.id = DID\n(plugin option siteGuests, gathering PR #6); /api/register and /api/decline\nforward browser posts. Atmosphere Login is now organizers-only (ORGANIZER_DIDS).\nVerified end to end on EmDash 1.7.0 (invite match, refusal, decline, late-pass\nregistration).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 21
+  },
+  {
     "hash": "abc21ae8315a2e13e97ed40201535c87a3252566",
     "short_hash": "abc21ae",
     "author": "Bryan Guffey",
@@ -8,12 +16,12 @@
     "files_changed": 14
   },
   {
-    "hash": "b2627c56f7a38afee37297ee812e2a8b2b73b1d2",
-    "short_hash": "b2627c5",
+    "hash": "abc21ae8315a2e13e97ed40201535c87a3252566",
+    "short_hash": "abc21ae",
     "author": "Bryan Guffey",
-    "date": "2026-12-05T21:15:06-08:00",
-    "message": "feat(emdash): public retreat home on EmDash, rendered by the live site's components\n\nBase layout (fonts, app.css, EmDash head hooks), publicDir ../static, $app shims\nfor the shared components, RetreatPage (RetreatHome minus SvelteKit), and a tested\npublicSiteData() adapter mirroring loadSite for public viewers. SiteSectionView.id\nwidened to number | string (type-only) for EmDash entry ids.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 16
+    "date": "2026-12-05T21:33:43-08:00",
+    "message": "feat(emdash): atproto sign-in that returns guests to where they started\n\nThe live sign-in sheet works unchanged via a @svelte-atproto/oauth/client shim over\nAtmosphere Login; site middleware keeps a validated returnTo in an HttpOnly cookie\nand swaps the callback's /_emdash/admin redirect for it (tested; checked live).\nDocuments that Atmosphere Login requests 'atproto transition:generic' and adds an\nidentityOnly option to the upstream proposal draft.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 14
   },
   {
     "hash": "b2627c56f7a38afee37297ee812e2a8b2b73b1d2",
