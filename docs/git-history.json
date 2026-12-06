@@ -1,11 +1,11 @@
 [
   {
-    "hash": "c31920c6951a9f277025c7b86705787418dfca11",
-    "short_hash": "c31920c",
+    "hash": "bfaadabb23148c1ddfe596e79be77d91e5dac372",
+    "short_hash": "bfaadab",
     "author": "Bryan Guffey",
-    "date": "2026-12-05T23:48:23-08:00",
-    "message": "fix(emdash): reject returnTo that normalizes to a protocol-relative path\n\n4c47249 made safeReturnTo return the URL-normalized path; '/.//evil.test' normalizes to '//evil.test', an open redirect. Validate the output too.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 4
+    "date": "2026-12-05T23:50:43-08:00",
+    "message": "feat(emdash): waitlist join form in the status strip\n\nUninvited guests get the live strip's waitlist form; POST /api/waitlist (same origin, guest required) forwards to the plugin's waitlist/join, and the strip flips to 'on the waitlist'. Verified live against gathering PR #7 (b914a7a, installed temporarily): join, bad email, already invited (409), cross-origin (403), anonymous (401), browser submit. The site's pin moves to the merged release once #7 merges.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 5
   },
   {
     "hash": "cb9f16284a1f477afec3d85bce98b357eaf0f363",

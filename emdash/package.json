@@ -24,7 +24,7 @@
 		"@fontsource-variable/big-shoulders": "^5.3.0",
 		"@fontsource-variable/hanken-grotesk": "^5.3.0",
 		"@work-right/emdash-plugin-comail": "github:Work-Right/emdash-plugin-comail#197a89b7eddf753a88dad3b9d9ba87824963fb24",
-		"@work-right/emdash-plugin-gathering": "github:Work-Right/emdash-plugin-gathering#cc12d6b6bca90083f700844a3c1ec95f98c851ee",
+		"@work-right/emdash-plugin-gathering": "github:Work-Right/emdash-plugin-gathering#016aa5d5493b3b580876e58e191edc0bf2d768f0",
 		"astro": "^7.4.14",
 		"emdash": "^1.7.0",
 		"markdown-it": "^15.0.3",
