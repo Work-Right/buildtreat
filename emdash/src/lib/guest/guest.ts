@@ -101,7 +101,7 @@ export type SignInResult = { ok: true; url: string } | { ok: false; status: 400;
 
 /** Start sign-in for a handle or DID; the returnTo path rides in the OAuth state. */
 export async function signIn(
-	input: { handle: unknown; returnTo?: unknown },
+	input: { handle?: unknown; returnTo?: unknown },
 	client: GuestClient,
 	origin: string,
 ): Promise<SignInResult> {

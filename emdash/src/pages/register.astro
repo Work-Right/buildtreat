@@ -1,0 +1,82 @@
+---
+import { registration as copy, siteHome } from "$lib/content";
+import Base from "../layouts/Base.astro";
+import RegisterForm from "../components/RegisterForm.svelte";
+import { getGuest } from "../lib/guest/guest";
+import type { FormDefinition } from "../lib/form-view";
+import { callGathering } from "../lib/plugin";
+
+interface Me {
+	tier: "organizer" | "invited" | "public";
+	gate: { open: boolean; closesAt: string | null; reason: string } | null;
+	form: { id: string; definition: FormDefinition } | null;
+	registration: { status: string; answers: Record<string, unknown>; agreements: Record<string, string> } | null;
+}
+
+// Personalized and form-bearing: never cache.
+Astro.response.headers.set("cache-control", "private, no-store");
+
+const guest = await getGuest(Astro.session);
+if (!guest) return Astro.redirect("/", 303);
+
+let me: Me | null = null;
+try {
+	const result = await callGathering<Me>({ guest, method: "GET", path: "me", origin: Astro.url.origin });
+	if (result.success) me = result.data;
+	else console.error("gathering me failed", result.error?.code);
+} catch (error) {
+	console.error("gathering me failed", error);
+}
+if (me && me.tier === "public") return Astro.redirect("/", 303);
+
+const status =
+	me?.registration?.status === "confirmed" ? "confirmed" : me?.registration?.status === "declined" ? "declined" : null;
+// Closed means no new confirmations; someone already registered can still edit or decline.
+const closed = me?.gate !== null && me?.gate !== undefined && !me.gate.open && status === null;
+const saved = me?.registration ? { answers: me.registration.answers, agreements: me.registration.agreements } : null;
+---
+
+<Base title={`${copy.formKicker} — Atmospheric Builders’ Retreat`}>
+	{
+		!me ? (
+			<main class="note">
+				<p class="lead">We couldn’t load the registration form just now — refresh to try again.</p>
+				<a class="quiet" href="/">← Retreat home</a>
+			</main>
+		) : !me.form ? (
+			<main class="note">
+				<p class="lead">Registration isn’t open yet.</p>
+				<a class="quiet" href="/">← Retreat home</a>
+			</main>
+		) : closed ? (
+			<main class="note">
+				<p class="lead">{siteHome.closedLine}</p>
+				<a class="quiet" href="/">← Retreat home</a>
+			</main>
+		) : (
+			<RegisterForm client:load definition={me.form.definition} saved={saved} status={status} />
+		)
+	}
+</Base>
+
+<style>
+	.note {
+		min-height: 60vh;
+		display: grid;
+		align-content: center;
+		gap: var(--space-3);
+		padding: var(--space-5) var(--gutter);
+		background: var(--ground);
+		max-width: 42rem;
+	}
+	.lead {
+		font-weight: 650;
+		font-size: 1.0625rem;
+	}
+	.quiet {
+		font-size: var(--text-author);
+		color: var(--ink-70);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+</style>

@@ -1,11 +1,19 @@
 [
   {
-    "hash": "b36d4d2ed3ce08d562c42ef3d7585a9ea9b0a536",
-    "short_hash": "b36d4d2",
+    "hash": "5357c59350ba1c5bc5fb7125f405d9d1da4eb4a2",
+    "short_hash": "5357c59",
     "author": "Bryan Guffey",
-    "date": "2026-12-05T22:25:30-08:00",
-    "message": "Merge remote-tracking branch 'origin/main' into feat/emdash-site",
-    "files_changed": 0
+    "date": "2026-12-05T22:35:00-08:00",
+    "message": "feat(emdash): status strip from the gathering plugin for signed-in guests\n\nThe home asks the plugin for the guest's 'me' (in-process, as the guest) and\nrenders the live strip's states: open (with the Pacific deadline), registered,\ndeclined, closed, not invited, or an honest 'couldn't load'. No waitlist (the\nplugin has none). Route cache hints only for anonymous requests; personalized\npages are private, no-store. Checked live: states render, sign-out clears.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 6
+  },
+  {
+    "hash": "a38c3c4ad08788acbc8e2168c5db19ee31e8ebd6",
+    "short_hash": "a38c3c4",
+    "author": "Bryan Guffey",
+    "date": "2026-12-05T22:25:49-08:00",
+    "message": "chore(emdash): pin the gathering plugin to its merged siteGuests release (cc12d6b)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 3
   },
   {
     "hash": "9828aaa43e62a2726b4d7ed492fd9328827557c8",

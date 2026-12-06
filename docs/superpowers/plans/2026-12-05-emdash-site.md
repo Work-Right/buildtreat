@@ -127,7 +127,7 @@ emdash/
   - Maps plugin errors to a "status unavailable" state, failing to the public tier as today.
 - [ ] **`Status.svelte`:** today's StatusStrip states, driven by `me`:
   - not signed in;
-  - not invited (no waitlist: the gathering plugin has none, and the spec drops it while only attendees sign in);
+  - not invited, with the waitlist join form (the waitlist is in the spec; it was left out of the plugin's Phase 1 by mistake and is being added, buildtreat chainlink #165);
   - can register;
   - registered;
   - declined;

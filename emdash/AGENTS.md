@@ -139,6 +139,30 @@ Two separate sign-ins:
 - **Dev quirk:** right after `pnpm build`, the first `pnpm dev` often exits
   before it's ready. Run it again.
 
+## Status and registration
+
+- **Status strip** (`components/Status.svelte` + `lib/status.ts`, tested): the
+  live strip's states from the plugin's `me`, for signed-in guests only. The
+  home sets route-cache hints only for anonymous requests; signed-in pages
+  are `private, no-store`. The waitlist join form arrives with the plugin's
+  waitlist (buildtreat #165).
+- **Registration** (`/register`, `components/RegisterForm.svelte` +
+  `lib/form-view.ts`, tested):
+  - renders the plugin's active form definition in the live registration look;
+  - show-when conditions match the plugin's, and `form-view.test.ts` checks
+    parity against the plugin's own `conditions.ts`;
+  - only visible answers are posted, to `/api/register`; `/api/decline`
+    declines;
+  - the plugin validates, and field errors come back by name;
+  - a field labelled like its section heading keeps the label for screen
+    readers only.
+  - **Page states:**
+    - no guest → `/`;
+    - not invited → `/`;
+    - no active form → "isn't open yet";
+    - gate closed and not registered → the closed line;
+    - otherwise the form, prefilled from the saved registration.
+
 ## Known gaps
 
 - **Photos (R2), sections, updates and who's coming** move in later plans
