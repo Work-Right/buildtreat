@@ -3,14 +3,14 @@
 
 /// <reference types="emdash/locals" />
 
-import type { BylineSummary, ContentBylineCredit, TaxonomyTerm } from "emdash";
+import type { BylineSummary, ContentBylineCredit, TaxonomyTerm, PortableTextBlock } from "emdash";
 
 export interface RetreatSection {
   id: string;
   slug: string | null;
   status: string;
   title: string;
-  body?: string;
+  body?: PortableTextBlock[];
   order?: number;
   createdAt: Date;
   updatedAt: Date;
@@ -25,7 +25,7 @@ export interface Update {
   slug: string | null;
   status: string;
   title: string;
-  body?: string;
+  body?: PortableTextBlock[];
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;

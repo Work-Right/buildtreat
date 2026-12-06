@@ -29,8 +29,8 @@
 				},
 				{
 					"slug": "body",
-					"label": "Body (markdown)",
-					"type": "text"
+					"label": "Body",
+					"type": "portableText"
 				},
 				{
 					"slug": "order",
@@ -59,8 +59,8 @@
 				},
 				{
 					"slug": "body",
-					"label": "Body (markdown)",
-					"type": "text"
+					"label": "Body",
+					"type": "portableText"
 				}
 			]
 		}

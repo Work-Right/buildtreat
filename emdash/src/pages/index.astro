@@ -3,6 +3,7 @@ import { getEmDashCollection } from "emdash";
 import Base from "../layouts/Base.astro";
 import RetreatPage from "../components/RetreatPage.svelte";
 import { getGuest } from "../lib/guest/guest";
+import { loadProfilesFor } from "../lib/builder-profiles";
 import { callGathering } from "../lib/plugin";
 import { type GatheringAttendee, type GatheringSections, publicSiteData, withGathering } from "../lib/site-data";
 import { type MeLike, statusView } from "../lib/status";
@@ -12,22 +13,6 @@ const [sections, updates] = await Promise.all([
 	getEmDashCollection("retreat_sections"),
 	getEmDashCollection("updates"),
 ]);
-
-const publicSite = publicSiteData({
-	sections: sections.entries.map((e) => ({
-		id: e.id,
-		title: e.data.title,
-		body: e.data.body ?? "",
-		order: e.data.order ?? null,
-	})),
-	updates: updates.entries.map((e) => ({
-		id: e.id,
-		title: e.data.title,
-		body: e.data.body ?? "",
-		publishedAt: e.data.publishedAt ?? null,
-	})),
-	origin: Astro.url.origin,
-});
 
 // The signed-in guest (site-owned sign-in) and their state in the gathering plugin.
 const guest = await getGuest(Astro.session);
@@ -56,7 +41,29 @@ const [me, gathering, attendees] = await Promise.all([
 // signed-in guest too. The page varies by the session cookie.
 Astro.response.headers.set("cache-control", "private, no-store");
 
-const site = withGathering(publicSite, { gathering, attendees: attendees?.attendees ?? [] });
+const publicSections = sections.entries.map((e) => ({
+	id: e.id,
+	title: e.data.title,
+	body: e.data.body,
+	order: e.data.order ?? null,
+}));
+const publicUpdates = updates.entries.map((e) => ({
+	id: e.id,
+	title: e.data.title,
+	body: e.data.body,
+	publishedAt: e.data.publishedAt ?? null,
+}));
+
+// Builder cards' appview profiles, one lookup for every body on the page.
+const profiles = await loadProfilesFor([
+	...publicSections.map((s) => s.body),
+	...publicUpdates.map((u) => u.body),
+	...(gathering?.sections ?? []).map((s) => s.body),
+	...(gathering?.updates ?? []).map((u) => u.body),
+]);
+
+const publicSite = publicSiteData({ sections: publicSections, updates: publicUpdates, origin, profiles });
+const site = withGathering(publicSite, { gathering, attendees: attendees?.attendees ?? [], profiles });
 const status = statusView(guest, me);
 ---
 

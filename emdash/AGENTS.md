@@ -90,10 +90,30 @@ the first request against an empty database.
 - **Content model** (`seed/seed.json`). The plugin's sections render as
   invite-only, so keep public content in EmDash and invited/hidden content in
   the plugin.
-  - `retreat_sections` (title, markdown `body`, `order`) and `updates` (title,
-    markdown `body`) hold **public** content only.
-  - Bodies are markdown in a `text` field, rendered by `$lib/markdown/render`
-    (`html: false`).
+  - `retreat_sections` (title, rich-text `body`, `order`) and `updates`
+    (title, rich-text `body`) hold **public** content only.
+  - Bodies are Portable Text from EmDash's rich-text editor, rendered by
+    `src/lib/body.ts`: runs of text go through `portableTextToMarkdown` and
+    the live site's `$lib/markdown/render` (`html: false`), so pages look the
+    same as markdown did (clamped headings, ledgers, `rel` on links, unsafe
+    link marks dropped). Markdown strings still render (the plugin's
+    invite-only bodies, and entries saved before the switch).
+  - **Builders block** (`src/plugins/builders.ts`, a site-local native
+    plugin registered inline in `astro.config.mjs`): "Builders" in the
+    editor's slash menu, one person per line, `@handle (Name) — bio`. It
+    renders as people cards (`$lib/markdown/builders`, the same cards as a
+    markdown ```builders fence) with the appview's avatar, name and verified
+    handle; no bio → their Bluesky bio. Profiles load once per page
+    (`lib/builder-profiles.ts`: fixed appview host, 3 s timeout, Workers Cache
+    API for an hour); an unknown or stale handle renders as written.
+  - **Images** inserted in the editor render as figures (EmDash media URLs or
+    https only). Other block types (embeds, HTML, tables) are left off the page.
+  - **Markdown → rich text, once:** `node emdash/scripts/body-to-portable-text.ts
+    --site <origin> --token-file <file> --backup <file>` (logic and safety
+    notes in `lib/body-migration.ts`). EmDash can't retype a TEXT column as
+    JSON, so it backs up the bodies, drops and re-creates `body`, and writes
+    them back (```builders fences become Builders blocks). Re-runnable; it
+    refuses entries with unpublished drafts.
   - The collection isn't called `sections` because EmDash already has a core
     "sections" feature for reusable blocks.
   - Invite-only sections, photos, registrations and who's coming live in the
