@@ -67,6 +67,13 @@ mkdir -m 700 -p /tmp/emdash-cutover
 ORGANIZER_DIDS=<did>,<did> pnpm cutover:dev
 ```
 
+**`SITE_MEDIA` is the live site's photo bucket, bound remotely.** The import
+writes only photo metadata, but the plugin's photo admin uploads to and
+deletes from that bucket. During the session, don't upload or delete
+photos: a delete there removes the photo from the live site too. The same
+holds after cutover, until the old site is retired: both sites read one
+bucket.
+
 Use the real `HOME`: Wrangler's login there is what authorizes the remote
 bindings. With `HOME=/tmp/...` it exits with "set a CLOUDFLARE_API_TOKEN".
 The session listens on `http://127.0.0.1:4401`. The first boot takes about

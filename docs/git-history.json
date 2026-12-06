@@ -1,10 +1,10 @@
 [
   {
-    "hash": "45f3c405adfe92d97819e46b81563adb03f68d79",
-    "short_hash": "45f3c40",
+    "hash": "c30899222a380348c563670a28067b2b4a953faf",
+    "short_hash": "c308992",
     "author": "Bryan Guffey",
-    "date": "2026-12-06T12:25:08-08:00",
-    "message": "feat(emdash): cutover session, admin-allowlist guard, and runbook\n\n- wrangler.cutover.jsonc + `pnpm cutover:dev`: run the site locally against\n  the real D1 and R2 (remote bindings), so setup, form, import and public\n  content happen before the site is reachable.\n- astro.config.mjs refuses an empty ORGANIZER_DIDS under Workers Builds,\n  cutover:dev and `pnpm deploy` (the first allowed sign-in becomes Admin).\n- cutover-config.test.ts keeps both configs' ids in step.\n- docs/cutover-emdash.md: decisions, day-of steps, verification, rollback.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "date": "2026-12-06T12:29:07-08:00",
+    "message": "fix(emdash): finish half-published content; rename deploy script\n\n- public-content: a same-title draft (create succeeded, publish failed) is\n  now published on re-run instead of skipped forever.\n- `deploy` → `deploy:site`: `pnpm deploy` is pnpm's built-in and would skip\n  the ORGANIZER_DIDS guard.\n- One token scope (`admin`) in both the runbook and the script header.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 7
   },
   {
