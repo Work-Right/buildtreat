@@ -1,11 +1,11 @@
 [
   {
-    "hash": "f49aba61f6f16c924ab3b8482ecc3dcbdb6b1b1b",
-    "short_hash": "f49aba6",
+    "hash": "b704d0961a411165abff5bf3ad5fdd70fce47543",
+    "short_hash": "b704d09",
     "author": "Bryan Guffey",
-    "date": "2026-12-06T14:16:34-08:00",
-    "message": "feat(emdash): rich-text bodies with a Builders block for people cards\n\nSections and updates move from a markdown text field to EmDash's rich-text\neditor. A site-local plugin adds \"Builders\" to the slash menu: one\n`@handle (Name) — bio` per line, rendered as people cards with appview\navatars, names and verified handles (Bluesky bio as fallback).\n\n- body.ts renders Portable Text through the live markdown renderer, so pages\n  look as they did; markdown bodies still render during the switch.\n- Builder card code ported from PR #65 (markdown fence + profile loader);\n  cleanHandle moved to a dependency-free handle.ts so the loader works here.\n- Profiles load once per page, cached with the Workers Cache API.\n- One-time migration script: back up, drop and re-create body as\n  portableText (EmDash can't retype TEXT → JSON), write back, republish.\n  Rehearsed in dev: page HTML identical before and after.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 28
+    "date": "2026-12-06T14:17:49-08:00",
+    "message": "fix(emdash): render only EmDash media images, never external URLs\n\nAn image block pointing at an arbitrary https URL would make visitors'\nbrowsers call a third party. Accept only the same-site media route with a\nsafe storage key; add referrerpolicy=no-referrer.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 5
   },
   {
     "hash": "f49aba61f6f16c924ab3b8482ecc3dcbdb6b1b1b",

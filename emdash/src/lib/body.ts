@@ -82,6 +82,10 @@ function renderImage(block: PortableTextBlock): string {
  */
 const SAFE_HREF = /^(https?:\/\/|mailto:|\/(?![\/\\])|#)/i;
 
+/** Percent-encode the characters that would end a markdown link target. */
+const encodeHref = (href: string): string =>
+	href.replace(/[\s()<>\\[\]]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`);
+
 /**
  * Drop link marks whose href isn't safe, so the words stay but no link (and
  * no raw `[text](href)`) reaches the page. markdown-it would refuse the link
@@ -90,10 +94,15 @@ const SAFE_HREF = /^(https?:\/\/|mailto:|\/(?![\/\\])|#)/i;
 function withSafeLinks(block: PortableTextBlock): PortableTextBlock {
 	const defs = Array.isArray(block.markDefs) ? block.markDefs : [];
 	const unsafe = new Set(defs.filter((d) => d._type === "link" && !SAFE_HREF.test(String(d.href ?? "").trim())).map((d) => d._key));
-	if (!unsafe.size) return block;
+	// `portableTextToMarkdown` writes hrefs as-is, so `)`, spaces or `<>` could
+	// end the link early and start new markdown. Percent-encode them first.
+	const kept = defs
+		.filter((d) => !unsafe.has(d._key))
+		.map((d) => (d._type === "link" && typeof d.href === "string" ? { ...d, href: encodeHref(d.href.trim()) } : d));
+	if (!unsafe.size && kept.every((d, i) => d.href === defs[i].href)) return block;
 	return {
 		...block,
-		markDefs: defs.filter((d) => !unsafe.has(d._key)),
+		markDefs: kept,
 		children: (block.children ?? []).map((c) => (Array.isArray(c.marks) ? { ...c, marks: c.marks.filter((m) => !unsafe.has(m)) } : c)),
 	};
 }

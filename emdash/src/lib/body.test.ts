@@ -50,6 +50,18 @@ describe("renderBody", () => {
 		expect(html).toContain('<a href="/schedule"');
 	});
 
+	it("keeps an href from ending the link early and starting new markdown", () => {
+		const html = renderBody([
+			{
+				_type: "block",
+				style: "normal",
+				markDefs: [{ _key: "l1", _type: "link", href: "/x) [more](https://elsewhere.example" }],
+				children: [span("hi", ["l1"])],
+			},
+		]);
+		expect(html).toBe('<p><a href="/x%29%20%5Bmore%5D%28https://elsewhere.example" rel="noopener noreferrer">hi</a></p>\n');
+	});
+
 	it("renders a Builders block as cards between text, with profiles and bio fallback", () => {
 		const html = renderBody([para("Meet them:"), builders("@alice.example\n@bob.example (Bob) — Runs things"), para("After.")], { profiles });
 		const cards = html.indexOf('<ul class="builders"');
