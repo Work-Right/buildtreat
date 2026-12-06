@@ -2914,6 +2914,28 @@
       "created_at": "2026-12-05T12:21:16.665814-08:00",
       "updated_at": "2026-12-05T12:21:16.665814-08:00",
       "metadata_json": "{\"branch\":\"sesh/extract-and-convert-to-plugin\",\"commit\":\"fbda0ff\",\"confidence\":85}"
+    },
+    {
+      "id": 266,
+      "change_id": "7d94dfd2-9bd5-4edb-bbfa-22c6a0912fed",
+      "node_type": "action",
+      "title": "Scaffold EmDash site in emdash/ (Plan 5b Task 1)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-05T13:32:34.718281-08:00",
+      "updated_at": "2026-12-05T13:32:34.718281-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-site\",\"commit\":\"a99aac5\",\"confidence\":85}"
+    },
+    {
+      "id": 267,
+      "change_id": "d3b9f0dc-8b59-4b06-8c43-9da93970c50f",
+      "node_type": "decision",
+      "title": "Private photos via site-side proxy /media/site/[id] (not signed URLs / blob)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-05T19:22:35.831353-08:00",
+      "updated_at": "2026-12-05T19:22:35.831353-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-site\",\"confidence\":90,\"prompt\":\"proxy\"}"
     }
   ],
   "edges": [
@@ -5732,6 +5754,28 @@
       "weight": 1.0,
       "rationale": "PR #67 review fix (backfilled)",
       "created_at": "2026-12-05T12:21:16.764023-08:00"
+    },
+    {
+      "id": 260,
+      "from_node_id": 260,
+      "to_node_id": 266,
+      "from_change_id": "6414697b-8110-48b0-a04e-99ef6a483b7c",
+      "to_change_id": "7d94dfd2-9bd5-4edb-bbfa-22c6a0912fed",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Plan 5b",
+      "created_at": "2026-12-05T13:32:38.047442-08:00"
+    },
+    {
+      "id": 261,
+      "from_node_id": 260,
+      "to_node_id": 267,
+      "from_change_id": "6414697b-8110-48b0-a04e-99ef6a483b7c",
+      "to_change_id": "d3b9f0dc-8b59-4b06-8c43-9da93970c50f",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "photo display design",
+      "created_at": "2026-12-05T19:22:42.918966-08:00"
     }
   ]
 }

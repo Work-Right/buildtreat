@@ -157,6 +157,18 @@ emdash/
 - [ ] `pnpm check`, `pnpm test`, `pnpm build` at the root (unchanged), and `pnpm build` in `emdash/`.
 - [ ] `/code-review`, then the PR, then reply to every PR-Agent finding.
 
+### Task 5a: Private photo proxy (decision: Bryan, 2026-12-06)
+
+**Files:** `emdash/src/pages/media/site/[id].ts` (+ a test of its header and status mapping).
+
+- [ ] `GET /media/site/[id]` calls the gathering plugin's photo route server-side **as the signed-in guest**, through `locals.emdash.handlePluginApiRoute`. That path needs no CSRF header, so plain `<img src>` works.
+- [ ] Anonymous requests have no runtime and get `404`, as today's `/media/site/[id]` does for anyone who can't see the section.
+- [ ] Stream the bytes with the plugin's `content-type`, and set the site's own `cache-control: private, max-age=3600`. EmDash forces `no-store` only on plugin routes, not on the site's own endpoints.
+- [ ] Pass `404` and `403` from the plugin through as `404`, so the endpoint doesn't reveal whether a photo exists.
+- [ ] Rejected alternatives:
+  - signed URLs: a copied link would work for anyone until it expired, and they need a signing secret and a new public plugin route;
+  - fetch + `blob:`: needs JavaScript, can't be cached, and loses lazy loading and `srcset`.
+
 ## Waiting on plugin Phase 3
 
 Invited and hidden sections, photos and who's coming. Once those routes exist, extend `site-data.ts` and `scripts/emdash/export.ts` to match.
