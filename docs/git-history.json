@@ -1,11 +1,11 @@
 [
   {
-    "hash": "ae5ec59d2019ca46979488e4c025884e42b09e99",
-    "short_hash": "ae5ec59",
+    "hash": "43a9af4e06473a7cedc5f7d2082f1b58129ba0ab",
+    "short_hash": "43a9af4",
     "author": "Bryan Guffey",
-    "date": "2026-12-05T23:36:25-08:00",
-    "message": "feat(emdash): update pages for public and invite-only updates\n\n/updates/[id] renders an EmDash update by id/slug, or (signed in) an invite-only update from the gathering plugin; anything unseen is a 404. UpdatePage.svelte is the live update page minus SvelteKit. invitedPost is factored out of withGathering so the page and the stream share day labels. Base.astro gains a head slot (noindex on invite-only pages).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 7
+    "date": "2026-12-05T23:37:55-08:00",
+    "message": "feat(emdash): export site sections, photos and featured for the plugin import\n\nexport.ts now reads site_sections, site_photos and site_featured in the same one-transaction batch, row-checked like the rest (PII-safe errors). Public sections are exported too; the plugin skips them with a note that lists what to recreate in EmDash. SITE_MEDIA binds the live photo bucket so photo bytes don't move at cutover.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 5
   },
   {
     "hash": "29d1bbd74e48a62c0f5d6db7131a5c155bb9ed61",

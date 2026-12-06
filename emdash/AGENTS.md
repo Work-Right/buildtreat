@@ -20,7 +20,7 @@ An EmDash Cloudflare site (Astro 7). Plan: `docs/superpowers/plans/2026-12-05-em
 cd emdash
 pnpm install
 pnpm test                                    # vitest (src/**/*.test.ts)
-HOME=/tmp/emdash-home pnpm dev --port 4401   # wrangler wants a writable HOME in Sesh
+HOME=/tmp/emdash-home pnpm dev --port 4401 --host 127.0.0.1   # writable HOME for wrangler in Sesh
 pnpm exec astro dev stop                     # it's a daemon: pkill doesn't stop it
 ```
 
@@ -169,9 +169,10 @@ Two separate sign-ins:
   `/oauth/logout`.
 - **The sheet's invite pre-flight** (`GET /api/invited`) doesn't exist here
   yet. It fails open, and the plugin decides tiers after sign-in.
-- **Dev sign-in:** open the site at `http://127.0.0.1:4401`, not `localhost`.
-  The loopback client's callback is on 127.0.0.1, and the session cookie
-  holding the OAuth state belongs to the host you started on.
+- **Dev sign-in:** run dev with `--host 127.0.0.1` (otherwise it may listen
+  on `localhost` only) and open `http://127.0.0.1:4401`. The loopback
+  client's callback is on 127.0.0.1, and the session cookie holding the
+  OAuth state belongs to the host you started on.
 - **Dev quirk:** right after `pnpm build`, the first `pnpm dev` often exits
   before it's ready. Run it again.
 
