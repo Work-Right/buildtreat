@@ -29,7 +29,7 @@ Spec: `docs/superpowers/specs/2026-12-04-emdash-plugin-design.md` (§3–§6, §
   - Both repos are private today.
   - Before any deploy, Workers Builds needs read access or the repos need to be public. That's tracked as a Plan 6 prerequisite, not solved here.
 - **Venue rule (public repo):** no venue name, town, address, domain or house photos anywhere committed. Invite-only content lives in plugin storage and arrives at runtime.
-- **Allowed sign-ins come from env at config time.** `ATTENDEE_DIDS` and `ATTENDEE_HANDLES` (comma-separated) are read in `astro.config.mjs`, and the lists are never committed. Missing values mean an empty list, so only the first admin can sign up, which is EmDash's own default.
+- **Admin sign-ins come from env at config time.** `ORGANIZER_DIDS` (comma-separated) is read in `astro.config.mjs` and never committed; Atmosphere Login admits only those DIDs. Missing values mean an empty list, so only the first admin can sign up, which is EmDash's own default. Guests don't use Atmosphere Login: they sign in through the site's own identity-only OAuth (`emdash/src/lib/guest/`), and the gathering plugin decides what each DID sees. *(Revised during the build: the original plan admitted attendees through `ATTENDEE_DIDS`/`ATTENDEE_HANDLES`; see `emdash/AGENTS.md` "Sign-in".)*
 - **Copy stays in `src/lib/content.ts`,** imported through the alias. Don't restate copy in `emdash/`.
 - **Svelte 5 runes only,** with DESIGN.md tokens from `src/app.css`. Don't invent tokens.
 
@@ -67,9 +67,9 @@ emdash/
 - [ ] `astro.config.mjs`:
   - `output: "server"`;
   - `cloudflare()`, `react()`, `svelte()`;
-  - `emdash({ database: d1({ binding: "DB", session: "auto" }), storage: r2({ binding: "MEDIA" }), authProviders: [atproto({ allowedDIDs, allowedHandles })], plugins: [gatheringPlugin(), comailPlugin()] })`;
+  - `emdash({ database: d1({ binding: "DB", session: "auto" }), storage: r2({ binding: "MEDIA" }), authProviders: [atproto({ allowedDIDs })], plugins: [gatheringPlugin({ siteGuests: true }), comailEmail({ from, categories })] })`;
   - `vite.resolve.alias: { $lib: fileURLToPath(new URL("../src/lib", import.meta.url)) }`;
-  - `allowedDIDs` and `allowedHandles` come from `process.env.ATTENDEE_DIDS` / `ATTENDEE_HANDLES`, split on commas, trimmed, empties dropped.
+  - `allowedDIDs` comes from `process.env.ORGANIZER_DIDS`, split on commas, trimmed, empties dropped.
 - [ ] `wrangler.jsonc`:
   - `name: "buildtreat-emdash"`;
   - the D1 `DB` binding, the R2 `MEDIA` binding, the EmDashRoom durable object and the template's cron;
