@@ -1,0 +1,65 @@
+---
+import { getEmDashCollection } from "emdash";
+import Base from "../layouts/Base.astro";
+import RetreatPage from "../components/RetreatPage.svelte";
+import { getGuest } from "../lib/guest/guest";
+import { callGathering } from "../lib/plugin";
+import { type GatheringAttendee, type GatheringSections, publicSiteData, withGathering } from "../lib/site-data";
+import { type MeLike, statusView } from "../lib/status";
+
+// Published entries only (drafts never reach the public query).
+const [sections, updates] = await Promise.all([
+	getEmDashCollection("retreat_sections"),
+	getEmDashCollection("updates"),
+]);
+
+const publicSite = publicSiteData({
+	sections: sections.entries.map((e) => ({
+		id: e.id,
+		title: e.data.title,
+		body: e.data.body ?? "",
+		order: e.data.order ?? null,
+	})),
+	updates: updates.entries.map((e) => ({
+		id: e.id,
+		title: e.data.title,
+		body: e.data.body ?? "",
+		publishedAt: e.data.publishedAt ?? null,
+	})),
+	origin: Astro.url.origin,
+});
+
+// The signed-in guest (site-owned sign-in) and their state in the gathering plugin.
+const guest = await getGuest(Astro.session);
+const origin = Astro.url.origin;
+
+/** A plugin read that never breaks the page: a failure logs its code and yields null. */
+async function read<T>(label: string, call: Parameters<typeof callGathering>[0]): Promise<T | null> {
+	try {
+		const result = await callGathering<T>(call);
+		if (result.success) return result.data;
+		console.error(`gathering ${label} failed`, result.error?.code);
+	} catch (error) {
+		console.error(`gathering ${label} failed`, error);
+	}
+	return null;
+}
+
+const [me, gathering, attendees] = await Promise.all([
+	guest ? read<MeLike>("me", { guest, method: "GET", path: "me", origin }) : null,
+	guest ? read<GatheringSections>("sections", { guest, method: "GET", path: "sections", origin }) : null,
+	read<{ attendees: GatheringAttendee[] }>("attendees", { guest: null, method: "GET", path: "attendees", origin }),
+]);
+
+// Never route-cached: Astro's route cache keys by URL alone and is checked
+// before the page renders, so a cached anonymous page would be served to a
+// signed-in guest too. The page varies by the session cookie.
+Astro.response.headers.set("cache-control", "private, no-store");
+
+const site = withGathering(publicSite, { gathering, attendees: attendees?.attendees ?? [] });
+const status = statusView(guest, me);
+---
+
+<Base title={site.preview.title} description={site.preview.description} image={site.preview.image}>
+	<RetreatPage client:load site={site} signedIn={guest !== null} canSignIn status={status} />
+</Base>

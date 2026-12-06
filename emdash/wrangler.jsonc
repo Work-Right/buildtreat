@@ -1,0 +1,24 @@
+{
+	// Not deployed: no routes, no custom domain, no database/bucket ids yet.
+	// Cutover (Plan 6) provisions D1 + R2 and points buildersretre.at here.
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "buildtreat-emdash",
+	"main": "./src/worker.ts",
+	"compatibility_date": "2026-02-24",
+	"compatibility_flags": ["nodejs_compat"],
+	"d1_databases": [{ "binding": "DB", "database_name": "buildtreat-emdash" }],
+	"r2_buckets": [
+		{ "binding": "MEDIA", "bucket_name": "buildtreat-emdash-media" },
+		// Private: the gathering plugin's invite-only photos, served only through /media/site/[id].
+		// The live site's bucket, so the photos don't move at cutover (keys are the photo ids).
+		{ "binding": "SITE_MEDIA", "bucket_name": "buildtreat-site-media" }
+	],
+	"durable_objects": {
+		"bindings": [{ "name": "EMDASH_ROOMS", "class_name": "EmDashRoom" }]
+	},
+	"exports": {
+		"EmDashRoom": { "type": "durable-object", "storage": "sqlite" }
+	},
+	// Scheduled publishing, plugin cron and maintenance.
+	"triggers": { "crons": ["* * * * *"] }
+}
