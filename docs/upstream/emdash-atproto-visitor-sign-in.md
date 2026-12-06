@@ -16,8 +16,14 @@ This change touches a security default (who may self-sign-up), so a Maintainer
 may ask for an RFC instead of a feature plan. In that case, start an Ideas
 Discussion with §Problem.
 
-Evidence comes from a local spike on emdash 1.7.0 (`packages/auth-atproto/src/routes/callback.ts`
-@ 3586a70).
+Evidence: a local spike on emdash 1.7.0 (`packages/auth-atproto/src/routes/callback.ts`
+@ 3586a70), re-checked on 2026-12-05 against `@emdash-cms/auth-atproto` 0.2.53:
+- the scope is `atproto transition:generic` (`oauth-client.ts:137,151`,
+  `routes/client-metadata.ts:26`);
+- the allowlist gate is in `callback.ts:93–124`;
+- success redirects to `/_emdash/admin` (`callback.ts:236`);
+- the synthetic email is in `callback.ts:153`.
+The workaround it describes is buildtreat's `emdash/` site (PR #71).
 -->
 ---
 title: Let site visitors sign in with Atmosphere Login
@@ -57,10 +63,29 @@ a site wants its visitors to sign in with their atproto account.
 
 We hit all three while moving an invite-only event site (an atproto builders'
 retreat) to EmDash. Visitors sign in with their atproto account, and a native
-plugin decides what each person may see by their DID. Today we work around (1)
-with a static `allowedDIDs` list of attendees and (2) with site middleware
-that rewrites the callback's redirect. Both workarounds are fragile. There's no
-workaround for (3); our current site asks only for `atproto`.
+plugin decides what each person may see by their DID.
+
+None of the three can be worked around inside Atmosphere Login, so our site
+works around Atmosphere Login itself. Organizers still use it for the admin.
+Visitors use a second, site-owned atproto OAuth client:
+- it is built on `@atcute/oauth-node-client`, like `auth-atproto`, but
+  requests `scope: "atproto"`;
+- it keeps only the verified DID in the Astro session;
+- it carries `returnTo` in its own OAuth state;
+- the site then calls the plugin's routes in-process through
+  `runtime.handlePluginApiRoute`, with a caller whose `id` is that DID.
+
+That works, but the site has to:
+- maintain a second OAuth client, its client metadata, and its own session and
+  state handling;
+- call plugin routes past EmDash's HTTP dispatch, so route permissions don't
+  apply and the site must get the caller right itself;
+- have the plugin trust a DID-shaped caller id, behind an opt-in, because the
+  plugin `UserInfo` carries no DID.
+
+The three options below would let the site drop the second client: visitors
+would be ordinary Subscribers with real EmDash sessions. The DID on
+`UserInfo` is the remaining gap, and it's out of scope here (see Non-goals).
 
 ## Proposed behavior
 
@@ -110,7 +135,8 @@ PDS and come back signed in as a Subscriber on `/event/register`.
 ## Non-goals
 
 - Exposing the linked atproto DID on the plugin `UserInfo`. That changes the
-  plugin surface, so it belongs in its own proposal.
+  plugin surface, so it belongs in its own proposal. Until then, a plugin can
+  read the DID only by parsing the synthetic email `auth-atproto` assigns.
 - A visitor-facing sign-in UI component.
 - Allowlists that can change at runtime.
 - Changing which role the first user gets: still Admin.

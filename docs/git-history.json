@@ -1,11 +1,11 @@
 [
   {
-    "hash": "43a9af4e06473a7cedc5f7d2082f1b58129ba0ab",
-    "short_hash": "43a9af4",
+    "hash": "4c47249f9c1b94d0f6bb40e96051922a650c8d99",
+    "short_hash": "4c47249",
     "author": "Bryan Guffey",
-    "date": "2026-12-05T23:37:55-08:00",
-    "message": "feat(emdash): export site sections, photos and featured for the plugin import\n\nexport.ts now reads site_sections, site_photos and site_featured in the same one-transaction batch, row-checked like the rest (PII-safe errors). Public sections are exported too; the plugin skips them with a note that lists what to recreate in EmDash. SITE_MEDIA binds the live photo bucket so photo bytes don't move at cutover.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 5
+    "date": "2026-12-05T23:45:15-08:00",
+    "message": "fix(emdash): review fixes — home never route-cached, /attendee + ?signin, idempotent returnTo\n\n- home: drop the route cache (Astro keys by URL before render, so a cached anonymous page would reach signed-in guests); private, no-store for all\n- /attendee and /?signin open the sign-in sheet (the hero has no pill once the retreat starts); /?signin=failed opens it too\n- safeReturnTo returns the normalized, still-encoded path, so the callback's second check doesn't decode escapes again\n- /register counts 'registered' only with recorded agreements, as the strip does\n- photo proxy: raw 401/403 are 404 too; og:site_name is the retreat name; update canonical uses the entry id the stream links\n- AGENTS.md: dev sign-in needs 127.0.0.1\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 12
   },
   {
     "hash": "29d1bbd74e48a62c0f5d6db7131a5c155bb9ed61",
