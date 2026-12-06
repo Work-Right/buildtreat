@@ -1,0 +1,29 @@
+{
+	// Cutover session only (docs/cutover-emdash.md): `pnpm cutover:dev` runs the
+	// site locally with these storage bindings pointed at the REAL Cloudflare
+	// resources, so the first admin, the form, the import and the public
+	// content are set up before the site is reachable by anyone.
+	// Keep ids in step with wrangler.jsonc (cutover-config.test.ts checks).
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "buildtreat-emdash",
+	"main": "./src/worker.ts",
+	"compatibility_date": "2026-02-24",
+	"compatibility_flags": ["nodejs_compat"],
+	"workers_dev": false,
+	"preview_urls": false,
+	"d1_databases": [
+		{ "binding": "DB", "database_name": "buildtreat-emdash", "database_id": "52836b10-7fce-4c28-a4d2-bb98710bc400", "remote": true }
+	],
+	// Local: only this machine's sign-in state.
+	"kv_namespaces": [{ "binding": "SESSION", "id": "f5339bc18bab42e0a91dc843d17a972c" }],
+	"r2_buckets": [
+		{ "binding": "MEDIA", "bucket_name": "buildtreat-emdash-media", "remote": true },
+		{ "binding": "SITE_MEDIA", "bucket_name": "buildtreat-site-media", "remote": true }
+	],
+	"durable_objects": {
+		"bindings": [{ "name": "EMDASH_ROOMS", "class_name": "EmDashRoom" }]
+	},
+	"exports": {
+		"EmDashRoom": { "type": "durable-object", "storage": "sqlite" }
+	}
+}

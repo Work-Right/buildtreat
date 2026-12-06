@@ -11,7 +11,9 @@
 		"dev": "astro dev",
 		"build": "astro build",
 		"check": "astro check",
-		"test": "vitest run"
+		"test": "vitest run",
+		"cutover:dev": "EMDASH_CUTOVER=1 EMDASH_STATE_DIR=${EMDASH_STATE_DIR:-/tmp/emdash-cutover/state} astro dev --host 127.0.0.1 --port 4401",
+		"deploy": "EMDASH_REQUIRE_ORGANIZERS=1 astro build && wrangler deploy"
 	},
 	"dependencies": {
 		"@astrojs/cloudflare": "^14.4.10",

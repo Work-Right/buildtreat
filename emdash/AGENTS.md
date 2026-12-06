@@ -6,11 +6,13 @@ with the event logic in the `@work-right/emdash-plugin-gathering` plugin
 - Spec: `docs/superpowers/specs/2026-12-04-emdash-plugin-design.md`.
 - Plans: `docs/superpowers/plans/2026-12-04-emdash-gathering-core.md`, then later ones.
 
-**Nothing here is deployed.** Workers Builds builds the repo root, and this
+**Nothing here is deployed yet.** Workers Builds builds the repo root, and this
 folder has its own `pnpm-workspace.yaml`, so it's a separate pnpm root that the
-root install never touches. Its `wrangler.jsonc` has no routes and no resource
-ids. The live SvelteKit site keeps running from `src/` until cutover, when
-this folder's site replaces it.
+root install never touches. The Cloudflare resources exist (D1, `SESSION` KV,
+R2; ids in `wrangler.jsonc`) but the worker isn't deployed, and it has no
+workers.dev or preview URL. The live SvelteKit site keeps running from `src/`
+until cutover, when this folder's site replaces it. **The cutover runbook is
+`docs/cutover-emdash.md`.**
 
 ## The site
 
@@ -111,28 +113,29 @@ TypeScript types natively):
   ```
   node scripts/emdash/export.ts --form-id <id> --out /tmp/gathering-import.json
   ```
-  It runs six read-only SELECTs (one batch) through the logged-in `cf` CLI:
-  invites, late passes, registrations, and the site's sections, photo
-  metadata and who's-coming curation. The output
-  holds registrant PII, so it is written with mode 0600, and the script
-  refuses any path inside a git checkout.
+  It runs seven read-only SELECTs (one batch) through the logged-in `cf` CLI:
+  invites, late passes, registrations, the waitlist, and the site's sections,
+  photo metadata and who's-coming curation. The output holds registrant PII,
+  so it is written with mode 0600, and the script refuses any path inside a
+  git checkout.
+- `public-content.ts` recreates the export's **public** sections and updates as
+  EmDash entries through the content API (idempotent by title).
 
-## Cutover data path (rehearse on a scratch EmDash site first)
+## Cutover
 
-1. On the new site, as Admin, POST the seed to the plugin's `forms/save`
-   (`{ id: null, revision: null, definition: <seed> }`), then call
-   `forms/activate` with the returned id.
-2. Run `node scripts/emdash/export.ts --form-id <that id> --out /tmp/gathering-import.json`.
-3. POST the file to the plugin's `import` route.
-4. Check the `notes` in the response, then compare
-   `registrations/list` counts with `/organizer` on the old site. The notes
-   list every **public** section and update the plugin skipped: recreate
-   those in EmDash (`retreat_sections`, `updates`) by hand.
-5. Photos don't move: the site's `SITE_MEDIA` binds the live site's bucket
-   (`buildtreat-site-media`), and imported photos keep their ids as keys.
-6. Delete `/tmp/gathering-import.json`.
+Runbook: `docs/cutover-emdash.md`. The short version:
 
-Production D1 is only read here. Writes to prod D1 stay with Bryan.
+- On an empty database, the first allowed Atmosphere sign-in becomes Admin, so
+  the site must not be reachable until Bryan is Admin. Setup, form, import and
+  public content all run locally first: `ORGANIZER_DIDS=… pnpm cutover:dev`,
+  which uses `wrangler.cutover.jsonc` (the real D1 and R2, as remote bindings)
+  on 127.0.0.1:4401. It needs the real `HOME`, where Wrangler's login lives.
+- `astro.config.mjs` refuses an empty `ORGANIZER_DIDS` under Workers Builds
+  (`WORKERS_CI`), `cutover:dev` and `pnpm deploy`.
+- `cutover-config.test.ts` keeps the two wrangler configs' ids in step.
+- Photos don't move: `SITE_MEDIA` is the live site's bucket, and imported
+  photos keep their ids as keys.
+- Production D1 is only read here. Writes to prod D1 stay with Bryan.
 
 ## Sign-in
 
@@ -213,5 +216,5 @@ Two separate sign-ins:
   proposal (`docs/upstream/emdash-atproto-visitor-sign-in.md`: `openSignup`,
   `returnTo`, `identityOnly`) and a DID on plugin `UserInfo` land. Until then
   it's the site's code to maintain.
-- **Guest sessions need the `SESSION` KV binding in production.** The
-  Cloudflare adapter wires it in dev. Provision it at cutover.
+- **Guest sessions need the `SESSION` KV binding in production.** Provisioned
+  (`wrangler.jsonc`); the Cloudflare adapter wires a local one in dev.
