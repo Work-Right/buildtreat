@@ -12,8 +12,8 @@ import { describe, expect, it } from 'vitest';
  * The blocked terms are not in the repo, not even hashed (an unsalted hash of a
  * short place name is confirmable by guessing). They come from the
  * PUBLISH_BLOCKLIST env var: comma-separated words or phrases, case-insensitive.
- * CI sets it from the repository secret of the same name. Without it the export
- * checks are skipped, and say so.
+ * CI sets it from the repository secret of the same name, and fails when it's
+ * empty there. Locally, without it, the export checks are skipped, and say so.
  *
  * If a check fails: redact the offending deciduous node (title / prompt /
  * files) or unlink the commit from its node, then regenerate with
@@ -58,6 +58,15 @@ describe('publish blocklist matcher', () => {
 });
 
 const BLOCKLIST = parseBlocklist(process.env.PUBLISH_BLOCKLIST);
+const IN_CI = Boolean(process.env.CI);
+
+// Fail closed in CI: a missing, renamed or unexposed secret must not turn the
+// privacy guard into a silent pass. Locally, without the env var, skip (and say so).
+describe.runIf(IN_CI && BLOCKLIST.length === 0)('publish blocklist in CI', () => {
+	it('PUBLISH_BLOCKLIST is set (repository secret, also needed as a Dependabot secret)', () => {
+		expect.fail('PUBLISH_BLOCKLIST is empty in CI, so the published exports are unchecked. Set the repository secret.');
+	});
+});
 
 describe.skipIf(BLOCKLIST.length === 0)('published decision-graph exports (needs PUBLISH_BLOCKLIST)', () => {
 	for (const path of PUBLISHED) {
