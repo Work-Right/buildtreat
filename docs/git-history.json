@@ -1,10 +1,10 @@
 [
   {
-    "hash": "b704d0961a411165abff5bf3ad5fdd70fce47543",
-    "short_hash": "b704d09",
+    "hash": "d110538c0498fff5a7d0d91dc679668ef9d6d957",
+    "short_hash": "d110538",
     "author": "Bryan Guffey",
-    "date": "2026-12-06T14:17:49-08:00",
-    "message": "fix(emdash): render only EmDash media images, never external URLs\n\nAn image block pointing at an arbitrary https URL would make visitors'\nbrowsers call a third party. Accept only the same-site media route with a\nsafe storage key; add referrerpolicy=no-referrer.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "date": "2026-12-06T14:21:08-08:00",
+    "message": "fix(emdash): reject /\\ link targets; keep body's place on a resumed migration\n\n- SAFE_HREF refuses a path starting /\\ (browsers read it as another host).\n- A re-run after body was already dropped re-creates it right after title,\n  as in the seed, instead of at the end.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 5
   },
   {

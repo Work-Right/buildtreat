@@ -10,7 +10,8 @@
  *   2. drop `body`, re-create it as `portableText`, restore the field order;
  *   3. write each body back as Portable Text (`markdownToPortableText`) and
  *      republish the entries that were published.
- * Every step is safe to re-run. Entries with an unpublished draft are refused
+ * Every step is safe to re-run: a body that is already rich text is never
+ * overwritten from the backup. Entries with an unpublished draft are refused
  * up front: their draft revision would keep a markdown string the rich-text
  * editor can't open. Publish or discard those drafts first.
  *
@@ -124,8 +125,18 @@ export async function migrateBodies(api: Api, backup: BackupStore, log: Migratio
 		log(`${c}: body is rich text.`);
 	}
 
-	// 3. Content: each backed-up body as Portable Text, republished if it was live.
+	// 3. Content: each backed-up body as Portable Text, republished if it was
+	// live. An entry whose body is already rich text was done by an earlier run
+	// (and may have been edited since), so it's left alone.
+	const current = new Map<string, unknown>();
+	for (const c of new Set(saved.map((e) => e.collection))) {
+		for (const e of await api.entries(c)) current.set(`${c}/${e.id}`, e.body);
+	}
 	for (const e of saved) {
+		if (Array.isArray(current.get(`${e.collection}/${e.id}`))) {
+			log(`${e.collection}/${e.id}: already rich text, left as is.`);
+			continue;
+		}
 		await api.updateBody(e.collection, e.id, toPortableText(e.markdown));
 		if (e.status === "published") await api.publish(e.collection, e.id);
 		log(`${e.collection}/${e.id}: converted${e.status === "published" ? " and republished" : ""}.`);

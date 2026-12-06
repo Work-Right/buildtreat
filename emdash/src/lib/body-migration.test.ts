@@ -83,6 +83,29 @@ describe("migrateBodies", () => {
 	});
 });
 
+describe("migrateBodies re-run", () => {
+	it("never overwrites a body that is already rich text", async () => {
+		const fields = {
+			retreat_sections: [{ slug: "title", type: "string" }, { slug: "body", type: "portableText" }],
+			updates: [{ slug: "title", type: "string" }, { slug: "body", type: "portableText" }],
+		};
+		const edited = [{ _type: "block", _key: "k", style: "normal", markDefs: [], children: [] }];
+		const { api, calls } = fakeApi(fields, {
+			retreat_sections: [
+				{ id: "s1", status: "published", body: edited },
+				{ id: "s2", status: "published", body: null },
+			],
+			updates: [],
+		});
+		const backup = memBackup([
+			{ collection: "retreat_sections", id: "s1", status: "published", markdown: "Old" },
+			{ collection: "retreat_sections", id: "s2", status: "published", markdown: "Old" },
+		]);
+		await migrateBodies(api, backup, () => {});
+		expect(calls).toEqual(["update retreat_sections/s2 1", "publish retreat_sections/s2"]);
+	});
+});
+
 describe("toPortableText", () => {
 	it("turns a builders fence into a Builders block", () => {
 		const blocks = toPortableText("Hi\n\n```builders\n@alice.example — Bio\n```\n\n```js\nx\n```");
