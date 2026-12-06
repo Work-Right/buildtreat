@@ -3035,6 +3035,28 @@
       "created_at": "2026-12-05T23:47:15.019879-08:00",
       "updated_at": "2026-12-05T23:47:15.019879-08:00",
       "metadata_json": "{\"branch\":\"feat/emdash-site\",\"commit\":\"cb9f162\",\"confidence\":90}"
+    },
+    {
+      "id": 277,
+      "change_id": "404a2f4b-3669-455a-b770-767d79c2bd41",
+      "node_type": "outcome",
+      "title": "EmDash site merged (PR #71, 5b1fbde); prod deploy healthy",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T09:56:05.505798-08:00",
+      "updated_at": "2026-12-06T09:56:05.505798-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-site\",\"confidence\":95}"
+    },
+    {
+      "id": 278,
+      "change_id": "b29eec9b-8d06-43d3-a83a-6386bfa431a6",
+      "node_type": "goal",
+      "title": "Cutover readiness + rehearsal for the EmDash site",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T12:07:41.123428-08:00",
+      "updated_at": "2026-12-06T12:07:41.123428-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-site\",\"confidence\":85,\"prompt\":\"Let's get ready for cutover and run a rehearsal\"}"
     }
   ],
   "edges": [
@@ -5974,6 +5996,17 @@
       "weight": 1.0,
       "rationale": "Plan 5b",
       "created_at": "2026-12-05T23:47:16.675953-08:00"
+    },
+    {
+      "id": 271,
+      "from_node_id": 276,
+      "to_node_id": 277,
+      "from_change_id": "9f1f4315-d8e5-4705-a61b-2242a25b6df1",
+      "to_change_id": "404a2f4b-3669-455a-b770-767d79c2bd41",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "PR merged",
+      "created_at": "2026-12-06T09:56:07.142926-08:00"
     }
   ]
 }

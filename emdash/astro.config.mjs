@@ -26,7 +26,9 @@ export default defineConfig({
 	output: "server",
 	// The live site's static assets (hero art, grain, email images), at the same paths.
 	publicDir: fileURLToPath(new URL("../static", import.meta.url)),
-	adapter: cloudflare(),
+	// EMDASH_STATE_DIR moves local dev state (D1, R2, KV) out of the checkout.
+	// Use it whenever local data holds real registrant PII (cutover rehearsal).
+	adapter: cloudflare(process.env.EMDASH_STATE_DIR ? { persistState: { path: process.env.EMDASH_STATE_DIR } } : {}),
 	integrations: [
 		react(), // the EmDash admin is React
 		svelte(),

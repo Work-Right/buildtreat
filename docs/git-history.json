@@ -1,13 +1,5 @@
 [
   {
-    "hash": "30c679f9ca569f0c94e282261d08bec7eed65366",
-    "short_hash": "30c679f",
-    "author": "Bryan Guffey",
-    "date": "2026-12-06T00:53:19-08:00",
-    "message": "fix(emdash): invite-only photos cache 5 min (live value); sign-out clears the browser cache\n\nPR-Agent e491de0027b1: private, max-age=3600 left photos in the browser for an hour after revocation or sign-out. Back to the live site's 300s, and /oauth/logout sends Clear-Site-Data: \"cache\" for shared devices.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 4
-  },
-  {
     "hash": "cb9f16284a1f477afec3d85bce98b357eaf0f363",
     "short_hash": "cb9f162",
     "author": "Bryan Guffey",
@@ -38,6 +30,14 @@
     "date": "2026-12-05T22:35:00-08:00",
     "message": "feat(emdash): status strip from the gathering plugin for signed-in guests\n\nThe home asks the plugin for the guest's 'me' (in-process, as the guest) and\nrenders the live strip's states: open (with the Pacific deadline), registered,\ndeclined, closed, not invited, or an honest 'couldn't load'. No waitlist (the\nplugin has none). Route cache hints only for anonymous requests; personalized\npages are private, no-store. Checked live: states render, sign-out clears.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 6
+  },
+  {
+    "hash": "f45991bd827ee0835b02f164a0e164ca4324a6df",
+    "short_hash": "f45991b",
+    "author": "Bryan Guffey",
+    "date": "2026-12-05T22:24:17-08:00",
+    "message": "fix(deps): @sveltejs/kit 2.70.4 and adapter-cloudflare 7.2.10 (security patches) (#69)\n\nCloses the patch-level SvelteKit advisories (protocol-relative import during server\nreroute; adapter-node reroute URIError) and the adapter's prerendered-redirect rule\ninjection. The remaining high/medium kit advisories are fixed only in 3.1.1 and\nconcern remote functions, which this site doesn't use (#130 tracks SvelteKit 3).\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 4
   },
   {
     "hash": "9828aaa43e62a2726b4d7ed492fd9328827557c8",
