@@ -10,26 +10,16 @@ import { gatheringPlugin } from "@work-right/emdash-plugin-gathering";
 import { defineConfig } from "astro/config";
 import emdash from "emdash/astro";
 
-/**
- * Comma-separated env list → trimmed, non-empty entries. Organizer DIDs are
- * never committed: they come from the build environment. An empty list means
- * only the first admin can sign up (EmDash's default).
- */
-function envList(name) {
-	return (process.env[name] ?? "")
-		.split(",")
-		.map((s) => s.trim())
-		.filter(Boolean);
-}
+import { CONTRIBUTOR_ROLE, signinAllowlist } from "./signin-allowlist.mjs";
 
 /**
- * Organizer DIDs gate Atmosphere Login, and on a fresh database the first
- * allowed sign-in becomes Admin. A deploy (Workers Builds sets WORKERS_CI) or a
- * cutover session without them would let anyone claim the site, so refuse.
+ * Atmosphere sign-in (the admin's atproto login): organizers plus contributor
+ * DIDs, fixed at build time. Refuses to build a deploy without organizers or a
+ * contributor source (see signin-allowlist.mjs).
  */
-const organizerDIDs = envList("ORGANIZER_DIDS");
-if ((process.env.WORKERS_CI || process.env.EMDASH_CUTOVER === "1" || process.env.EMDASH_REQUIRE_ORGANIZERS === "1") && organizerDIDs.length === 0) {
-	throw new Error("ORGANIZER_DIDS is empty: refusing to build or run a deployable EmDash site without an admin allowlist.");
+const signin = signinAllowlist();
+if (signin.contributors.length || process.env.EMDASH_REQUIRE_ORGANIZERS === "1") {
+	console.log(`[signin] Atmosphere: ${signin.organizers.length} organizer(s), ${signin.contributors.length} contributor(s) from ${signin.contributorSource}`);
 }
 
 export default defineConfig({
@@ -49,9 +39,13 @@ export default defineConfig({
 		emdash({
 			database: d1({ binding: "DB", session: "auto", coalesce: true }),
 			storage: r2({ binding: "MEDIA" }),
-			// Atmosphere Login is for organizers reaching the EmDash admin. Guests
+			// Atmosphere Login is for organizers and contributors reaching the EmDash admin. Guests
 			// sign in with the site's own identity-only OAuth (src/lib/guest/).
-			authProviders: [atproto({ allowedDIDs: organizerDIDs })],
+			// New accounts on the list arrive as Contributor; existing users keep
+			// their role (Bryan stays Admin).
+			authProviders: [
+				atproto({ allowedDIDs: [...signin.organizers, ...signin.contributors], defaultRole: CONTRIBUTOR_ROLE }),
+			],
 			plugins: [
 				// siteGuests: the site's own guest sign-in (src/lib/guest/) passes the
 				// verified DID as the caller id to the plugin, in-process only.
@@ -69,6 +63,9 @@ export default defineConfig({
 		}),
 	],
 	vite: {
+		// src/middleware.ts closes Atmosphere sign-in until setup is complete
+		// when contributors are on the allowlist (no first-admin claims).
+		define: { __CONTRIBUTOR_SIGNIN__: JSON.stringify(signin.contributors.length > 0) },
 		server: {
 			// Dev only: let Vite serve the shared files above this folder (app.css,
 			// components, static assets). Nothing else outside emdash/.

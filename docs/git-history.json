@@ -1,11 +1,11 @@
 [
   {
-    "hash": "82bdf6aeccba1d1e90f668eed8e73174de4bf958",
-    "short_hash": "82bdf6a",
+    "hash": "7dc2fe3ae544aef3ee999311c4e91c74282d2868",
+    "short_hash": "7dc2fe3",
     "author": "Bryan Guffey",
-    "date": "2026-12-06T14:28:33-08:00",
-    "message": "fix(emdash): migration never overwrites a body that is already rich text\n\nRe-running after a completed migration reused the backup and rewrote every\nbody, losing edits made since. Step 3 now skips entries whose current body\nis Portable Text.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 3
+    "date": "2026-12-06T16:35:02-08:00",
+    "message": "fix(emdash): refuse a deploy whose contributor file lists no DIDs\n\nAn emptied or truncated file deployed with zero contributors and no error.\nNow only an explicit CONTRIBUTOR_DIDS= means none. Also corrects the\nAGENTS.md line that said Atmosphere admits only organizers.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 4
   },
   {
     "hash": "f49aba61f6f16c924ab3b8482ecc3dcbdb6b1b1b",
