@@ -1,12 +1,14 @@
 import { defineMiddleware } from "astro:middleware";
 import { OptionsRepository } from "emdash";
 
+import { contributorScopeDenial } from "./lib/contributor-scope";
 import { blockForSetup, SETUP_BLOCKED_URL } from "./lib/setup-guard";
 
 /** Set in astro.config.mjs: this build's Atmosphere allowlist includes contributors. */
 declare const __CONTRIBUTOR_SIGNIN__: boolean;
 
-// Runs after EmDash's own middleware (order "pre"), so locals.emdash is set.
+// Runs after EmDash's own middleware (order "pre"), so locals.emdash and
+// locals.user are set.
 export const onRequest = defineMiddleware(async (context, next) => {
 	const blocked = await blockForSetup({
 		path: context.url.pathname,
@@ -19,5 +21,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
 		},
 	});
 	if (blocked) return context.redirect(SETUP_BLOCKED_URL, 302);
+
+	const denial = contributorScopeDenial({
+		method: context.request.method,
+		routePattern: context.routePattern,
+		collection: typeof context.params.collection === "string" ? context.params.collection : undefined,
+		role: context.locals.user?.role,
+	});
+	if (denial) return Response.json({ error: { code: "FORBIDDEN", message: denial } }, { status: 403 });
 	return next();
 });

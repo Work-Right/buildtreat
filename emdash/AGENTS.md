@@ -143,7 +143,8 @@ the first request against an empty database.
     database with `CONTRIBUTOR_DIDS=` (organizers only), then add them.
   - **Passkey invite:** Admin → Users → **Invite** with an email and a role
     (comail sends it, or the admin shows a link). No redeploy.
-  - **Contributor** writes and edits their own drafts and uploads media; an
+  - **Contributor** writes and edits their own drafts in Updates only (see Known
+    gaps) and uploads media; an
     Author or above publishes. **Author** also publishes and deletes their
     own posts. Both are below the plugin's organizer tier (Editor and up),
     so they get only the public view of guest data, and plugin admin routes
@@ -278,6 +279,10 @@ Two separate sign-ins:
   it's the site's code to maintain.
 - **Guest sessions need the `SESSION` KV binding in production.** Provisioned
   (`wrangler.jsonc`); the Cloudflare adapter wires a local one in dev.
-- **Contributors write in both public collections.** EmDash roles aren't
-  per collection, so a Contributor can draft `retreat_sections` as well as
-  `updates`. Publishing stays with Authors and above.
+- **Below Editor, writes are Updates-only.** EmDash roles aren't per
+  collection, so `src/middleware.ts` (`lib/contributor-scope.ts`) refuses
+  with 403 any non-GET from a Contributor or Author to an API route whose
+  `[collection]` param isn't `updates`, and closes `/_emdash/api/mcp` to
+  them. It matches Astro's resolved route and decoded param, not the raw
+  path. Reads stay open, so Retreat sections still show in their admin
+  sidebar; saving there fails. Visitor comments are exempt.
