@@ -24,6 +24,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
 	const denial = contributorScopeDenial({
 		method: context.request.method,
+		path: context.url.pathname,
 		routePattern: context.routePattern,
 		collection: typeof context.params.collection === "string" ? context.params.collection : undefined,
 		role: context.locals.user?.role,

@@ -8,12 +8,12 @@
     "files_changed": 6
   },
   {
-    "hash": "4d89fb284fdc420ae771aabfd33334c7ed6650f4",
-    "short_hash": "4d89fb2",
+    "hash": "e49948a35b93201d8a21caf2819017868161ab0c",
+    "short_hash": "e49948a",
     "author": "Bryan Guffey",
-    "date": "2026-12-06T17:06:34-08:00",
-    "message": "feat(emdash): Atmosphere sign-in for contributors (#74)\n\n* feat(emdash): Atmosphere sign-in for contributors\n\nContributors sign in to the admin with their atproto account and arrive as\nContributor (defaultRole 20). Their DIDs come from a list kept outside the\nrepo (~/.config/buildtreat/contributor-dids.txt, or CONTRIBUTOR_DIDS), since\nthe repo is public and the list says who's attending.\n\n- signin-allowlist.mjs builds the allowlist: ORGANIZER_DIDS + contributors,\n  DIDs validated; a deploy refuses to build without a contributor source so\n  it can't silently lock people out; cutover admits organizers only (the\n  first sign-in on a fresh database becomes Admin).\n- Existing users keep their role.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(emdash): no Atmosphere sign-in before setup when contributors are admitted\n\nEmDash makes the first allowed atproto sign-in the Admin while setup isn't\ncomplete, and the DID isn't known until the callback runs. A build that\nadmits contributors now refuses every Atmosphere route until\nemdash:setup_complete is set (fails closed), so a contributor can never\nclaim first admin on a fresh or reset database.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(emdash): refuse a deploy whose contributor file lists no DIDs\n\nAn emptied or truncated file deployed with zero contributors and no error.\nNow only an explicit CONTRIBUTOR_DIDS= means none. Also corrects the\nAGENTS.md line that said Atmosphere admits only organizers.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(emdash): setup guard covers the whole atproto auth prefix\n\nMatch everything under /_emdash/api/auth/atproto/ (case-insensitive) and the\nsetup route, so a route added by a later auth-atproto version is closed\nbefore setup too.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(emdash): setup guard matches the resolved route, not just the raw path\n\nEncoded or oddly formed paths (%2F, //, dot segments) could reach the\natproto routes without matching the raw-path check. The guard now checks\nAstro's matched routePattern, plus the path decoded, collapsed and\ndot-resolved; an undecodable path, or one still holding % under the auth or\nsetup APIs, is treated as a sign-in route (fail closed).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 9
+    "date": "2026-12-06T17:12:46-08:00",
+    "message": "feat(emdash): limit Contributors and Authors to writing in Updates\n\nEmDash roles aren't per collection. The site middleware now refuses\nwrites below Editor to any collection but updates, and closes MCP to\nthem. Matches Astro's resolved route and decoded collection param.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 6
   },
   {
     "hash": "4d89fb284fdc420ae771aabfd33334c7ed6650f4",

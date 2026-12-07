@@ -5,6 +5,7 @@ const CONTENT = "/_emdash/api/content/[collection]";
 const ENTRY = "/_emdash/api/content/[collection]/[id]";
 const req = (over: Partial<ScopeRequest>): ScopeRequest => ({
 	method: "POST",
+	path: "/_emdash/api/content/retreat_sections",
 	routePattern: CONTENT,
 	collection: "retreat_sections",
 	role: 20,
@@ -53,7 +54,14 @@ describe("contributorScopeDenial", () => {
 		}
 		expect(contributorScopeDenial(req({ routePattern: "/_emdash/api/comments/[collection]/[contentId]" }))).toBeNull();
 		expect(contributorScopeDenial(req({ routePattern: "/updates/[id]" }))).toBeNull();
-		expect(contributorScopeDenial(req({ routePattern: undefined }))).toBeNull();
+		expect(contributorScopeDenial(req({ routePattern: undefined, path: "/updates/x" }))).toBeNull();
+	});
+
+	it("refuses an API write when no route resolved", () => {
+		for (const path of ["/_emdash/api/content/x", "//_emdash//api/x", "/_EMDASH/api/x", "/_emdash/api", "/%E0%A4%A"]) {
+			expect(contributorScopeDenial(req({ routePattern: undefined, path }))).not.toBeNull();
+		}
+		expect(contributorScopeDenial(req({ routePattern: undefined, method: "GET" }))).toBeNull();
 	});
 
 	it("leaves MCP to Editors and up", () => {
