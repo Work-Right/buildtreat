@@ -1,19 +1,19 @@
 [
   {
-    "hash": "82bdf6aeccba1d1e90f668eed8e73174de4bf958",
-    "short_hash": "82bdf6a",
-    "author": "Bryan Guffey",
-    "date": "2026-12-06T14:28:33-08:00",
-    "message": "fix(emdash): migration never overwrites a body that is already rich text\n\nRe-running after a completed migration reused the backup and rewrote every\nbody, losing edits made since. Step 3 now skips entries whose current body\nis Portable Text.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 3
-  },
-  {
     "hash": "f49aba61f6f16c924ab3b8482ecc3dcbdb6b1b1b",
     "short_hash": "f49aba6",
     "author": "Bryan Guffey",
     "date": "2026-12-06T14:16:34-08:00",
     "message": "feat(emdash): rich-text bodies with a Builders block for people cards\n\nSections and updates move from a markdown text field to EmDash's rich-text\neditor. A site-local plugin adds \"Builders\" to the slash menu: one\n`@handle (Name) — bio` per line, rendered as people cards with appview\navatars, names and verified handles (Bluesky bio as fallback).\n\n- body.ts renders Portable Text through the live markdown renderer, so pages\n  look as they did; markdown bodies still render during the switch.\n- Builder card code ported from PR #65 (markdown fence + profile loader);\n  cleanHandle moved to a dependency-free handle.ts so the loader works here.\n- Profiles load once per page, cached with the Workers Cache API.\n- One-time migration script: back up, drop and re-create body as\n  portableText (EmDash can't retype TEXT → JSON), write back, republish.\n  Rehearsed in dev: page HTML identical before and after.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 28
+  },
+  {
+    "hash": "4d3e84653638bec650e98885eb779f762e6598ac",
+    "short_hash": "4d3e846",
+    "author": "Bryan Guffey",
+    "date": "2026-12-06T13:34:35-08:00",
+    "message": "feat(emdash): cutover prep — resources, guarded cutover session, runbook (#72)\n\n* feat(emdash): cutover prep — export waitlist, recreate public content, provision resources\n\n- export.ts also exports the waitlist (plugin 0.5 imports it)\n- scripts/emdash/public-content.ts: create + publish the live site's public sections/updates as EmDash entries via an API token (idempotent by title), tested\n- astro.config: EMDASH_STATE_DIR keeps local dev state (rehearsal PII) outside the checkout\n- wrangler.jsonc: ids for the new D1 and SESSION KV (created empty 2026-12-06); workers.dev and preview URLs off so nothing is public before cutover\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* feat(emdash): cutover session, admin-allowlist guard, and runbook\n\n- wrangler.cutover.jsonc + `pnpm cutover:dev`: run the site locally against\n  the real D1 and R2 (remote bindings), so setup, form, import and public\n  content happen before the site is reachable.\n- astro.config.mjs refuses an empty ORGANIZER_DIDS under Workers Builds,\n  cutover:dev and `pnpm deploy` (the first allowed sign-in becomes Admin).\n- cutover-config.test.ts keeps both configs' ids in step.\n- docs/cutover-emdash.md: decisions, day-of steps, verification, rollback.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(emdash): finish half-published content; rename deploy script\n\n- public-content: a same-title draft (create succeeded, publish failed) is\n  now published on re-run instead of skipped forever.\n- `deploy` → `deploy:site`: `pnpm deploy` is pnpm's built-in and would skip\n  the ORGANIZER_DIDS guard.\n- One token scope (`admin`) in both the runbook and the script header.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(emdash): refuse duplicate public titles instead of dropping one\n\nRe-runs match entries by title, so two live rows with one title in a\ncollection would land only once. Checked in --dry-run too.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* docs(emdash): warn that the cutover session writes to the live photo bucket\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* docs(emdash): cutover log, encryption-key + API domain steps, contributors; /organizer redirect\n\n- Runbook: EMDASH_ENCRYPTION_KEY (needed to save plugin secrets) via a\n  .dev.vars symlink locally and --secrets-file at deploy; the domain switch\n  as one Workers domains API call; the 2026-12-06 cutover log.\n- AGENTS.md: the site is live; manual deploy; contributors via EmDash\n  invites (passkey), roles vs the plugin's organizer tier.\n- /organizer → /_emdash/admin for old bookmarks.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 14
   },
   {
     "hash": "5aed4113aea9e19acdf8ccf4994598fc8b2d7cf2",

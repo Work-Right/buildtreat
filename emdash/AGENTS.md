@@ -18,7 +18,7 @@ that the root install never touches. The plugins are private git
 dependencies. From this machine:
 
 ```
-cd emdash && ORGANIZER_DIDS=<did>[,<did>] pnpm deploy:site
+cd emdash && ORGANIZER_DIDS=<did>[,<did>] pnpm deploy:site   # + ~/.config/buildtreat/contributor-dids.txt
 ```
 
 Not `pnpm deploy`, which is pnpm's built-in command. The worker's
@@ -122,18 +122,26 @@ the first request against an empty database.
 - **Who can sign in.** Any atproto account can sign in as a guest; the
   gathering plugin decides what each DID sees. Atmosphere Login, for the
   admin, admits only `ORGANIZER_DIDS` (Bryan's DID). See "Sign-in" below.
-- **Contributors (people who write posts).** Admin → Users → **Invite**, with
-  an email and a role. comail emails the invite (without a configured email
-  provider, the admin shows a link to share instead), and the invitee signs
-  up with a **passkey**. That's EmDash's stock flow: no allowlist, no redeploy.
+- **Contributors (people who write posts)** come in two ways:
+  - **Atmosphere sign-in (the main path):** their DID is on the contributor
+    list, `~/.config/buildtreat/contributor-dids.txt` on the deploy machine
+    (one DID per line, `# handle` comments; never committed: the repo is
+    public and the list says who's attending). `signin-allowlist.mjs` adds
+    it to Atmosphere Login's allowlist with `defaultRole: 20`, so a first
+    sign-in arrives as **Contributor**. The list is fixed at build time:
+    edit the file, then redeploy. `pnpm deploy:site` refuses to build
+    without the file (`CONTRIBUTOR_DIDS=` empty means "none"), so a deploy
+    elsewhere can't silently lock contributors out. Removing a DID and
+    redeploying blocks their next sign-in; also lower or disable them in
+    Admin → Users. Atmosphere asks for `transition:generic` on the consent
+    screen; EmDash never uses it (the session is discarded after sign-in).
+  - **Passkey invite:** Admin → Users → **Invite** with an email and a role
+    (comail sends it, or the admin shows a link). No redeploy.
   - **Contributor** writes and edits their own drafts and uploads media; an
-    Author or above publishes.
-  - **Author** also publishes and deletes their own posts.
-  - Both are below the plugin's organizer tier (Editor and up), so they get
-    only the public view of guest data, and plugin admin routes need Admin.
-  - Atproto sign-in for contributors would need their DIDs in
-    `ORGANIZER_DIDS` and a redeploy per person, which is why invites are
-    the path.
+    Author or above publishes. **Author** also publishes and deletes their
+    own posts. Both are below the plugin's organizer tier (Editor and up),
+    so they get only the public view of guest data, and plugin admin routes
+    need Admin.
 - **`/organizer`** (the old console's address) redirects to `/_emdash/admin`.
 - **Plugins** are git dependencies pinned to merged commits of
   `Work-Right/emdash-plugin-gathering` and `Work-Right/emdash-plugin-comail`.
@@ -206,10 +214,12 @@ Two separate sign-ins:
   ULIDs. Never pass a DID that didn't come from `getGuest()`. Browser
   endpoints `POST /api/register` and `/api/decline` forward to the plugin this
   way: same origin, and a guest session required.
-- **Organizers: Atmosphere Login** (EmDash's) into `/_emdash/admin`, limited to
-  `ORGANIZER_DIDS` (comma-separated env at build time; never committed). It
-  asks for `atproto transition:generic`, which is acceptable for organizers but
-  is why guests don't use it.
+- **Organizers and contributors: Atmosphere Login** (EmDash's) into
+  `/_emdash/admin`, limited to `ORGANIZER_DIDS` (comma-separated env at build
+  time; never committed) plus the contributor list (see Contributors above).
+  It asks for `atproto transition:generic`, which is why guests don't use it.
+  Cutover sessions (`EMDASH_CUTOVER=1`) admit organizers only: on a fresh
+  database the first allowed sign-in becomes Admin.
 - **The shared sign-in sheet** (`$lib/auth/SignInSheet.svelte`) works
   unchanged through `src/shims/atproto-client.ts`, aliased as
   `@svelte-atproto/oauth/client`: `login()` → `/oauth/login`, `logout()` →
