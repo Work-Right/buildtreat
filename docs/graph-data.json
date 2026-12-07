@@ -3420,6 +3420,17 @@
       "created_at": "2026-12-07T13:55:25.631417-08:00",
       "updated_at": "2026-12-07T13:55:25.631417-08:00",
       "metadata_json": "{\"branch\":\"fix/emdash-update-preview\",\"confidence\":85}"
+    },
+    {
+      "id": 312,
+      "change_id": "80cc51fe-6bba-4fd8-8dba-e3bd65f02aa0",
+      "node_type": "action",
+      "title": "standard-site plugin: documents + verified Bluesky cross-posts (PR #79)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-07T14:06:22.293546-08:00",
+      "updated_at": "2026-12-07T14:06:22.293546-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-standard-site\",\"commit\":\"8e37640\",\"confidence\":85}"
     }
   ],
   "edges": [
@@ -6733,6 +6744,17 @@
       "weight": 1.0,
       "rationale": "chosen",
       "created_at": "2026-12-07T13:55:25.683101-08:00"
+    },
+    {
+      "id": 305,
+      "from_node_id": 311,
+      "to_node_id": 312,
+      "from_change_id": "209968ff-332d-4510-922b-29fbe1f3b28b",
+      "to_change_id": "80cc51fe-6bba-4fd8-8dba-e3bd65f02aa0",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Implementation",
+      "created_at": "2026-12-07T14:06:22.308674-08:00"
     }
   ]
 }

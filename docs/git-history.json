@@ -1,19 +1,27 @@
 [
   {
+    "hash": "8e3764084193dd6f8ee00e0ada59cf660cff1772",
+    "short_hash": "8e37640",
+    "author": "Bryan Guffey",
+    "date": "2026-12-07T14:05:52-08:00",
+    "message": "feat(emdash): publish updates to standard.site and cross-post to Bluesky\n\nA site-local native plugin (emdash/src/plugins/standard-site) publishes\nevery public update from @buildersretre.at as a site.standard.document\nunder one site.standard.publication, and cross-posts it to Bluesky unless\nthe update is itself a Bluesky post.\n\nCovers what Bluesky's standard.site integration reads: the post carries\nassociatedRefs verified by the AppView's getEmbedExternalView (rich card,\nlikes, View publication), documents carry description, coverImage,\ntextContent (reading time) and bskyPostRef (Atmosphere activity), and the\npublication carries name, icon (the account avatar), basicTheme and\nshowInDiscover. Pages carry the site.standard <link>s, and\n/.well-known/site.standard.publication answers.\n\nRecords are keyed by a TID derived from the entry's ULID, so writes are\nidempotent; the document path uses the slug, matching the canonical URL.\nUnverified cross-posts retry each minute for a day. Edits never re-post;\nunpublish/delete withdraw both records. The app password lives in\nAdmin → Plugins → standard-site; until set, the plugin does nothing.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 18
+  },
+  {
+    "hash": "1886465fdbea7aea2ccca1fb6d8e5c4f38c83a43",
+    "short_hash": "1886465",
+    "author": "Bryan Guffey",
+    "date": "2026-12-07T13:43:27-08:00",
+    "message": "fix(emdash): Preview renders draft updates instead of a 404\n\nThe update page dropped entries with no publishedAt, so a never-published\ndraft's preview link 404'd. In preview, a draft is dated today, and the\npage is private, no-store and noindex.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 4
+  },
+  {
     "hash": "dfa86e6650ab8bcc34f6c155d95942d6506a2aa9",
     "short_hash": "dfa86e6",
     "author": "Bryan Guffey",
     "date": "2026-12-07T13:21:34-08:00",
     "message": "ci(emdash): build and deploy the EmDash site from Workers Builds\n\nThe buildersretre.at worker (buildtreat-emdash) gets its own Workers\nBuilds config on main, root directory emdash/. scripts/ci-build.sh is the\nbuild command: it lets git fetch the private gathering plugin with a\nread-only token (build secret), installs, runs svelte-kit sync in the\nroot project (the site imports ../src/lib, whose tsconfig extends the\ngenerated .svelte-kit/tsconfig.json), then astro build.\n\npnpm is pinned to 10.33.0 here, as in the root project. Organizer and\ncontributor DIDs come from build variables.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 5
-  },
-  {
-    "hash": "2d3fe0f8f9aa7f04467b121e60a638bb1f187c9d",
-    "short_hash": "2d3fe0f",
-    "author": "Bryan Guffey",
-    "date": "2026-12-07T12:31:40-08:00",
-    "message": "feat(emdash): future-retreats sign-up with EmDash's forms plugin (#76)\n\n* feat(emdash): future-retreats sign-up with EmDash's forms plugin\n\nAdds @emdash-cms/plugin-forms (EmDash's first-party forms plugin) and a\n/future-retreats page where anyone can leave their details to hear about\nthe next retreat, linked from the home footer.\n\n- The page renders the plugin's <Form> in the registration page's frame,\n  restyled with the site's tokens; a missing or paused form shows a line\n  instead of an empty page (lib/future-form.ts).\n- The form definition lives in emdash/seed/future-retreats-form.json and\n  is created per database by scripts/emdash/future-retreats-form.ts\n  (idempotent by slug). No notification addresses are committed.\n- Contributors may call the forms plugin's public submit/definition\n  routes; every other plugin route stays refused below Editor.\n- Checkboxes carry no defaultValue: the plugin records only on/true/1 as\n  checked, so a custom value saved a ticked consent box as false.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* chore: re-trigger checks after GitHub Actions outage\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 17
   },
   {
     "hash": "2d3fe0f8f9aa7f04467b121e60a638bb1f187c9d",

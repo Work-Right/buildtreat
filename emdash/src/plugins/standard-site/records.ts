@@ -47,19 +47,25 @@ const ULID_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
 /**
  * A document's key, derived from the EmDash entry id (a ULID): its
- * millisecond timestamp plus 20 bits of its random part. The same entry
- * always maps to the same key, so every write is an idempotent putRecord
- * and nothing about keys is stored. The cross-post reuses it (keys are per
- * collection), so a retried post can't double up.
+ * millisecond timestamp plus the **low** 20 bits of its random part (the
+ * last four characters). The same entry always maps to the same key, so
+ * every write is an idempotent putRecord and nothing about keys is stored.
+ * The cross-post reuses it (keys are per collection), so a retried post
+ * can't double up.
+ *
+ * Low bits, because monotonic ULIDs minted in one millisecond (a scripted
+ * import) differ only by an increment at the end: the lowest 10 bits become
+ * the TID's clock id and the next 10 the microseconds (mod 1000), so up to
+ * 1000 × 1024 consecutive ids get distinct keys.
  */
 export function entryRkey(entryId: string): string {
 	const id = entryId.toUpperCase();
 	if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id)) throw new Error(`not a ULID: ${entryId}`);
 	let ms = 0n;
 	for (const c of id.slice(0, 10)) ms = ms * 32n + BigInt(ULID_ALPHABET.indexOf(c));
-	let rand = 0;
-	for (const c of id.slice(10, 14)) rand = rand * 32 + ULID_ALPHABET.indexOf(c);
-	return encodeTid(ms * 1000n + BigInt(rand % 1000), (rand >> 10) % 1024);
+	let low = 0;
+	for (const c of id.slice(22)) low = low * 32 + ULID_ALPHABET.indexOf(c);
+	return encodeTid(ms * 1000n + BigInt((low >> 10) % 1000), low & 1023);
 }
 
 export const recordUri = (did: string, collection: string, rkey: string): string => `at://${did}/${collection}/${rkey}`;

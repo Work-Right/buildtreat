@@ -123,6 +123,40 @@ describe("Syncer", () => {
 		expect(w.calls).toContain("put site.standard.document");
 	});
 
+	it("edits refresh only what it published: never creates state, keeps the post ref", async () => {
+		const w = world({ verify: true });
+		const s = new Syncer({ http: w.http, kv: kvStore(), log, appPassword: "pw" }, CFG);
+		expect(await s.refresh(entry)).toBeNull();
+		expect(w.calls).toEqual([]);
+		await s.publish(entry, { crosspost: true });
+		await s.refresh({ ...entry, title: "Edited" });
+		const doc = w.records.get(`site.standard.document/${entryRkey(ID)}`) as { title: string; bskyPostRef?: unknown };
+		expect(doc).toMatchObject({ title: "Edited" });
+		expect(doc.bskyPostRef).toBeDefined();
+		expect(w.calls.filter((c) => c === "put app.bsky.feed.post")).toHaveLength(1);
+	});
+
+	it("doesn't post an update withdrawn while the AppView was verifying it", async () => {
+		const w = world({ verify: false });
+		const kv = kvStore();
+		const s = new Syncer({ http: w.http, kv, log, appPassword: "pw" }, CFG);
+		const st = await s.publish(entry, { crosspost: true });
+		// Verification passes, but the entry is withdrawn during that request.
+		const http = {
+			fetch: async (url: string, init?: RequestInit) => {
+				if (url.includes("getEmbedExternalView")) {
+					await kv.delete(`entry:${ID}`);
+					return new Response(JSON.stringify({ associatedRefs: [{ uri: `at://${CFG.did}/site.standard.document/${entryRkey(ID)}`, cid: "c" }] }));
+				}
+				return w.http.fetch(url, init);
+			},
+		};
+		const s2 = new Syncer({ http, kv, log, appPassword: "pw" }, CFG);
+		await s2.tryCrosspost(entry, st);
+		expect(w.calls).not.toContain("put app.bsky.feed.post");
+		expect(await s2.state(ID)).toBeNull();
+	});
+
 	it("withdraws the document and the cross-post", async () => {
 		const w = world({ verify: true });
 		const s = new Syncer({ http: w.http, kv: kvStore(), log, appPassword: "pw" }, CFG);

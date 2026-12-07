@@ -21,11 +21,18 @@ describe("record keys", () => {
 		const a = entryRkey("01M997A9BHYW1A1YY3FPF12YXA");
 		expect(a).toMatch(/^[234567abcdefghij][234567a-z]{12}$/);
 		expect(entryRkey("01m997a9bhyw1a1yy3fpf12yxa")).toBe(a);
-		expect(entryRkey("01M997A9BHYW1A1YY3FPF12YXB")).toBe(a); // same ms + first random chars
-		expect(entryRkey("01M997A9BHZW1A1YY3FPF12YXA")).not.toBe(a);
+		expect(entryRkey("01M997A9BHYW1A1YY3FPF12YXB")).not.toBe(a); // monotonic neighbour, same ms
+		expect(entryRkey("01M997A9BJYW1A1YY3FPF12YXA")).not.toBe(a); // another millisecond
 		expect(publicationRkey()).toBe(publicationRkey());
 		expect(publicationUri(DID)).toBe(`at://${DID}/site.standard.publication/${publicationRkey()}`);
 		expect(documentUri(DID, "01M997A9BHYW1A1YY3FPF12YXA")).toBe(`at://${DID}/site.standard.document/${a}`);
+	});
+
+	it("keeps a run of monotonic ULIDs from one millisecond apart", () => {
+		const keys = new Set<string>();
+		const enc = (n: number) => [15, 10, 5, 0].map((b) => "0123456789ABCDEFGHJKMNPQRSTVWXYZ"[(n >> b) & 31]).join("");
+		for (let n = 0; n < 5000; n++) keys.add(entryRkey(`01M997A9BH000000000000${enc(n)}`));
+		expect(keys.size).toBe(5000);
 	});
 
 	it("refuses an id that isn't a ULID", () => {

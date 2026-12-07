@@ -34,8 +34,9 @@ entry's slug (the ULID when there's none, as EmDash's loader does).
 ## Keys
 
 - Records are keyed by `entryRkey(ULID)`, a deterministic TID from the
-  entry's ULID, so every write is an idempotent `putRecord`; the document and
-  the post share the rkey.
+  entry's ULID (its millisecond plus the random part's low 20 bits, so
+  monotonic ULIDs from one millisecond stay distinct). Every write is an
+  idempotent `putRecord`; the document and the post share the rkey.
 - On the page, `entry.id` is the **slug**; the ULID is `entry.data.id`.
   Hooks get the ULID as `content.id` and the slug as `content.slug`.
 
@@ -45,14 +46,20 @@ entry's slug (the ULID when there's none, as EmDash's loader does).
    publication, put the document, record the entry state as `pending` (or
    `skipped: bluesky-post`), then `tryCrosspost`.
 2. `tryCrosspost`: ask the AppView to verify the page; on success put the post
-   (with refs and thumb), mark `posted`, and re-put the document with
-   `bskyPostRef` (Leaflet's order). Not verified yet → stay `pending`; the
+   (with refs and thumb), re-put the document with `bskyPostRef` (Leaflet's
+   order), then mark `posted`. Not verified yet → stay `pending`; the
    `crosspost-retry` cron (every minute, scheduled only while something is
    pending) tries again, and after 24 h it gives up as `failed`.
-3. `content:afterSave` on a live update re-puts the document only. An update
-   live before the plugin existed is `skipped: backfill` (no cross-post).
-4. `content:afterUnpublish` / `afterDelete` delete the document and the
-   cross-post.
+3. `content:afterSave` on a live update re-puts the document (`refresh`),
+   only for entries already published here. It never creates state: EmDash
+   runs `afterPublish` deferred, so a state written here could beat it and
+   skip the first cross-post. Updates live before the plugin get documents
+   (`skipped: backfill`, no cross-post) from the `backfill` route.
+4. `content:afterUnpublish` / `afterDelete` drop the state and delete the
+   document and the cross-post (always both; deleting a missing record is a
+   no-op). `tryCrosspost` re-reads the state after verifying and after
+   posting, and takes back its own writes if the entry was withdrawn
+   meanwhile.
 5. A post is never re-posted on edits: state lives in plugin KV
    (`entry:<ULID>`).
 

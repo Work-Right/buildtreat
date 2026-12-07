@@ -32,13 +32,13 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export function createPlugin(cfg: SiteConfig) {
 	const ours = (collection: string) => collection === cfg.collection;
 
-	/** A published, live entry: put its document (and queue the first cross-post). */
-	const publish = async (ctx: PluginContext, content: Record<string, unknown>, crosspost: boolean) => {
+	/** A newly published entry: put its document and queue the first cross-post. */
+	const publish = async (ctx: PluginContext, content: Record<string, unknown>) => {
 		const s = await syncerFor(ctx, cfg);
 		const entry = toEntry(content);
 		if (!s || !entry) return;
 		try {
-			await s.publish(entry, { crosspost });
+			await s.publish(entry, { crosspost: true });
 			await scheduleRetry(ctx, s);
 		} catch (e) {
 			ctx.log.error("standard-site: publish failed", { id: entry.id, error: errorText(e) });
@@ -66,16 +66,26 @@ export function createPlugin(cfg: SiteConfig) {
 			"content:afterPublish": {
 				timeout: 30_000,
 				handler: async (event, ctx) => {
-					if (ours(event.collection)) await publish(ctx, event.content, true);
+					if (ours(event.collection)) await publish(ctx, event.content);
 				},
 			},
-			// Edits to a live update refresh its document. An update published
-			// before this plugin is treated like the backfill: no cross-post.
+			// Edits to a live update refresh its document. Only entries already
+			// published here: afterPublish runs deferred, so creating state here
+			// could beat it and skip the first cross-post. Updates live before
+			// the plugin come in through the backfill route.
 			"content:afterSave": {
 				timeout: 30_000,
 				handler: async (event, ctx) => {
 					const c = event.content;
-					if (ours(event.collection) && c.status === "published" && !c.draftRevisionId) await publish(ctx, c, false);
+					if (!ours(event.collection) || c.status !== "published" || c.draftRevisionId) return;
+					const s = await syncerFor(ctx, cfg);
+					const entry = toEntry(c);
+					if (!s || !entry) return;
+					try {
+						await s.refresh(entry);
+					} catch (e) {
+						ctx.log.error("standard-site: refresh failed", { id: entry.id, error: errorText(e) });
+					}
 				},
 			},
 			"content:afterUnpublish": {

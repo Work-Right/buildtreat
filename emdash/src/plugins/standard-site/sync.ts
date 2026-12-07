@@ -197,6 +197,20 @@ export class Syncer {
 		return s;
 	}
 
+	/**
+	 * An edit to a live update: re-put its document, keeping any cross-post
+	 * ref. Only for entries this plugin already published; it never creates
+	 * state, so it can't race `afterPublish` (which EmDash runs deferred)
+	 * into skipping the first cross-post. Updates live before the plugin
+	 * get their documents from the backfill.
+	 */
+	async refresh(entry: Entry): Promise<EntryState | null> {
+		const s = await this.state(entry.id);
+		if (!s) return null;
+		await this.putDocument(entry, await this.cover(entry.body), s.postRef);
+		return s;
+	}
+
 	/** One attempt: post if the AppView verifies the page now; else stay pending (or fail past the window). */
 	async tryCrosspost(entry: Entry, s: EntryState, cover?: Blob): Promise<EntryState> {
 		if (s.postState !== "pending") return s;
@@ -209,26 +223,42 @@ export class Syncer {
 			this.ctx.log.error("standard-site: cross-post gave up (the AppView never verified the page)", { id: entry.id, url });
 			return failed;
 		}
+		// Verification takes a network round trip: an unpublish may have
+		// withdrawn the entry meanwhile.
+		const current = await this.state(entry.id);
+		if (current?.postState !== "pending") return current ?? s;
 		const thumb = cover ?? (await this.cover(entry.body));
 		const postRef = await this.client.putRecord(
 			POST_NSID,
 			entryRkey(entry.id),
 			buildPost({ url, title: entry.title, body: entry.body, createdAt: this.now().toISOString(), thumb, associatedRefs: refs }),
 		);
+		await this.putDocument(entry, thumb, postRef);
+		// Withdrawn while posting: take back what this attempt wrote.
+		if ((await this.state(entry.id))?.postState !== "pending") {
+			await this.removeRecords(entry.id);
+			return s;
+		}
 		const posted: EntryState = { postState: "posted", since: this.now().toISOString(), postRef };
 		await this.setState(entry.id, posted);
-		await this.putDocument(entry, thumb, postRef);
 		this.ctx.log.info("standard-site: cross-posted", { id: entry.id, post: postRef.uri });
 		return posted;
 	}
 
-	/** Remove an update's document and cross-post (unpublish or delete). */
+	/**
+	 * Remove an update's document and cross-post (unpublish or delete). The
+	 * post is deleted even with no recorded ref, in case a cross-post was
+	 * mid-flight; deleting a missing record is a no-op on the PDS.
+	 */
 	async withdraw(entryId: string): Promise<void> {
+		await this.ctx.kv.delete(stateKey(entryId));
+		await this.removeRecords(entryId);
+	}
+
+	private async removeRecords(entryId: string): Promise<void> {
 		const rkey = entryRkey(entryId);
 		await this.client.deleteRecord(DOCUMENT_NSID, rkey);
-		const s = await this.state(entryId);
-		if (s?.postRef) await this.client.deleteRecord(POST_NSID, rkey);
-		await this.ctx.kv.delete(stateKey(entryId));
+		await this.client.deleteRecord(POST_NSID, rkey);
 	}
 
 	/** Entries still waiting to cross-post. */
