@@ -1,0 +1,49 @@
+{
+	"name": "Future retreats",
+	"slug": "future-retreats",
+	"pages": [
+		{
+			"fields": [
+				{ "id": "name", "type": "text", "label": "Your name", "name": "name", "required": true, "width": "half", "validation": { "maxLength": 200 } },
+				{ "id": "email", "type": "email", "label": "Email", "name": "email", "required": true, "width": "half", "validation": { "maxLength": 320 } },
+				{
+					"id": "handle",
+					"type": "text",
+					"label": "Atmosphere handle",
+					"name": "handle",
+					"placeholder": "you.bsky.social",
+					"required": false,
+					"width": "full",
+					"validation": { "maxLength": 253 }
+				},
+				{
+					"id": "building",
+					"type": "textarea",
+					"label": "What are you building?",
+					"name": "building",
+					"helpText": "Optional — a line or two helps us plan who to bring together.",
+					"required": false,
+					"width": "full",
+					"validation": { "maxLength": 1000 }
+				},
+				{
+					"id": "consent",
+					"type": "checkbox",
+					"label": "Email me when the next retreat is announced.",
+					"name": "consent",
+					"required": true,
+					"width": "full"
+				}
+			]
+		}
+	],
+	"settings": {
+		"confirmationMessage": "You’re on the list. We’ll email you when the next retreat is announced.",
+		"notifyEmails": [],
+		"digestEnabled": false,
+		"digestHour": 16,
+		"retentionDays": 0,
+		"spamProtection": "honeypot",
+		"submitLabel": "Keep me posted"
+	}
+}

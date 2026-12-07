@@ -28,6 +28,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
 		routePattern: context.routePattern,
 		collection: typeof context.params.collection === "string" ? context.params.collection : undefined,
 		role: context.locals.user?.role,
+		pluginId: typeof context.params.pluginId === "string" ? context.params.pluginId : undefined,
+		pluginPath: typeof context.params.path === "string" ? context.params.path : undefined,
 	});
 	if (denial) return Response.json({ error: { code: "FORBIDDEN", message: denial } }, { status: 403 });
 	return next();

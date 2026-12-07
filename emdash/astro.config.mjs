@@ -5,6 +5,7 @@ import react from "@astrojs/react";
 import svelte from "@astrojs/svelte";
 import { d1, r2 } from "@emdash-cms/cloudflare";
 import { atproto } from "@emdash-cms/auth-atproto";
+import { formsPlugin } from "@emdash-cms/plugin-forms";
 import { comailEmail } from "@work-right/emdash-plugin-comail";
 import { gatheringPlugin } from "@work-right/emdash-plugin-gathering";
 import { defineConfig } from "astro/config";
@@ -51,6 +52,9 @@ export default defineConfig({
 				// verified DID as the caller id to the plugin, in-process only.
 				gatheringPlugin({ siteGuests: true }),
 				comailEmail({ from: "hello@buildersretre.at", categories: { gathering: "broadcast" } }),
+				// EmDash's own forms plugin: public sign-up forms (the future-retreats list on
+				// /future-retreats). Submissions are readable by Editors and up only.
+				formsPlugin({ defaultSpamProtection: "honeypot" }),
 				// The Builders block in the rich-text editor (src/plugins/builders.ts).
 				{
 					id: "builders",

@@ -9,7 +9,10 @@
  *   and folders to Editors);
  * - sign-in and credentials (`auth/`: self-service, plus flows that run
  *   before anyone is signed in);
- * - visitor comments, which have their own rules.
+ * - visitor comments, which have their own rules;
+ * - the forms plugin's two public routes (`submit`, `definition`), which any
+ *   visitor may call: a signed-in Contributor filling in a public form isn't
+ *   writing content.
  * Everything else fails closed: a route that edits content by another key
  * (`revisions/[revisionId]/restore`, MCP) or one a future EmDash adds is
  * refused rather than trusted. Reads stay open; the admin needs them.
@@ -34,6 +37,12 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 /** Non-collection write routes open below Editor (route-pattern prefixes, or exact). */
 const OPEN_ROUTES = ["/_emdash/api/auth/", "/_emdash/api/media", "/_emdash/api/comments/"];
 
+/** EmDash's plugin route and the plugin routes on it open below Editor (exact `pluginId` → paths). */
+const PLUGIN_ROUTE = "/_emdash/api/plugins/[pluginid]/[...path]";
+const OPEN_PLUGIN_ROUTES: Readonly<Record<string, ReadonlySet<string>>> = {
+	"emdash-forms": new Set(["submit", "definition"]),
+};
+
 const isOpen = (route: string) =>
 	OPEN_ROUTES.some((open) => (open.endsWith("/") ? route.startsWith(open) : route === open || route.startsWith(`${open}/`)));
 
@@ -47,10 +56,13 @@ export interface ScopeRequest {
 	collection: string | undefined;
 	/** The signed-in user's role level, or undefined when nobody is signed in. */
 	role: number | undefined;
+	/** The decoded `pluginId` and `path` params, on EmDash's plugin route. */
+	pluginId?: string;
+	pluginPath?: string;
 }
 
 /** Why the request is refused, or null when it may go on to EmDash. */
-export function contributorScopeDenial({ method, path, routePattern, collection, role }: ScopeRequest): string | null {
+export function contributorScopeDenial({ method, path, routePattern, collection, role, pluginId, pluginPath }: ScopeRequest): string | null {
 	if (role === undefined || role >= EDITOR_ROLE) return null;
 	if (SAFE_METHODS.has(method.toUpperCase())) return null;
 	if (routePattern === undefined) {
@@ -60,6 +72,7 @@ export function contributorScopeDenial({ method, path, routePattern, collection,
 	const route = routePattern.toLowerCase();
 	if (!route.startsWith(API)) return null;
 	if (isOpen(route)) return null;
+	if (route === PLUGIN_ROUTE && pluginId !== undefined && pluginPath !== undefined && Object.hasOwn(OPEN_PLUGIN_ROUTES, pluginId) && OPEN_PLUGIN_ROUTES[pluginId]!.has(pluginPath)) return null;
 	if (collection !== undefined && CONTRIBUTOR_COLLECTIONS.has(collection)) return null;
 	return DENIED;
 }

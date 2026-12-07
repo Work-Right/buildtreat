@@ -45,6 +45,19 @@ describe("contributorScopeDenial", () => {
 		expect(write("/_emdash/api/some-future-route")).not.toBeNull();
 	});
 
+	it("lets anyone use the forms plugin's public routes, and nothing else of it", () => {
+		const plugin = (pluginId: string, pluginPath: string) =>
+			contributorScopeDenial(req({ routePattern: "/_emdash/api/plugins/[pluginId]/[...path]", collection: undefined, pluginId, pluginPath }));
+		expect(plugin("emdash-forms", "submit")).toBeNull();
+		expect(plugin("emdash-forms", "definition")).toBeNull();
+		expect(plugin("emdash-forms", "forms/create")).not.toBeNull();
+		expect(plugin("emdash-forms", "submissions/export")).not.toBeNull();
+		expect(plugin("emdash-forms", "submit/")).not.toBeNull();
+		expect(plugin("gathering", "submit")).not.toBeNull();
+		// The params count only on the plugin route itself.
+		expect(contributorScopeDenial(req({ routePattern: "/_emdash/api/mcp", collection: undefined, pluginId: "emdash-forms", pluginPath: "submit" }))).not.toBeNull();
+	});
+
 	it("leaves reads, anonymous requests and the open writes alone", () => {
 		expect(contributorScopeDenial(req({ method: "GET" }))).toBeNull();
 		expect(contributorScopeDenial(req({ method: "head" }))).toBeNull();

@@ -3288,6 +3288,28 @@
       "created_at": "2026-12-06T17:13:09.063753-08:00",
       "updated_at": "2026-12-06T17:13:09.063753-08:00",
       "metadata_json": "{\"branch\":\"feat/emdash-contributor-scope\",\"commit\":\"e49948a\",\"confidence\":90}"
+    },
+    {
+      "id": 300,
+      "change_id": "f89e77b8-3d78-4731-a179-4f5faff27eac",
+      "node_type": "outcome",
+      "title": "Contributor Updates-only scope live (version 6af2067b)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T17:48:18.943695-08:00",
+      "updated_at": "2026-12-06T17:48:18.943695-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-contributor-scope\",\"commit\":\"86f05ef\",\"confidence\":90}"
+    },
+    {
+      "id": 301,
+      "change_id": "e14c4452-69d2-4dda-8364-08a63864bce8",
+      "node_type": "goal",
+      "title": "EmDash: forms plugin for future-retreat interest signups",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-07T11:09:57.464207-08:00",
+      "updated_at": "2026-12-07T11:09:57.464207-08:00",
+      "metadata_json": "{\"branch\":\"sesh/find-plugin-for-emdash-forms\",\"confidence\":85,\"prompt\":\"Can we find a plugin that works with emdash that does forms so we can have folks submit their interest for future retreats, to effectively sign up for updates, and set that up?\"}"
     }
   ],
   "edges": [
@@ -6491,6 +6513,17 @@
       "weight": 1.0,
       "rationale": "Bryan asked to limit contributors to Updates",
       "created_at": "2026-12-06T17:13:09.075445-08:00"
+    },
+    {
+      "id": 295,
+      "from_node_id": 299,
+      "to_node_id": 300,
+      "from_change_id": "eb8eed15-e575-4e92-a94f-4478a7431b3b",
+      "to_change_id": "f89e77b8-3d78-4731-a179-4f5faff27eac",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Deployed",
+      "created_at": "2026-12-06T17:48:20.653668-08:00"
     }
   ]
 }
