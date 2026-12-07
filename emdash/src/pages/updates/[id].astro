@@ -7,6 +7,8 @@ import { getGuest } from "../../lib/guest/guest";
 import { loadProfilesFor } from "../../lib/builder-profiles";
 import { callGathering } from "../../lib/plugin";
 import { type GatheringSections, invitedPost, updatePosts } from "../../lib/site-data";
+import { STANDARD_SITE } from "../../plugins/standard-site/config";
+import { documentUri } from "../../plugins/standard-site/records";
 
 /**
  * One update on its own page, linked from the posts stream. A public update
@@ -68,5 +70,8 @@ const description = post.update.html
 	canonical={`${Astro.url.origin}/updates/${encodeURIComponent(canonicalId)}`}
 >
 	{!isPublic && <meta slot="head" name="robots" content="noindex" />}
+	{/* The update's standard.site document (src/plugins/standard-site/): Bluesky's link cards find it here. */}
+	{/* Keyed by the ULID (`entry.data.id`); `entry.id` is the slug. */}
+	{isPublic && entry && typeof entry.data.id === "string" && <link slot="head" rel="site.standard.document" href={documentUri(STANDARD_SITE.did, entry.data.id)} />}
 	<UpdatePage post={post} />
 </Base>

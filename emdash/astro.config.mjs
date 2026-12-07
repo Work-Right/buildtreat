@@ -12,6 +12,8 @@ import { defineConfig } from "astro/config";
 import emdash from "emdash/astro";
 
 import { CONTRIBUTOR_ROLE, signinAllowlist } from "./signin-allowlist.mjs";
+import { STANDARD_SITE } from "./src/plugins/standard-site/config.ts";
+import { standardSitePlugin } from "./src/plugins/standard-site/descriptor.ts";
 
 /**
  * Atmosphere sign-in (the admin's atproto login): organizers plus contributor
@@ -63,6 +65,13 @@ export default defineConfig({
 					format: "native",
 					options: {},
 				},
+				// Public updates → standard.site records + a Bluesky cross-post, from the
+				// site's own account (src/plugins/standard-site/). App password: Admin →
+				// Plugins → standard-site.
+				standardSitePlugin(
+					STANDARD_SITE,
+					fileURLToPath(new URL("./src/plugins/standard-site/index.ts", import.meta.url)),
+				),
 			],
 		}),
 	],

@@ -1,0 +1,243 @@
+/**
+ * Keeps the publisher's repo in step with the site's public updates.
+ *
+ * - Publish or edit a live update → put the publication (when it changed)
+ *   and the update's document. A first publish also queues its cross-post.
+ * - Cross-post: only once the AppView verifies the page against the document
+ *   (`verifiedRefs`); then the post goes out with those refs and the document
+ *   gets its `bskyPostRef`. Until then it waits for the retry cron (every
+ *   minute, for up to a day), never posting an unverified card.
+ * - Unpublish or delete → delete the document and the cross-post.
+ *
+ * Per-entry state lives in plugin KV under `entry:<id>`.
+ */
+import { type Account, type Fetcher, PdsClient, type SessionStore, verifiedRefs } from "./atproto";
+import {
+	buildDocument,
+	buildPost,
+	buildPublication,
+	DOCUMENT_NSID,
+	documentUri,
+	entryRkey,
+	firstImagePath,
+	isBlueskyPost,
+	POST_NSID,
+	PUBLICATION_NSID,
+	publicationRkey,
+	publicationUri,
+	type Blob,
+	type StrongRef,
+	updatePath,
+} from "./records";
+import type { Body } from "../../lib/body";
+
+export interface SiteConfig {
+	siteUrl: string;
+	name: string;
+	description: string;
+	/** The publisher account (the site's own Bluesky account). */
+	did: string;
+	pds: string;
+	collection: string;
+	/** Fallback cover and card thumbnail, a path on the site (under 1 MB). */
+	defaultCover: string;
+}
+
+export interface SyncContext {
+	http: Fetcher;
+	kv: SessionStore & { list(prefix?: string): Promise<Array<{ key: string; value: unknown }>> };
+	log: { info(m: string, d?: unknown): void; warn(m: string, d?: unknown): void; error(m: string, d?: unknown): void };
+	appPassword: string;
+	now?: () => Date;
+}
+
+export type PostState = "pending" | "posted" | "skipped" | "failed";
+
+export interface EntryState {
+	postState: PostState;
+	/** When the cross-post was queued (pending) or settled. */
+	since: string;
+	postRef?: StrongRef;
+	reason?: string;
+}
+
+/** An update as the hooks see it (fields may sit on the item or under `data`). */
+export interface Entry {
+	/** The EmDash ULID: the records' key. */
+	id: string;
+	/** The page's address segment: the slug, or the ULID when there is none (as EmDash's loader does). */
+	slug: string;
+	title: string;
+	body: Body;
+	publishedAt: string;
+	updatedAt?: string;
+}
+
+/** How long a cross-post waits for the AppView before giving up. */
+export const CROSSPOST_WINDOW_MS = 24 * 60 * 60 * 1000;
+const MAX_IMAGE = 1_000_000;
+const PUBLICATION_KEY = "state:publication";
+const stateKey = (id: string) => `entry:${id}`;
+
+export function toEntry(content: Record<string, unknown>): Entry | null {
+	const data = (content.data && typeof content.data === "object" ? content.data : {}) as Record<string, unknown>;
+	const pick = (k: string) => content[k] ?? data[k];
+	const id = pick("id");
+	const title = pick("title");
+	const publishedAt = pick("publishedAt") ?? pick("published_at");
+	if (typeof id !== "string" || typeof title !== "string") return null;
+	const updatedAt = pick("updatedAt") ?? pick("updated_at");
+	const slug = pick("slug");
+	return {
+		id,
+		slug: typeof slug === "string" && slug ? slug : id,
+		title,
+		body: pick("body") as Body,
+		publishedAt: typeof publishedAt === "string" ? publishedAt : new Date().toISOString(),
+		...(typeof updatedAt === "string" ? { updatedAt } : {}),
+	};
+}
+
+export class Syncer {
+	readonly client: PdsClient;
+	private readonly now: () => Date;
+
+	constructor(
+		private readonly ctx: SyncContext,
+		private readonly cfg: SiteConfig,
+	) {
+		const account: Account = { pds: cfg.pds, did: cfg.did, appPassword: ctx.appPassword };
+		this.client = new PdsClient(ctx.http, ctx.kv, account);
+		this.now = ctx.now ?? (() => new Date());
+	}
+
+	pageUrl(entry: Entry): string {
+		return `${this.cfg.siteUrl}${updatePath(entry.slug)}`;
+	}
+
+	/** The publication, re-put only when its record changed. The icon is the account's avatar blob. */
+	async ensurePublication(): Promise<void> {
+		const profile = await this.client.getRecord<{ avatar?: Blob }>("app.bsky.actor.profile", "self");
+		const record = buildPublication({
+			siteUrl: this.cfg.siteUrl,
+			name: this.cfg.name,
+			description: this.cfg.description,
+			...(profile?.value.avatar ? { icon: profile.value.avatar } : {}),
+		});
+		const json = JSON.stringify(record);
+		if ((await this.ctx.kv.get<string>(PUBLICATION_KEY)) === json) return;
+		await this.client.putRecord(PUBLICATION_NSID, publicationRkey(), record);
+		await this.ctx.kv.set(PUBLICATION_KEY, json);
+	}
+
+	/** An image on the site as a blob in the publisher's repo, cached by path. */
+	private async imageBlob(path: string): Promise<Blob | null> {
+		const key = `blob:${path}`;
+		const cached = await this.ctx.kv.get<Blob>(key);
+		if (cached) return cached;
+		const res = await this.ctx.http.fetch(`${this.cfg.siteUrl}${path}`);
+		if (!res.ok) return null;
+		const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+		const bytes = await res.arrayBuffer();
+		if (!type.startsWith("image/") || bytes.byteLength > MAX_IMAGE) return null;
+		const blob = await this.client.uploadBlob(bytes, type);
+		await this.ctx.kv.set(key, blob);
+		return blob;
+	}
+
+	/** The update's first image, else the site's cover. Never fails the sync. */
+	async cover(body: Body): Promise<Blob | undefined> {
+		for (const path of [firstImagePath(body), this.cfg.defaultCover]) {
+			if (!path) continue;
+			try {
+				const blob = await this.imageBlob(path);
+				if (blob) return blob;
+			} catch (e) {
+				this.ctx.log.warn("standard-site: cover image skipped", { path, error: String(e) });
+			}
+		}
+		return undefined;
+	}
+
+	async state(entryId: string): Promise<EntryState | null> {
+		return this.ctx.kv.get<EntryState>(stateKey(entryId));
+	}
+
+	private async setState(entryId: string, s: EntryState): Promise<void> {
+		await this.ctx.kv.set(stateKey(entryId), s);
+	}
+
+	private async putDocument(entry: Entry, cover: Blob | undefined, postRef?: StrongRef): Promise<StrongRef> {
+		return this.client.putRecord(
+			DOCUMENT_NSID,
+			entryRkey(entry.id),
+			buildDocument({ did: this.cfg.did, path: updatePath(entry.slug), title: entry.title, body: entry.body, publishedAt: entry.publishedAt, updatedAt: entry.updatedAt, coverImage: cover, bskyPostRef: postRef }),
+		);
+	}
+
+	/**
+	 * Publish (or refresh) an update's document. `crosspost: false` (the
+	 * backfill) publishes the document without ever cross-posting it.
+	 */
+	async publish(entry: Entry, opts: { crosspost: boolean }): Promise<EntryState> {
+		await this.ensurePublication();
+		const cover = await this.cover(entry.body);
+		let s = await this.state(entry.id);
+		await this.putDocument(entry, cover, s?.postRef);
+		if (!s) {
+			const at = this.now().toISOString();
+			s = !opts.crosspost
+				? { postState: "skipped", since: at, reason: "backfill" }
+				: isBlueskyPost(entry.body)
+					? { postState: "skipped", since: at, reason: "bluesky-post" }
+					: { postState: "pending", since: at };
+			await this.setState(entry.id, s);
+		}
+		if (s.postState === "pending") s = await this.tryCrosspost(entry, s, cover);
+		return s;
+	}
+
+	/** One attempt: post if the AppView verifies the page now; else stay pending (or fail past the window). */
+	async tryCrosspost(entry: Entry, s: EntryState, cover?: Blob): Promise<EntryState> {
+		if (s.postState !== "pending") return s;
+		const url = this.pageUrl(entry);
+		const refs = await verifiedRefs(this.ctx.http, url, documentUri(this.cfg.did, entry.id));
+		if (!refs) {
+			if (this.now().getTime() - Date.parse(s.since) <= CROSSPOST_WINDOW_MS) return s;
+			const failed: EntryState = { postState: "failed", since: this.now().toISOString(), reason: "not verified within a day" };
+			await this.setState(entry.id, failed);
+			this.ctx.log.error("standard-site: cross-post gave up (the AppView never verified the page)", { id: entry.id, url });
+			return failed;
+		}
+		const thumb = cover ?? (await this.cover(entry.body));
+		const postRef = await this.client.putRecord(
+			POST_NSID,
+			entryRkey(entry.id),
+			buildPost({ url, title: entry.title, body: entry.body, createdAt: this.now().toISOString(), thumb, associatedRefs: refs }),
+		);
+		const posted: EntryState = { postState: "posted", since: this.now().toISOString(), postRef };
+		await this.setState(entry.id, posted);
+		await this.putDocument(entry, thumb, postRef);
+		this.ctx.log.info("standard-site: cross-posted", { id: entry.id, post: postRef.uri });
+		return posted;
+	}
+
+	/** Remove an update's document and cross-post (unpublish or delete). */
+	async withdraw(entryId: string): Promise<void> {
+		const rkey = entryRkey(entryId);
+		await this.client.deleteRecord(DOCUMENT_NSID, rkey);
+		const s = await this.state(entryId);
+		if (s?.postRef) await this.client.deleteRecord(POST_NSID, rkey);
+		await this.ctx.kv.delete(stateKey(entryId));
+	}
+
+	/** Entries still waiting to cross-post. */
+	async pending(): Promise<string[]> {
+		const rows = await this.ctx.kv.list("entry:");
+		return rows.filter((r) => (r.value as EntryState | null)?.postState === "pending").map((r) => r.key.slice("entry:".length));
+	}
+
+	publicationUri(): string {
+		return publicationUri(this.cfg.did);
+	}
+}

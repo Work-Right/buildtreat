@@ -7,6 +7,8 @@ import { loadProfilesFor } from "../lib/builder-profiles";
 import { callGathering } from "../lib/plugin";
 import { type GatheringAttendee, type GatheringSections, publicSiteData, withGathering } from "../lib/site-data";
 import { type MeLike, statusView } from "../lib/status";
+import { STANDARD_SITE } from "../plugins/standard-site/config";
+import { publicationUri } from "../plugins/standard-site/records";
 
 // Published entries only (drafts never reach the public query).
 const [sections, updates] = await Promise.all([
@@ -68,5 +70,6 @@ const status = statusView(guest, me);
 ---
 
 <Base title={site.preview.title} description={site.preview.description} image={site.preview.image}>
+	<link slot="head" rel="site.standard.publication" href={publicationUri(STANDARD_SITE.did)} />
 	<RetreatPage client:load site={site} signedIn={guest !== null} canSignIn status={status} />
 </Base>
