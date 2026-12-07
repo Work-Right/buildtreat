@@ -12,10 +12,28 @@ SvelteKit site in `src/` is still deployed as `atmospheric-builders-retreat`,
 but has no domain; its D1 is the archive. The cutover runbook and log are in
 `docs/cutover-emdash.md`.
 
-**Deploying is manual for now.** Workers Builds builds only the repo root, and
-this folder has its own `pnpm-workspace.yaml`, so it's a separate pnpm root
-that the root install never touches. The plugins are private git
-dependencies. From this machine:
+**Deploys: Workers Builds on push to `main`.** The `buildtreat-emdash`
+worker has its own Workers Builds config (root directory `emdash`, branch
+`main`), separate from the old SvelteKit worker's:
+- **Build command** `bash scripts/ci-build.sh`; **deploy command**
+  `pnpm exec wrangler deploy`. pnpm is pinned by `packageManager` here.
+- **Build variables:** `SKIP_DEPENDENCY_INSTALL=1` (the script installs);
+  `ORGANIZER_DIDS`; `CONTRIBUTOR_DIDS` (secret, comma-separated: the same
+  DIDs as the local file, which can't be in a public repo); and
+  `GATHERING_REPO_TOKEN` (secret: a fine-grained GitHub token, Contents
+  read-only on `Work-Right/emdash-plugin-gathering` only).
+- **`ci-build.sh`** lets git clone that one private repo with the token,
+  installs, installs the root project and runs `svelte-kit sync` (the site
+  imports `../src/lib`, whose tsconfig extends the generated
+  `.svelte-kit/tsconfig.json`), then `astro build`. `WORKERS_CI` makes the
+  build refuse to run without organizers.
+- **Changing contributors** means editing the `CONTRIBUTOR_DIDS` build
+  secret (`cf builds workers edit`) and redeploying, as well as the local
+  file. When the token expires, builds fail on the plugin clone.
+- Status: `cf builds list buildtreat-emdash` / `cf builds logs <uuid>`.
+
+A manual deploy from this machine still works, with the local contributor
+file:
 
 ```
 cd emdash && ORGANIZER_DIDS=<did>[,<did>] pnpm deploy:site   # + ~/.config/buildtreat/contributor-dids.txt
