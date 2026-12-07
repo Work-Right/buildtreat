@@ -78,8 +78,11 @@ the first request against an empty database.
   by id or slug, else (signed in) an invite-only update from the plugin. Day
   labels and tags come from the stream's own builders (`updatePosts`,
   `invitedPost`). Invite-only pages are `noindex` and `private, no-store`;
-  anything unseen is a 404. Not ported: the standard.site `<link>`s (live
-  updates publish to standard.site; the EmDash site doesn't yet).
+  anything unseen is a 404. The admin's **Preview** (a signed `_preview`
+  token) renders the draft; an unpublished one is dated today, and a preview
+  is always `private, no-store` and `noindex`. Not ported: the standard.site
+  `<link>`s (live updates publish to standard.site; the EmDash site doesn't
+  yet).
 - **Caching:** the home is never route-cached. Astro's route cache keys by
   URL alone and answers before the page renders, so a cached anonymous home
   would reach signed-in guests too. It is `private, no-store` for everyone.
