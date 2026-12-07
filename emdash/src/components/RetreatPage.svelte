@@ -123,6 +123,7 @@
 		<p class="foot">
 			{retreat.organizerLead} (<a href={retreat.organizerLink}>@{retreat.organizerHandle}</a>) {retreat.organizerTail}
 		</p>
+		<p class="foot future">{siteHome.futureLead} <a href="/future-retreats">{siteHome.futureLink}</a></p>
 	</footer>
 </div>
 
@@ -212,6 +213,11 @@
 			column-gap: calc(var(--space-5) * 1.5);
 			align-items: start;
 		}
+	}
+	/* The second line is a sentence, not another ledger row: no rule above it. */
+	.foot.future {
+		border-top: 0;
+		padding-top: var(--space-1);
 	}
 	@media (min-width: 1180px) {
 		.site-foot .foot {

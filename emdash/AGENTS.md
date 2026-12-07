@@ -150,7 +150,8 @@ the first request against an empty database.
     so they get only the public view of guest data, and plugin admin routes
     need Admin.
 - **`/organizer`** (the old console's address) redirects to `/_emdash/admin`.
-- **Plugins** are git dependencies pinned to merged commits of
+- **Plugins:** EmDash's forms plugin is an npm package, pinned exactly (see
+  "Future-retreats list"). The others are git dependencies pinned to merged commits of
   `Work-Right/emdash-plugin-gathering` and `Work-Right/emdash-plugin-comail`.
   Both repos are private, so a deploy needs Workers Builds access to them, or
   needs them public. That's a cutover prerequisite.
@@ -164,6 +165,7 @@ the first request against an empty database.
 |---|---|
 | `seed/seed.json` | EmDash seed: site settings and the two public collections. |
 | `seed/registration-form.json` | Today's registration form as a plugin form definition, generated from `src/lib/content.ts` by `scripts/emdash/seed-form.ts`. Field names equal the D1 `registrations` columns, so the plugin's buildtreat import maps existing rows 1:1. **Don't hand-edit it.** Change `content.ts` (or `REG_DEADLINE`) and run `node scripts/emdash/seed-form.ts`. `scripts/emdash/seed-form.test.ts` fails when the two drift. |
+| `seed/future-retreats-form.json` | The future-retreats sign-up, a forms-plugin definition. Hand-edited; created by `scripts/emdash/future-retreats-form.ts` (see "Future-retreats list"). |
 
 The tools live in `scripts/emdash/` (run them with plain `node`, which strips
 TypeScript types natively):
@@ -264,6 +266,48 @@ Two separate sign-ins:
     - otherwise the form, prefilled from the saved registration.
   - "Registered" needs recorded agreements, as in the strip: a confirmed
     guest without them (say, after a new agreement version) sees the form.
+
+## Future-retreats list (forms plugin)
+
+- **What:** `/future-retreats` lets anyone leave a name, email, optional
+  handle and "what are you building", plus a required consent box, to hear
+  when the next retreat is announced. The home footer links to it
+  (`siteHome.futureLead`/`futureLink`; page copy is `futureRetreats` in
+  `$lib/content`).
+- **The plugin:** EmDash's own `@emdash-cms/plugin-forms` (id `emdash-forms`,
+  pinned exactly), registered in `astro.config.mjs`. It owns the fields,
+  validation, honeypot spam check, storage and the admin's **Forms** and
+  **Submissions** pages (CSV export there). Submissions are `plugins:read`
+  (Editor and up); Contributors and anonymous visitors can't read them.
+- **The page** renders the plugin's `<Form id="future-retreats">` in the
+  registration page's frame, restyling the plugin's `ec-form-*` markup with
+  the site's tokens (the plugin's own stylesheet isn't imported). It asks the
+  plugin's public `definition` route first (`lib/future-form.ts`, tested): a
+  missing or paused form shows `futureRetreats.unavailable` instead of an
+  empty page. To close the list, pause the form in Admin → Forms.
+- **The form definition** is `seed/future-retreats-form.json`. The plugin
+  keeps forms in its own storage, not in the EmDash seed, so create it once
+  per database:
+  ```
+  node scripts/emdash/future-retreats-form.ts --site https://buildersretre.at --token-file <admin-scoped token>
+  ```
+  It skips a form whose slug exists, so admin edits survive. Notification
+  addresses aren't committed (public repo): add them in Admin → Forms, and
+  the mail goes out through comail.
+- **Checkbox values:** the plugin submits a checkbox's `defaultValue` as its
+  value but records only `on`/`true`/`1` as checked, so a custom value saves
+  a ticked box as `false`. Leave `defaultValue` off checkboxes (the seed test
+  enforces it).
+- **Contributors may submit:** `lib/contributor-scope.ts` opens exactly the
+  forms plugin's public `submit` and `definition` routes below Editor; every
+  other plugin route stays refused.
+- **Not used:** the editor's "Form" Portable Text block. Bodies render
+  through `src/lib/body.ts`, which drops block types it doesn't know, so a
+  form embedded in a section or update won't show. Link to the page instead.
+- **No autoresponder** on purpose: with only a honeypot, a public form that
+  emails whatever address is typed in can be used to send mail to strangers
+  and would eat comail's warming limits. If spam shows up, add Turnstile keys
+  in the plugin's settings and switch the form's spam protection.
 
 ## Known gaps
 

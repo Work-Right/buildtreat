@@ -1,0 +1,95 @@
+---
+/**
+ * The future-retreats list: anyone can leave their details to hear when the
+ * next retreat is announced. The fields, validation, spam check and storage
+ * are EmDash's forms plugin (`@emdash-cms/plugin-forms`); organizers edit the
+ * form and read submissions in Admin → Forms. This page is the frame, styled
+ * like the registration page.
+ */
+import { futureRetreats as copy, siteHome } from "$lib/content";
+import { Form } from "@emdash-cms/plugin-forms/ui";
+import { getPublicPluginApiRouteHandler } from "emdash/plugin-utils";
+import Base from "../layouts/Base.astro";
+import { formIsOpen } from "../lib/future-form";
+
+const open = await formIsOpen(getPublicPluginApiRouteHandler(Astro.locals), copy.formSlug, Astro.url.origin);
+// Reads the same for everyone, but a paused form should disappear promptly.
+Astro.response.headers.set("cache-control", "public, max-age=60");
+---
+
+<Base title={`${copy.kicker} — Atmospheric Builders’ Retreat`} description={copy.description}>
+	<main class="doc">
+		<div class="band">
+			<img src="/media/hero-portrait.png" alt="" />
+			<div class="scrim" aria-hidden="true"></div>
+			<div class="grain" aria-hidden="true"></div>
+			<p class="kicker band-kicker">{copy.kicker}</p>
+		</div>
+
+		<div class="head">
+			<h1 class="display title">{copy.title}</h1>
+			<p class="sub">{copy.sub}</p>
+		</div>
+
+		<div class="body">
+			{open ? <Form id={copy.formSlug} /> : <p class="lead">{copy.unavailable}</p>}
+			<a class="quiet" href="/">{siteHome.backHome}</a>
+		</div>
+	</main>
+</Base>
+
+<style>
+	/* The registration page's frame (components/RegisterForm.svelte). */
+	.doc { position: relative; min-height: 100dvh; background: var(--ground); }
+	.band { position: relative; height: 34vh; min-height: 300px; overflow: hidden; }
+	.band img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
+	.band .scrim { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(11,9,8,0.1) 0%, rgba(11,9,8,0.35) 45%, rgba(11,9,8,1) 100%); }
+	.band .grain { position: absolute; inset: 0; background: url('/media/grain.png'); background-size: 340px; opacity: 0.07; mix-blend-mode: overlay; pointer-events: none; }
+	.band-kicker { position: absolute; top: calc(var(--space-3) + env(safe-area-inset-top)); left: var(--gutter); }
+	.head { padding: 0 var(--gutter); margin-top: -3.2rem; position: relative; max-width: 42rem; }
+	.title { font-size: clamp(2.2rem, 7.5vw, 3.6rem); }
+	.sub { margin-top: var(--space-2); color: var(--ink-70); font-size: 0.9375rem; line-height: 1.45; max-width: 40ch; }
+	.body { padding: var(--space-4) var(--gutter) calc(var(--space-5) + env(safe-area-inset-bottom)); display: grid; gap: var(--space-5); max-width: 42rem; }
+	.lead { font-weight: 650; font-size: 1.0625rem; }
+	.quiet { font-size: var(--text-author); color: var(--ink-70); text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
+	.quiet:hover { color: var(--ink); }
+
+	/* The plugin's markup (ec-form-*) in the registration look: underlined
+	   inputs, kicker labels, ring checkboxes, the white pill. */
+	.body :global(.ec-form) { display: grid; gap: var(--space-4); }
+	.body :global(.ec-form-page) { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); border: 0; margin: 0; padding: 0; min-width: 0; }
+	.body :global(.ec-form-page-title) { grid-column: 1 / -1; padding: 0; }
+	.body :global(.ec-form-field) { grid-column: 1 / -1; display: grid; gap: 0.35rem; min-width: 0; }
+	.body :global(.ec-form-field--half) { grid-column: auto; }
+	.body :global(.ec-form-field[hidden]) { display: none; }
+	.body :global(.ec-form-label) { font-size: var(--text-kicker); font-weight: 500; letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--ink-70); padding: 0; }
+	.body :global(.ec-form-required) { color: var(--ink-45); margin-left: 0.25em; }
+	.body :global(.ec-form-input) { width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--ink-45); border-radius: 0; padding: 0.55rem 0; font: inherit; font-size: 1.125rem; color: var(--ink); }
+	.body :global(textarea.ec-form-input) { resize: vertical; min-height: 5.5rem; line-height: 1.4; font-size: 1rem; }
+	.body :global(.ec-form-input::placeholder) { color: var(--ink-45); }
+	.body :global(.ec-form-input:focus) { outline: none; border-bottom-color: var(--ink); }
+	.body :global(.ec-form-help) { font-size: var(--text-author); color: var(--ink-45); }
+	.body :global(.ec-form-error) { font-size: var(--text-author); color: var(--ink); }
+	.body :global(.ec-form-error:empty) { display: none; }
+	.body :global(.ec-form-radio-group), .body :global(.ec-form-checkbox-group) { display: grid; gap: 0.6rem; border: 0; margin: 0; padding: 0; }
+	.body :global(.ec-form-checkbox-label), .body :global(.ec-form-radio-label) { display: flex; align-items: center; gap: 0.9rem; padding: 0.85rem 0; border-top: var(--hairline); border-bottom: var(--hairline); font-size: 0.9375rem; line-height: 1.35; cursor: pointer; }
+	.body :global(.ec-form-checkbox-group .ec-form-checkbox-label), .body :global(.ec-form-radio-label) { padding: 0; border: 0; }
+	.body :global(.ec-form-checkbox-label input), .body :global(.ec-form-radio-label input) { appearance: none; flex: none; width: 1.15rem; height: 1.15rem; margin: 0; border-radius: 999px; border: 1.75px solid currentcolor; transition: background 0.2s var(--ease-out); }
+	.body :global(.ec-form-checkbox-label input:checked), .body :global(.ec-form-radio-label input:checked) { background: var(--ink); box-shadow: inset 0 0 0 3px var(--ground); }
+	.body :global(.ec-form-checkbox-label input:focus-visible), .body :global(.ec-form-radio-label input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
+	.body :global(.ec-form-nav) { display: grid; gap: var(--space-2); }
+	.body :global(.ec-form-nav [hidden]) { display: none; }
+	.body :global(.ec-form-submit), .body :global(.ec-form-next) {
+		display: flex; align-items: center; justify-content: center; width: 100%; min-height: var(--pill-h); padding: 0.7rem 1.5rem;
+		border: 0; border-radius: 999px; background: var(--ink); color: var(--on-pill); font: inherit; font-weight: 650; cursor: pointer;
+		transition: transform 0.2s var(--ease-out);
+	}
+	.body :global(.ec-form-submit:hover), .body :global(.ec-form-next:hover) { transform: scale(1.015); }
+	.body :global(.ec-form-submit:disabled) { opacity: 0.55; cursor: not-allowed; transform: none; }
+	.body :global(.ec-form-prev) { background: none; border: 0; padding: 0; font: inherit; font-size: var(--text-author); color: var(--ink-70); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+	.body :global(.ec-form-status) { padding: 0.65rem 0; border-top: var(--hairline); border-bottom: var(--hairline); font-size: 0.9375rem; line-height: 1.5; color: var(--ink); }
+	.body :global(.ec-form-status:empty) { display: none; }
+	@media (max-width: 520px) {
+		.body :global(.ec-form-field--half) { grid-column: 1 / -1; }
+	}
+</style>

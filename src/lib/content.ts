@@ -220,7 +220,24 @@ export const siteHome = {
 		story: 'Story',
 		who: 'Who’s coming',
 		posts: 'Posts'
-	}
+	},
+	/** The footer's way to the future-retreats list (EmDash site only). */
+	futureLead: 'Want to hear about the next one?',
+	futureLink: 'Get on the list'
+} as const;
+
+/**
+ * The future-retreats sign-up (`/future-retreats` on the EmDash site): EmDash's
+ * forms plugin renders the fields; this is the page around them. `formSlug`
+ * is the form's slug in the plugin (`emdash/seed/future-retreats-form.json`).
+ */
+export const futureRetreats = {
+	formSlug: 'future-retreats',
+	kicker: 'Future retreats',
+	title: 'Next time.',
+	sub: 'We’re planning more gatherings for the people building the Atmosphere. Leave your details and we’ll email you when the next one is announced — nothing else.',
+	unavailable: 'The sign-up isn’t open right now. Check back soon.',
+	description: 'Sign up to hear when the next Atmospheric Builders’ Retreat is announced.'
 } as const;
 
 export const dietaryOptions = [

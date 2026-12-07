@@ -1,10 +1,26 @@
 [
   {
-    "hash": "e49948a35b93201d8a21caf2819017868161ab0c",
-    "short_hash": "e49948a",
+    "hash": "73cfb74d998acd3673ea9e29c24ca3888df45445",
+    "short_hash": "73cfb74",
     "author": "Bryan Guffey",
-    "date": "2026-12-06T17:12:46-08:00",
-    "message": "feat(emdash): limit Contributors and Authors to writing in Updates\n\nEmDash roles aren't per collection. The site middleware now refuses\nwrites below Editor to any collection but updates, and closes MCP to\nthem. Matches Astro's resolved route and decoded collection param.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "date": "2026-12-07T11:16:28-08:00",
+    "message": "feat(emdash): future-retreats sign-up with EmDash's forms plugin\n\nAdds @emdash-cms/plugin-forms (EmDash's first-party forms plugin) and a\n/future-retreats page where anyone can leave their details to hear about\nthe next retreat, linked from the home footer.\n\n- The page renders the plugin's <Form> in the registration page's frame,\n  restyled with the site's tokens; a missing or paused form shows a line\n  instead of an empty page (lib/future-form.ts).\n- The form definition lives in emdash/seed/future-retreats-form.json and\n  is created per database by scripts/emdash/future-retreats-form.ts\n  (idempotent by slug). No notification addresses are committed.\n- Contributors may call the forms plugin's public submit/definition\n  routes; every other plugin route stays refused below Editor.\n- Checkboxes carry no defaultValue: the plugin records only on/true/1 as\n  checked, so a custom value saved a ticked consent box as false.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 17
+  },
+  {
+    "hash": "86f05ef9a70b5e32ccead3bcce02f5dec446c0c4",
+    "short_hash": "86f05ef",
+    "author": "Bryan Guffey",
+    "date": "2026-12-06T17:47:27-08:00",
+    "message": "feat(emdash): limit Contributors and Authors to writing in Updates (#75)",
+    "files_changed": 6
+  },
+  {
+    "hash": "86f05ef9a70b5e32ccead3bcce02f5dec446c0c4",
+    "short_hash": "86f05ef",
+    "author": "Bryan Guffey",
+    "date": "2026-12-06T17:47:27-08:00",
+    "message": "feat(emdash): limit Contributors and Authors to writing in Updates (#75)",
     "files_changed": 6
   },
   {
