@@ -1,10 +1,10 @@
 [
   {
-    "hash": "b24697b289effe461fcee1ea5dd9a646b5148048",
-    "short_hash": "b24697b",
+    "hash": "b64ce3c575228d91a838fb4b2a3347d71cff0f73",
+    "short_hash": "b64ce3c",
     "author": "Bryan Guffey",
-    "date": "2026-12-06T16:30:38-08:00",
-    "message": "feat(emdash): Atmosphere sign-in for contributors\n\nContributors sign in to the admin with their atproto account and arrive as\nContributor (defaultRole 20). Their DIDs come from a list kept outside the\nrepo (~/.config/buildtreat/contributor-dids.txt, or CONTRIBUTOR_DIDS), since\nthe repo is public and the list says who's attending.\n\n- signin-allowlist.mjs builds the allowlist: ORGANIZER_DIDS + contributors,\n  DIDs validated; a deploy refuses to build without a contributor source so\n  it can't silently lock people out; cutover admits organizers only (the\n  first sign-in on a fresh database becomes Admin).\n- Existing users keep their role.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "date": "2026-12-06T16:33:14-08:00",
+    "message": "fix(emdash): no Atmosphere sign-in before setup when contributors are admitted\n\nEmDash makes the first allowed atproto sign-in the Admin while setup isn't\ncomplete, and the DID isn't known until the callback runs. A build that\nadmits contributors now refuses every Atmosphere route until\nemdash:setup_complete is set (fails closed), so a contributor can never\nclaim first admin on a fresh or reset database.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 6
   },
   {

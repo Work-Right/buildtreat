@@ -7,14 +7,19 @@
  * `CONTRIBUTOR_DIDS=` (organizers only), then add contributors.
  * Fails closed: setup state that can't be read counts as incomplete.
  */
-export const ATMOSPHERE_PATHS = [
-	"/_emdash/api/auth/atproto/login",
-	"/_emdash/api/auth/atproto/callback",
-	"/_emdash/api/setup/atproto-admin",
-];
+/**
+ * Every route `@emdash-cms/auth-atproto` adds that can sign someone in or
+ * create the first admin: anything under its auth prefix (login, callback,
+ * and whatever a later version adds) and its setup route. The only other one
+ * is the static client-metadata document.
+ */
+const AUTH_PREFIX = "/_emdash/api/auth/atproto";
+const SETUP_ROUTE = "/_emdash/api/setup/atproto-admin";
 
-export const isAtmospherePath = (path: string): boolean =>
-	ATMOSPHERE_PATHS.some((p) => path === p || path === `${p}/`);
+export const isAtmospherePath = (path: string): boolean => {
+	const p = path.toLowerCase().replace(/\/+$/, "");
+	return p === AUTH_PREFIX || p.startsWith(`${AUTH_PREFIX}/`) || p === SETUP_ROUTE || p.startsWith(`${SETUP_ROUTE}/`);
+};
 
 export const isSetupComplete = (value: unknown): boolean => value === true || value === "true";
 

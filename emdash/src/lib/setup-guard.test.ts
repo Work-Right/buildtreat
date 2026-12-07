@@ -25,8 +25,13 @@ describe("blockForSetup", () => {
 		expect(await blockForSetup({ path: "/", contributorSignin: true, readSetupComplete: never })).toBe(false);
 	});
 
-	it("matches the exact routes only", () => {
+	it("covers everything under the atproto auth prefix and the setup route", () => {
 		expect(isAtmospherePath(`${CALLBACK}/`)).toBe(true);
-		expect(isAtmospherePath(`${CALLBACK}x`)).toBe(false);
+		expect(isAtmospherePath("/_emdash/api/auth/atproto/some-future-route")).toBe(true);
+		expect(isAtmospherePath("/_EMDASH/api/auth/atproto/callback")).toBe(true);
+		expect(isAtmospherePath("/_emdash/api/setup/atproto-admin")).toBe(true);
+		expect(isAtmospherePath("/_emdash/api/auth/atprotox")).toBe(false);
+		expect(isAtmospherePath("/_emdash/api/auth/passkey/options")).toBe(false);
+		expect(isAtmospherePath("/.well-known/atproto-client-metadata.json")).toBe(false);
 	});
 });
