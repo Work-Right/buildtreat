@@ -209,7 +209,7 @@ export class Syncer {
 	 */
 	async publish(entry: Entry, opts: { crosspost: boolean }): Promise<EntryState> {
 		// State first: if a PDS call below fails, a pending entry is retried by
-		// the cron (which calls publish again) and others by their next edit.
+		// the cron (`retry`) and others by their next edit.
 		let s = await this.state(entry.id);
 		if (!s) {
 			const at = this.now().toISOString();
@@ -236,10 +236,24 @@ export class Syncer {
 	 * get their documents from the backfill.
 	 */
 	async refresh(entry: Entry): Promise<EntryState | null> {
+		if (!(await this.state(entry.id))) return null;
+		const cover = await this.cover(entry.body);
+		// Re-read after the cover fetch: a cross-post may have landed meanwhile,
+		// and its bskyPostRef must survive this write.
 		const s = await this.state(entry.id);
 		if (!s) return null;
-		await this.putDocument(entry, await this.cover(entry.body), s.postRef);
+		await this.putDocument(entry, cover, s.postRef);
 		return s;
+	}
+
+	/**
+	 * The cron's retry of a pending entry: `publish` again (re-putting a
+	 * document whose first write failed), but never for an entry that has no
+	 * state any more: an unpublish withdrew it after the cron read it.
+	 */
+	async retry(entry: Entry): Promise<EntryState | null> {
+		if (!(await this.state(entry.id))) return null;
+		return this.publish(entry, { crosspost: true });
 	}
 
 	/** One attempt: post if the AppView verifies the page now; else stay pending (or fail past the window). */

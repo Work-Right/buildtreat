@@ -1,11 +1,11 @@
 [
   {
-    "hash": "f3f54363986adc9cac2c300897e2946b7104f3dc",
-    "short_hash": "f3f5436",
+    "hash": "1b85871e583cd87084b0c36d3249a60d7ee21051",
+    "short_hash": "1b85871",
     "author": "Bryan Guffey",
-    "date": "2026-12-07T14:23:39-08:00",
-    "message": "feat(emdash): credit the writer in standard.site document contributors\n\nBluesky's card bylines the record's repo owner (@buildersretre.at) and\nignores `contributors`, but other standard.site readers can use it. Each\ndocument now lists its writer as `{ did, role: \"author\" }`.\n\nEmDash's plugin API exposes no DIDs and the first admin keeps a real\nemail, so writers.ts reads the DID Atmosphere Login recorded in\n`oauth_accounts` (one parameterized, read-only query on the DB binding).\nNo atproto sign-in, no credit; a failed lookup never blocks publishing.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 9
+    "date": "2026-12-07T14:27:06-08:00",
+    "message": "fix(emdash): standard-site retries a failed first publish; writer from system column\n\n- publish records the entry state before any PDS write, and the retry cron\n  calls publish (not just tryCrosspost), so a transient failure on the\n  first publish no longer leaves an update without a document or\n  cross-post. The retry is scheduled even when publish throws.\n- The writer's DID comes from one read-only join of the entry's system\n  author_id column to oauth_accounts, keyed by entry id. Nothing is read\n  from editable fields, and the retry and backfill paths (whose\n  ContentItem has no author) credit the writer too.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 8
   },
   {
     "hash": "f3f54363986adc9cac2c300897e2946b7104f3dc",

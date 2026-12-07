@@ -187,8 +187,19 @@ describe("Syncer", () => {
 		expect(await s.pending()).toEqual([ID]);
 		expect((await s.publish(entry, { crosspost: false })).postState).toBe("pending"); // backfill doesn't post it
 		expect(w.calls).not.toContain("put app.bsky.feed.post");
-		expect((await s.publish(entry, { crosspost: true })).postState).toBe("posted");
+		expect((await s.retry(entry))?.postState).toBe("posted");
 		expect(w.records.has(`site.standard.document/${entryRkey(ID)}`)).toBe(true);
+	});
+
+	it("a retry after the entry was withdrawn writes nothing", async () => {
+		const w = world({ verify: false });
+		const s = new Syncer({ http: w.http, kv: kvStore(), log, appPassword: "pw" }, CFG);
+		await s.publish(entry, { crosspost: true });
+		await s.withdraw(ID);
+		const before = w.calls.length;
+		expect(await s.retry(entry)).toBeNull();
+		expect(w.calls.length).toBe(before);
+		expect(await s.state(ID)).toBeNull();
 	});
 
 	it("withdraws the document and the cross-post", async () => {

@@ -113,10 +113,10 @@ export function createPlugin(cfg: SiteConfig) {
 							const item = await ctx.content.get(cfg.collection, id);
 							const entry = item && item.status === "published" ? toEntry({ ...item }) : null;
 							const state = await s.state(id);
-							// publish, not just tryCrosspost: it also re-puts a document
-							// whose first write failed (idempotent otherwise).
+							// retry re-puts a document whose first write failed, and skips
+							// an entry withdrawn since this loop read it.
 							if (!entry || !state) await s.withdraw(id);
-							else await s.publish(entry, { crosspost: true });
+							else await s.retry(entry);
 						} catch (e) {
 							ctx.log.error("standard-site: retry failed", { id, error: errorText(e) });
 						}

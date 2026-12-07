@@ -58,8 +58,9 @@ entry's slug (the ULID when there's none, as EmDash's loader does).
 1. `content:afterPublish` → `publish(entry, { crosspost: true })`: record the
    entry state as `pending` (or `skipped: bluesky-post`) **first**, then
    ensure the publication, put the document, and `tryCrosspost`. A PDS
-   failure part-way leaves it pending, and the retry cron calls `publish`
-   again (it re-puts the document; every write is idempotent).
+   failure part-way leaves it pending, and the retry cron calls `retry`
+   (`publish` again, re-putting the document; every write is idempotent),
+   which does nothing for an entry withdrawn meanwhile.
 2. `tryCrosspost`: ask the AppView to verify the page; on success put the post
    (with refs and thumb), re-put the document with `bskyPostRef` (Leaflet's
    order), then mark `posted`. Not verified yet → stay `pending`; the
