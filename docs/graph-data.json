@@ -3255,6 +3255,39 @@
       "created_at": "2026-12-06T15:21:31.652170-08:00",
       "updated_at": "2026-12-06T15:21:31.652170-08:00",
       "metadata_json": "{\"branch\":\"feat/emdash-builders-blocks\",\"confidence\":95}"
+    },
+    {
+      "id": 297,
+      "change_id": "2ab89758-ce8f-49d2-a035-af6f7060a150",
+      "node_type": "outcome",
+      "title": "Contributor Atmosphere sign-in live: 15 contributors, version dbb9fc17",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T17:07:37.380508-08:00",
+      "updated_at": "2026-12-06T17:07:37.380508-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-contributor-signin\",\"commit\":\"4d89fb2\",\"confidence\":95}"
+    },
+    {
+      "id": 298,
+      "change_id": "97148075-5bf1-480b-97ed-5c9797486b59",
+      "node_type": "action",
+      "title": "Atmosphere sign-in for contributors: DID allowlist file + setup guard (PR #74)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T17:07:41.197561-08:00",
+      "updated_at": "2026-12-06T17:07:41.197561-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-contributor-signin\",\"commit\":\"4d89fb2\",\"confidence\":90}"
+    },
+    {
+      "id": 299,
+      "change_id": "eb8eed15-e575-4e92-a94f-4478a7431b3b",
+      "node_type": "action",
+      "title": "Middleware limits writes below Editor to updates collection (PR #75)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T17:13:09.063753-08:00",
+      "updated_at": "2026-12-06T17:13:09.063753-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-contributor-scope\",\"commit\":\"e49948a\",\"confidence\":90}"
     }
   ],
   "edges": [
@@ -6425,6 +6458,39 @@
       "weight": 1.0,
       "rationale": "Deployed and migrated",
       "created_at": "2026-12-06T15:21:34.090184-08:00"
+    },
+    {
+      "id": 292,
+      "from_node_id": 288,
+      "to_node_id": 298,
+      "from_change_id": "a0ba8a18-faeb-464d-8403-7c5da53c5302",
+      "to_change_id": "97148075-5bf1-480b-97ed-5c9797486b59",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Bryan chose Atmosphere allowlist for the confirmed attendees",
+      "created_at": "2026-12-06T17:07:43.149279-08:00"
+    },
+    {
+      "id": 293,
+      "from_node_id": 298,
+      "to_node_id": 297,
+      "from_change_id": "97148075-5bf1-480b-97ed-5c9797486b59",
+      "to_change_id": "2ab89758-ce8f-49d2-a035-af6f7060a150",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Deployed",
+      "created_at": "2026-12-06T17:07:43.166656-08:00"
+    },
+    {
+      "id": 294,
+      "from_node_id": 298,
+      "to_node_id": 299,
+      "from_change_id": "97148075-5bf1-480b-97ed-5c9797486b59",
+      "to_change_id": "eb8eed15-e575-4e92-a94f-4478a7431b3b",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Bryan asked to limit contributors to Updates",
+      "created_at": "2026-12-06T17:13:09.075445-08:00"
     }
   ]
 }
