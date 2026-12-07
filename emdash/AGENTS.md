@@ -281,8 +281,11 @@ Two separate sign-ins:
   (`wrangler.jsonc`); the Cloudflare adapter wires a local one in dev.
 - **Below Editor, writes are Updates-only.** EmDash roles aren't per
   collection, so `src/middleware.ts` (`lib/contributor-scope.ts`) refuses
-  with 403 any non-GET from a Contributor or Author to an API route whose
-  `[collection]` param isn't `updates`, and closes `/_emdash/api/mcp` to
-  them. It matches Astro's resolved route and decoded param, not the raw
-  path. Reads stay open, so Retreat sections still show in their admin
-  sidebar; saving there fails. Visitor comments are exempt.
+  with 403 any non-GET from a Contributor or Author to EmDash's API unless
+  the route's `[collection]` is `updates`, or it's media, their own
+  `auth/` routes, or visitor comments. It fails closed: revision restore,
+  MCP, plugin routes and any route a future EmDash adds are refused. It
+  matches Astro's resolved route and decoded param, not the raw path.
+  Reads stay open, so Retreat sections still show in their admin sidebar;
+  saving there fails. A new admin feature Contributors need may need adding
+  to `OPEN_ROUTES`.

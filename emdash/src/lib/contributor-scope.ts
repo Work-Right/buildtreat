@@ -2,10 +2,15 @@
  * Keeps Contributors and Authors to the `updates` collection.
  *
  * EmDash's roles aren't per collection: a Contributor may create drafts in any
- * collection. This site only wants guest posts in Updates, so below Editor
- * every write to another collection is refused before EmDash's handler runs.
- * Reads stay open (the admin lists collections and loads entries), and so do
- * writes that aren't about a collection (media upload, their own credentials).
+ * collection. This site only wants guest posts in Updates, so below Editor a
+ * write to EmDash's API is refused before its handler runs unless it's one of:
+ * - a route whose `[collection]` is `updates`;
+ * - media (upload, replace, their own files);
+ * - their own sign-in and credentials (`auth/`);
+ * - visitor comments, which have their own rules.
+ * Everything else fails closed: a route that edits content by another key
+ * (`revisions/[revisionId]/restore`, MCP) or one a future EmDash adds is
+ * refused rather than trusted. Reads stay open; the admin needs them.
  *
  * Matching uses Astro's resolved route and its decoded `collection` param, not
  * the raw path, so an encoded or doubled-slash URL can't slip past.
@@ -14,15 +19,17 @@
 /** Collections people below Editor may write to. */
 export const CONTRIBUTOR_COLLECTIONS: ReadonlySet<string> = new Set(["updates"]);
 
-/** EmDash's Editor level: from here up, every collection is open. */
+/** EmDash's Editor level: from here up, nothing is narrowed. */
 export const EDITOR_ROLE = 40;
 
 const API = "/_emdash/api/";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
-/** Visitor comments are their own permission, open to anyone signed in. */
-const COMMENTS = "/_emdash/api/comments/";
-/** MCP edits any collection through one endpoint, so it's Editor-and-up only. */
-const MCP = "/_emdash/api/mcp";
+
+/** Non-collection write routes open below Editor (route-pattern prefixes, or exact). */
+const OPEN_ROUTES = ["/_emdash/api/auth/", "/_emdash/api/media", "/_emdash/api/comments/"];
+
+const isOpen = (route: string) =>
+	OPEN_ROUTES.some((open) => (open.endsWith("/") ? route.startsWith(open) : route === open || route.startsWith(`${open}/`)));
 
 export interface ScopeRequest {
 	method: string;
@@ -40,10 +47,7 @@ export function contributorScopeDenial({ method, routePattern, collection, role 
 	if (SAFE_METHODS.has(method.toUpperCase())) return null;
 	const route = routePattern?.toLowerCase();
 	if (!route?.startsWith(API)) return null;
-	if (route === MCP || route.startsWith(`${MCP}/`)) return "MCP access needs the Editor role.";
-	if (route.startsWith(COMMENTS)) return null;
-	if (collection !== undefined && !CONTRIBUTOR_COLLECTIONS.has(collection)) {
-		return "Contributors can only write in Updates.";
-	}
-	return null;
+	if (isOpen(route)) return null;
+	if (collection !== undefined && CONTRIBUTOR_COLLECTIONS.has(collection)) return null;
+	return "Contributors can only write in Updates.";
 }

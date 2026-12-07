@@ -3277,6 +3277,17 @@
       "created_at": "2026-12-06T17:07:41.197561-08:00",
       "updated_at": "2026-12-06T17:07:41.197561-08:00",
       "metadata_json": "{\"branch\":\"feat/emdash-contributor-signin\",\"commit\":\"4d89fb2\",\"confidence\":90}"
+    },
+    {
+      "id": 299,
+      "change_id": "eb8eed15-e575-4e92-a94f-4478a7431b3b",
+      "node_type": "action",
+      "title": "Middleware limits writes below Editor to updates collection (PR #75)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-06T17:13:09.063753-08:00",
+      "updated_at": "2026-12-06T17:13:09.063753-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-contributor-scope\",\"commit\":\"e49948a\",\"confidence\":90}"
     }
   ],
   "edges": [
@@ -6469,6 +6480,17 @@
       "weight": 1.0,
       "rationale": "Deployed",
       "created_at": "2026-12-06T17:07:43.166656-08:00"
+    },
+    {
+      "id": 294,
+      "from_node_id": 298,
+      "to_node_id": 299,
+      "from_change_id": "97148075-5bf1-480b-97ed-5c9797486b59",
+      "to_change_id": "eb8eed15-e575-4e92-a94f-4478a7431b3b",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Bryan asked to limit contributors to Updates",
+      "created_at": "2026-12-06T17:13:09.075445-08:00"
     }
   ]
 }

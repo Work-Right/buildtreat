@@ -35,18 +35,28 @@ describe("contributorScopeDenial", () => {
 		expect(contributorScopeDenial(req({ role: 50 }))).toBeNull();
 	});
 
-	it("leaves reads, anonymous requests and non-collection writes alone", () => {
+	it("fails closed on writes that aren't about a collection", () => {
+		const write = (routePattern: string) => contributorScopeDenial(req({ routePattern, collection: undefined }));
+		expect(write("/_emdash/api/revisions/[revisionId]/restore")).not.toBeNull();
+		expect(write("/_emdash/api/mcp")).not.toBeNull();
+		expect(write("/_emdash/api/plugins/[pluginId]/[...path]")).not.toBeNull();
+		expect(write("/_emdash/api/mediafolder")).not.toBeNull();
+		expect(write("/_emdash/api/some-future-route")).not.toBeNull();
+	});
+
+	it("leaves reads, anonymous requests and the open writes alone", () => {
 		expect(contributorScopeDenial(req({ method: "GET" }))).toBeNull();
 		expect(contributorScopeDenial(req({ method: "head" }))).toBeNull();
 		expect(contributorScopeDenial(req({ role: undefined }))).toBeNull();
-		expect(contributorScopeDenial(req({ routePattern: "/_emdash/api/media", collection: undefined }))).toBeNull();
+		for (const route of ["/_emdash/api/media", "/_emdash/api/media/[id]/upload", "/_emdash/api/auth/passkey/[id]", "/_emdash/api/auth/logout"]) {
+			expect(contributorScopeDenial(req({ routePattern: route, collection: undefined }))).toBeNull();
+		}
 		expect(contributorScopeDenial(req({ routePattern: "/_emdash/api/comments/[collection]/[contentId]" }))).toBeNull();
 		expect(contributorScopeDenial(req({ routePattern: "/updates/[id]" }))).toBeNull();
 		expect(contributorScopeDenial(req({ routePattern: undefined }))).toBeNull();
 	});
 
-	it("closes MCP below Editor", () => {
-		expect(contributorScopeDenial(req({ routePattern: "/_emdash/api/mcp", collection: undefined }))).toMatch(/MCP/);
+	it("leaves MCP to Editors and up", () => {
 		expect(contributorScopeDenial(req({ routePattern: "/_emdash/api/mcp", collection: undefined, role: 40 }))).toBeNull();
 	});
 });
