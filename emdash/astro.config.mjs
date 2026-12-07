@@ -63,6 +63,9 @@ export default defineConfig({
 		}),
 	],
 	vite: {
+		// src/middleware.ts closes Atmosphere sign-in until setup is complete
+		// when contributors are on the allowlist (no first-admin claims).
+		define: { __CONTRIBUTOR_SIGNIN__: JSON.stringify(signin.contributors.length > 0) },
 		server: {
 			// Dev only: let Vite serve the shared files above this folder (app.css,
 			// components, static assets). Nothing else outside emdash/.

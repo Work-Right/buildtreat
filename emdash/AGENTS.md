@@ -135,6 +135,11 @@ the first request against an empty database.
     redeploying blocks their next sign-in; also lower or disable them in
     Admin → Users. Atmosphere asks for `transition:generic` on the consent
     screen; EmDash never uses it (the session is discarded after sign-in).
+    **No first-admin claims:** while setup isn't complete, EmDash makes the
+    first allowed Atmosphere sign-in the Admin. So a build with contributors
+    closes every Atmosphere route until `emdash:setup_complete` is set
+    (`src/middleware.ts` + `lib/setup-guard.ts`, fails closed). Set up a fresh
+    database with `CONTRIBUTOR_DIDS=` (organizers only), then add them.
   - **Passkey invite:** Admin → Users → **Invite** with an email and a role
     (comail sends it, or the admin shows a link). No redeploy.
   - **Contributor** writes and edits their own drafts and uploads media; an
