@@ -29,6 +29,9 @@ describe("signinAllowlist", () => {
 		expect(() => signinAllowlist({ env: { ORGANIZER_DIDS: ORG, EMDASH_REQUIRE_ORGANIZERS: "1" }, readFile: noFile })).toThrow(/No contributor list/);
 		expect(() => signinAllowlist({ env: { ORGANIZER_DIDS: ORG, WORKERS_CI: "1" }, readFile: noFile })).toThrow(/No contributor list/);
 		expect(signinAllowlist({ env: {}, readFile: noFile })).toMatchObject({ organizers: [], contributors: [] });
+		const onlyComments = () => "# nobody yet\n";
+		expect(() => signinAllowlist({ env: { ORGANIZER_DIDS: ORG, EMDASH_REQUIRE_ORGANIZERS: "1" }, readFile: onlyComments })).toThrow(/lists no DIDs/);
+		expect(signinAllowlist({ env: { ORGANIZER_DIDS: ORG }, readFile: onlyComments }).contributors).toEqual([]);
 	});
 
 	it("refuses a deploy or cutover without organizers", () => {

@@ -11,9 +11,9 @@
  *   the list says who's attending.
  *
  * EmDash fixes this list at build time, so adding or removing someone is a
- * redeploy. A deploy refuses to build without a contributor source (an empty
- * `CONTRIBUTOR_DIDS=` is an explicit "none"), so one from a machine without
- * the file can't silently lock contributors out.
+ * redeploy. A deploy refuses to build without a contributor source, or with a
+ * file that lists no DIDs (an empty `CONTRIBUTOR_DIDS=` is the explicit
+ * "none"), so a missing or emptied file can't silently lock contributors out.
  *
  * On a fresh database the first allowed sign-in becomes Admin, so cutover
  * sessions (`EMDASH_CUTOVER=1`) admit organizers only.
@@ -76,7 +76,13 @@ export function signinAllowlist({ env = process.env, home = homedir(), readFile 
 		}
 		return { organizers, contributors: [], contributorSource: "none" };
 	}
-	return { organizers, contributors: checkDids(parseDidFile(text), file), contributorSource: file };
+	const contributors = checkDids(parseDidFile(text), file);
+	// An empty or truncated file is a mistake, not "no contributors": that's
+	// what an explicit empty CONTRIBUTOR_DIDS= is for.
+	if (deploying && contributors.length === 0) {
+		throw new Error(`${file} lists no DIDs. Fix it, or set CONTRIBUTOR_DIDS= (empty) to deploy without contributors.`);
+	}
+	return { organizers, contributors, contributorSource: file };
 }
 
 function defaultReadFile(path) {

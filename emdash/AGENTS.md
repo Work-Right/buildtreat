@@ -121,7 +121,8 @@ the first request against an empty database.
     signed-in user has `content:read`.
 - **Who can sign in.** Any atproto account can sign in as a guest; the
   gathering plugin decides what each DID sees. Atmosphere Login, for the
-  admin, admits only `ORGANIZER_DIDS` (Bryan's DID). See "Sign-in" below.
+  admin, admits `ORGANIZER_DIDS` (Bryan's DID) plus the contributor list
+  (organizers only during cutover). See "Sign-in" below.
 - **Contributors (people who write posts)** come in two ways:
   - **Atmosphere sign-in (the main path):** their DID is on the contributor
     list, `~/.config/buildtreat/contributor-dids.txt` on the deploy machine
@@ -130,8 +131,8 @@ the first request against an empty database.
     it to Atmosphere Login's allowlist with `defaultRole: 20`, so a first
     sign-in arrives as **Contributor**. The list is fixed at build time:
     edit the file, then redeploy. `pnpm deploy:site` refuses to build
-    without the file (`CONTRIBUTOR_DIDS=` empty means "none"), so a deploy
-    elsewhere can't silently lock contributors out. Removing a DID and
+    when the file is missing or lists no DIDs (`CONTRIBUTOR_DIDS=` empty
+    means "none"), so a deploy can't silently lock contributors out. Removing a DID and
     redeploying blocks their next sign-in; also lower or disable them in
     Admin → Users. Atmosphere asks for `transition:generic` on the consent
     screen; EmDash never uses it (the session is discarded after sign-in).
