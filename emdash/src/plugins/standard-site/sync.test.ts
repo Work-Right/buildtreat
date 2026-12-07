@@ -159,15 +159,34 @@ describe("Syncer", () => {
 
 	it("credits the writer in contributors, and publishes anyway when the lookup fails", async () => {
 		const w = world({ verify: false });
-		const writerDid = async (userId: string) => (userId === "u1" ? "did:plc:aaaaaaaaaaaaaaaaaaaaaaaa" : null);
+		const writerDid = async (entryId: string) => (entryId === ID ? "did:plc:aaaaaaaaaaaaaaaaaaaaaaaa" : null);
 		const s = new Syncer({ http: w.http, kv: kvStore(), log, appPassword: "pw", writerDid }, CFG);
-		await s.publish({ ...entry, authorId: "u1" }, { crosspost: false });
+		await s.publish(entry, { crosspost: false });
 		const doc = () => w.records.get(`site.standard.document/${entryRkey(ID)}`) as { contributors?: unknown };
 		expect(doc().contributors).toEqual([{ did: "did:plc:aaaaaaaaaaaaaaaaaaaaaaaa", role: "author" }]);
 
 		const broken = new Syncer({ http: w.http, kv: kvStore(), log, appPassword: "pw", writerDid: async () => { throw new Error("no table"); } }, CFG);
-		await broken.publish({ ...entry, authorId: "u1" }, { crosspost: false });
+		await broken.publish(entry, { crosspost: false });
 		expect(doc()).not.toHaveProperty("contributors");
+	});
+
+	it("keeps a first publish that failed mid-way pending, so the retry finishes it", async () => {
+		const w = world({ verify: true });
+		let failNext = true;
+		const http = {
+			fetch: async (url: string, init?: RequestInit) => {
+				if (failNext && url.includes("putRecord")) {
+					failNext = false;
+					return new Response(JSON.stringify({ error: "InternalServerError" }), { status: 502 });
+				}
+				return w.http.fetch(url, init);
+			},
+		};
+		const s = new Syncer({ http, kv: kvStore(), log, appPassword: "pw" }, CFG);
+		await expect(s.publish(entry, { crosspost: true })).rejects.toThrow();
+		expect(await s.pending()).toEqual([ID]);
+		expect((await s.publish(entry, { crosspost: true })).postState).toBe("posted");
+		expect(w.records.has(`site.standard.document/${entryRkey(ID)}`)).toBe(true);
 	});
 
 	it("withdraws the document and the cross-post", async () => {
@@ -180,7 +199,7 @@ describe("Syncer", () => {
 	});
 
 	it("reads hook content: the ULID keys the records, the slug addresses the page", () => {
-		expect(toEntry({ id: ID, slug: "hello", authorId: "u1", data: { title: "T", body: [] } })).toMatchObject({ id: ID, slug: "hello", title: "T", authorId: "u1" });
+		expect(toEntry({ id: ID, slug: "hello", data: { title: "T", body: [] } })).toMatchObject({ id: ID, slug: "hello", title: "T" });
 		expect(toEntry({ id: ID, slug: null, title: "T" })?.slug).toBe(ID);
 		expect(toEntry({ slug: "x", title: "T" })).toBeNull();
 	});

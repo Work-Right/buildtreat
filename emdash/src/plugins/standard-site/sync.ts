@@ -50,11 +50,11 @@ export interface SyncContext {
 	appPassword: string;
 	now?: () => Date;
 	/**
-	 * The DID of an EmDash user, to credit the writer in `contributors`.
+	 * The DID of an entry's writer, to credit them in `contributors`.
 	 * Bluesky's card ignores it (its byline is the repo owner, the site
 	 * account); other standard.site readers may show it.
 	 */
-	writerDid?: (userId: string) => Promise<string | null>;
+	writerDid?: (entryId: string) => Promise<string | null>;
 }
 
 export type PostState = "pending" | "posted" | "skipped" | "failed";
@@ -77,8 +77,6 @@ export interface Entry {
 	body: Body;
 	publishedAt: string;
 	updatedAt?: string;
-	/** The EmDash user who created it. */
-	authorId?: string;
 }
 
 /** How long a cross-post waits for the AppView before giving up. */
@@ -96,7 +94,6 @@ export function toEntry(content: Record<string, unknown>): Entry | null {
 	if (typeof id !== "string" || typeof title !== "string") return null;
 	const updatedAt = pick("updatedAt") ?? pick("updated_at");
 	const slug = pick("slug");
-	const authorId = pick("authorId") ?? pick("author_id");
 	return {
 		id,
 		slug: typeof slug === "string" && slug ? slug : id,
@@ -104,7 +101,6 @@ export function toEntry(content: Record<string, unknown>): Entry | null {
 		body: pick("body") as Body,
 		publishedAt: typeof publishedAt === "string" ? publishedAt : new Date().toISOString(),
 		...(typeof updatedAt === "string" ? { updatedAt } : {}),
-		...(typeof authorId === "string" && authorId ? { authorId } : {}),
 	};
 }
 
@@ -198,9 +194,9 @@ export class Syncer {
 
 	/** The writer's DID, or nothing: a failed lookup never blocks publishing. */
 	private async writer(entry: Entry): Promise<string | null> {
-		if (!entry.authorId || !this.ctx.writerDid) return null;
+		if (!this.ctx.writerDid) return null;
 		try {
-			return await this.ctx.writerDid(entry.authorId);
+			return await this.ctx.writerDid(entry.id);
 		} catch (e) {
 			this.ctx.log.warn("standard-site: writer lookup failed", { id: entry.id, error: e instanceof Error ? e.message : String(e) });
 			return null;
@@ -212,10 +208,9 @@ export class Syncer {
 	 * backfill) publishes the document without ever cross-posting it.
 	 */
 	async publish(entry: Entry, opts: { crosspost: boolean }): Promise<EntryState> {
-		await this.ensurePublication();
-		const cover = await this.cover(entry.body);
+		// State first: if a PDS call below fails, a pending entry is retried by
+		// the cron (which calls publish again) and others by their next edit.
 		let s = await this.state(entry.id);
-		await this.putDocument(entry, cover, s?.postRef);
 		if (!s) {
 			const at = this.now().toISOString();
 			s = !opts.crosspost
@@ -225,6 +220,9 @@ export class Syncer {
 					: { postState: "pending", since: at };
 			await this.setState(entry.id, s);
 		}
+		await this.ensurePublication();
+		const cover = await this.cover(entry.body);
+		await this.putDocument(entry, cover, s.postRef);
 		if (s.postState === "pending") s = await this.tryCrosspost(entry, s, cover);
 		return s;
 	}

@@ -32,9 +32,10 @@ the document record (`associatedProfiles` in the AppView's
 domain when it matches that handle. Here that's always **@buildersretre.at**.
 Bluesky ignores the document's `contributors`; we still credit the writer
 there (`{ did, role: "author" }`) for other standard.site readers.
-`writers.ts` finds the DID in EmDash's `oauth_accounts` table (Atmosphere
-Login's record; the plugin API has no DIDs, and the first admin keeps a real
-email). Users without an atproto sign-in get no credit; a failed lookup
+`writers.ts` joins the entry's system `author_id` column (`ec_<collection>`)
+to the DID Atmosphere Login recorded in `oauth_accounts`, one read-only
+query on the `DB` binding: the plugin API has no DIDs and no author on
+`ContentItem`, and the first admin keeps a real email. Users without an atproto sign-in get no credit; a failed lookup
 never blocks publishing. Per-writer bylines would mean writing into each
 writer's own repo, which we don't do.
 
@@ -54,9 +55,11 @@ entry's slug (the ULID when there's none, as EmDash's loader does).
 
 ## Flow (`sync.ts`)
 
-1. `content:afterPublish` → `publish(entry, { crosspost: true })`: ensure the
-   publication, put the document, record the entry state as `pending` (or
-   `skipped: bluesky-post`), then `tryCrosspost`.
+1. `content:afterPublish` → `publish(entry, { crosspost: true })`: record the
+   entry state as `pending` (or `skipped: bluesky-post`) **first**, then
+   ensure the publication, put the document, and `tryCrosspost`. A PDS
+   failure part-way leaves it pending, and the retry cron calls `publish`
+   again (it re-puts the document; every write is idempotent).
 2. `tryCrosspost`: ask the AppView to verify the page; on success put the post
    (with refs and thumb), re-put the document with `bskyPostRef` (Leaflet's
    order), then mark `posted`. Not verified yet → stay `pending`; the

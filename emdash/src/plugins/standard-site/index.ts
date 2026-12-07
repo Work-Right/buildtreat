@@ -19,7 +19,7 @@ const RETRY_TASK = "crosspost-retry";
 async function syncerFor(ctx: PluginContext, cfg: SiteConfig): Promise<Syncer | null> {
 	const appPassword = (await ctx.settings.get<string>("appPassword"))?.trim();
 	if (!appPassword || !ctx.http) return null;
-	return new Syncer({ http: ctx.http, kv: ctx.kv, log: ctx.log, appPassword, writerDid: writerResolver((env as unknown as { DB?: D1Like }).DB) }, cfg);
+	return new Syncer({ http: ctx.http, kv: ctx.kv, log: ctx.log, appPassword, writerDid: writerResolver((env as unknown as { DB?: D1Like }).DB, cfg.collection) }, cfg);
 }
 
 /** Keep the retry cron running exactly while something is pending. */
@@ -41,10 +41,10 @@ export function createPlugin(cfg: SiteConfig) {
 		if (!s || !entry) return;
 		try {
 			await s.publish(entry, { crosspost: true });
-			await scheduleRetry(ctx, s);
 		} catch (e) {
-			ctx.log.error("standard-site: publish failed", { id: entry.id, error: errorText(e) });
+			ctx.log.error("standard-site: publish failed (the retry cron tries again)", { id: entry.id, error: errorText(e) });
 		}
+		await scheduleRetry(ctx, s).catch((e) => ctx.log.error("standard-site: scheduling the retry failed", { error: errorText(e) }));
 	};
 
 	const withdraw = async (ctx: PluginContext, id: string) => {
@@ -113,8 +113,10 @@ export function createPlugin(cfg: SiteConfig) {
 							const item = await ctx.content.get(cfg.collection, id);
 							const entry = item && item.status === "published" ? toEntry({ ...item }) : null;
 							const state = await s.state(id);
+							// publish, not just tryCrosspost: it also re-puts a document
+							// whose first write failed (idempotent otherwise).
 							if (!entry || !state) await s.withdraw(id);
-							else await s.tryCrosspost(entry, state);
+							else await s.publish(entry, { crosspost: true });
 						} catch (e) {
 							ctx.log.error("standard-site: retry failed", { id, error: errorText(e) });
 						}

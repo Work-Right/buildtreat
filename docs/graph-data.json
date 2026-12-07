@@ -3442,6 +3442,17 @@
       "created_at": "2026-12-07T14:12:48.444635-08:00",
       "updated_at": "2026-12-07T14:12:48.444635-08:00",
       "metadata_json": "{\"branch\":\"feat/emdash-standard-site\",\"commit\":\"e20a0ff\",\"confidence\":85}"
+    },
+    {
+      "id": 314,
+      "change_id": "62f8b554-fd2f-44d1-ad37-4778daff13a3",
+      "node_type": "action",
+      "title": "Credit writer in standard.site contributors via oauth_accounts DID",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-07T14:23:58.261975-08:00",
+      "updated_at": "2026-12-07T14:23:58.261975-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-standard-site\",\"commit\":\"f3f5436\",\"confidence\":85}"
     }
   ],
   "edges": [
@@ -6777,6 +6788,17 @@
       "weight": 1.0,
       "rationale": "Result",
       "created_at": "2026-12-07T14:12:48.450059-08:00"
+    },
+    {
+      "id": 307,
+      "from_node_id": 312,
+      "to_node_id": 314,
+      "from_change_id": "80cc51fe-6bba-4fd8-8dba-e3bd65f02aa0",
+      "to_change_id": "62f8b554-fd2f-44d1-ad37-4778daff13a3",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Follow-up: byline credit",
+      "created_at": "2026-12-07T14:23:58.276297-08:00"
     }
   ]
 }
