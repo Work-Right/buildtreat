@@ -1,11 +1,11 @@
 [
   {
-    "hash": "1b85871e583cd87084b0c36d3249a60d7ee21051",
-    "short_hash": "1b85871",
+    "hash": "3c7234acd25c04773beaab0d968e244aa34b92f7",
+    "short_hash": "3c7234a",
     "author": "Bryan Guffey",
-    "date": "2026-12-07T14:27:06-08:00",
-    "message": "fix(emdash): standard-site retries a failed first publish; writer from system column\n\n- publish records the entry state before any PDS write, and the retry cron\n  calls publish (not just tryCrosspost), so a transient failure on the\n  first publish no longer leaves an update without a document or\n  cross-post. The retry is scheduled even when publish throws.\n- The writer's DID comes from one read-only join of the entry's system\n  author_id column to oauth_accounts, keyed by entry id. Nothing is read\n  from editable fields, and the retry and backfill paths (whose\n  ContentItem has no author) credit the writer too.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 8
+    "date": "2026-12-07T14:29:48-08:00",
+    "message": "fix(emdash): standard-site backfill never cross-posts a pending update\n\nA pending entry (a first publish that failed part-way) waits for the\nretry cron; a backfill run re-puts its document but doesn't post it.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 3
   },
   {
     "hash": "f3f54363986adc9cac2c300897e2946b7104f3dc",

@@ -191,6 +191,24 @@ describe("Syncer", () => {
 		expect(w.records.has(`site.standard.document/${entryRkey(ID)}`)).toBe(true);
 	});
 
+	it("an edit racing an unpublish takes its document back", async () => {
+		const w = world({ verify: false });
+		const kv = kvStore();
+		const s = new Syncer({ http: w.http, kv, log, appPassword: "pw" }, CFG);
+		await s.publish(entry, { crosspost: true });
+		// The unpublish lands while the edit is writing its document.
+		const http = {
+			fetch: async (url: string, init?: RequestInit) => {
+				const res = await w.http.fetch(url, init);
+				if (url.includes("putRecord")) await kv.delete(`entry:${ID}`);
+				return res;
+			},
+		};
+		const racing = new Syncer({ http, kv, log, appPassword: "pw" }, CFG);
+		expect(await racing.refresh({ ...entry, title: "Edited" })).toBeNull();
+		expect(w.records.has(`site.standard.document/${entryRkey(ID)}`)).toBe(false);
+	});
+
 	it("a retry after the entry was withdrawn writes nothing", async () => {
 		const w = world({ verify: false });
 		const s = new Syncer({ http: w.http, kv: kvStore(), log, appPassword: "pw" }, CFG);

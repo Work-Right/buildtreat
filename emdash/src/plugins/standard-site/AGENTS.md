@@ -73,9 +73,9 @@ entry's slug (the ULID when there's none, as EmDash's loader does).
    (`skipped: backfill`, no cross-post) from the `backfill` route.
 4. `content:afterUnpublish` / `afterDelete` drop the state and delete the
    document and the cross-post (always both; deleting a missing record is a
-   no-op). `tryCrosspost` re-reads the state after verifying and after
-   posting, and takes back its own writes if the entry was withdrawn
-   meanwhile.
+   no-op). Nothing locks an entry, so every document write
+   (`putLiveDocument`) and `tryCrosspost` re-read the state afterwards and
+   take back their own writes if the entry was withdrawn meanwhile.
 5. A post is never re-posted on edits: state lives in plugin KV
    (`entry:<ULID>`).
 

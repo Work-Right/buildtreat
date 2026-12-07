@@ -222,7 +222,7 @@ export class Syncer {
 		}
 		await this.ensurePublication();
 		const cover = await this.cover(entry.body);
-		await this.putDocument(entry, cover, s.postRef);
+		if (!(await this.putLiveDocument(entry, cover, s.postRef))) return s;
 		// Backfill (crosspost: false) never posts; a pending entry waits for the cron.
 		if (opts.crosspost && s.postState === "pending") s = await this.tryCrosspost(entry, s, cover);
 		return s;
@@ -242,8 +242,20 @@ export class Syncer {
 		// and its bskyPostRef must survive this write.
 		const s = await this.state(entry.id);
 		if (!s) return null;
-		await this.putDocument(entry, cover, s.postRef);
-		return s;
+		return (await this.putLiveDocument(entry, cover, s.postRef)) ? s : null;
+	}
+
+	/**
+	 * Put the document, then confirm the entry is still live. Nothing locks
+	 * an entry against an unpublish between our reads and writes, so if
+	 * `withdraw` ran meanwhile (its state is gone), take the records back
+	 * and report false. Same check as `tryCrosspost`'s.
+	 */
+	private async putLiveDocument(entry: Entry, cover: Blob | undefined, postRef?: StrongRef): Promise<boolean> {
+		await this.putDocument(entry, cover, postRef);
+		if (await this.state(entry.id)) return true;
+		await this.removeRecords(entry.id);
+		return false;
 	}
 
 	/**
