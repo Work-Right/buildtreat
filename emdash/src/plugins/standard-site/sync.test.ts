@@ -185,6 +185,8 @@ describe("Syncer", () => {
 		const s = new Syncer({ http, kv: kvStore(), log, appPassword: "pw" }, CFG);
 		await expect(s.publish(entry, { crosspost: true })).rejects.toThrow();
 		expect(await s.pending()).toEqual([ID]);
+		expect((await s.publish(entry, { crosspost: false })).postState).toBe("pending"); // backfill doesn't post it
+		expect(w.calls).not.toContain("put app.bsky.feed.post");
 		expect((await s.publish(entry, { crosspost: true })).postState).toBe("posted");
 		expect(w.records.has(`site.standard.document/${entryRkey(ID)}`)).toBe(true);
 	});

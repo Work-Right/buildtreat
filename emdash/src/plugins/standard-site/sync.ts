@@ -223,7 +223,8 @@ export class Syncer {
 		await this.ensurePublication();
 		const cover = await this.cover(entry.body);
 		await this.putDocument(entry, cover, s.postRef);
-		if (s.postState === "pending") s = await this.tryCrosspost(entry, s, cover);
+		// Backfill (crosspost: false) never posts; a pending entry waits for the cron.
+		if (opts.crosspost && s.postState === "pending") s = await this.tryCrosspost(entry, s, cover);
 		return s;
 	}
 

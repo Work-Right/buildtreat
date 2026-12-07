@@ -8,12 +8,12 @@
     "files_changed": 9
   },
   {
-    "hash": "e20a0ffcb3c018bd71006f5c0a3647a6ba81f383",
-    "short_hash": "e20a0ff",
+    "hash": "f3f54363986adc9cac2c300897e2946b7104f3dc",
+    "short_hash": "f3f5436",
     "author": "Bryan Guffey",
-    "date": "2026-12-07T14:10:15-08:00",
-    "message": "fix(emdash): standard-site edits can't skip a cross-post; guard withdraw races\n\n- afterSave only refreshes documents this plugin already published. EmDash\n  runs afterPublish deferred, so creating \"backfill\" state on save could\n  beat it and silently skip the first cross-post.\n- tryCrosspost re-reads the entry state after AppView verification and\n  after posting; if an unpublish withdrew it meanwhile, it takes back its\n  own writes. withdraw always deletes both records (a missing one is a\n  no-op on the PDS).\n- entryRkey uses the ULID's low random bits, so monotonic ULIDs minted in\n  one millisecond (a scripted import) get distinct keys.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 8
+    "date": "2026-12-07T14:23:39-08:00",
+    "message": "feat(emdash): credit the writer in standard.site document contributors\n\nBluesky's card bylines the record's repo owner (@buildersretre.at) and\nignores `contributors`, but other standard.site readers can use it. Each\ndocument now lists its writer as `{ did, role: \"author\" }`.\n\nEmDash's plugin API exposes no DIDs and the first admin keeps a real\nemail, so writers.ts reads the DID Atmosphere Login recorded in\n`oauth_accounts` (one parameterized, read-only query on the DB binding).\nNo atproto sign-in, no credit; a failed lookup never blocks publishing.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 9
   },
   {
     "hash": "e20a0ffcb3c018bd71006f5c0a3647a6ba81f383",
