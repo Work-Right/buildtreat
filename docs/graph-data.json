@@ -3310,6 +3310,50 @@
       "created_at": "2026-12-07T11:09:57.464207-08:00",
       "updated_at": "2026-12-07T11:09:57.464207-08:00",
       "metadata_json": "{\"branch\":\"sesh/find-plugin-for-emdash-forms\",\"confidence\":85,\"prompt\":\"Can we find a plugin that works with emdash that does forms so we can have folks submit their interest for future retreats, to effectively sign up for updates, and set that up?\"}"
+    },
+    {
+      "id": 302,
+      "change_id": "eeebce55-86f5-4f31-808d-daa3289ce969",
+      "node_type": "action",
+      "title": "Added @emdash-cms/plugin-forms + /future-retreats page",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-07T11:16:36.038138-08:00",
+      "updated_at": "2026-12-07T11:16:36.038138-08:00",
+      "metadata_json": "{\"branch\":\"sesh/find-plugin-for-emdash-forms\",\"commit\":\"73cfb74\",\"confidence\":90}"
+    },
+    {
+      "id": 303,
+      "change_id": "4553342d-fb93-46b1-a0da-0a059daca59c",
+      "node_type": "option",
+      "title": "Use EmDash first-party @emdash-cms/plugin-forms (vs @netdollar/emdash-forms or custom gathering-plugin waitlist)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-07T11:16:45.307383-08:00",
+      "updated_at": "2026-12-07T11:16:45.307383-08:00",
+      "metadata_json": "{\"branch\":\"sesh/find-plugin-for-emdash-forms\",\"confidence\":85}"
+    },
+    {
+      "id": 304,
+      "change_id": "9443b8fe-6bf8-43e6-9d23-c2257ae06f7d",
+      "node_type": "decision",
+      "title": "Chose @emdash-cms/plugin-forms: first-party, admin Forms/Submissions UI, honeypot/Turnstile, comail notifications",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-07T11:16:45.318986-08:00",
+      "updated_at": "2026-12-07T11:16:45.318986-08:00",
+      "metadata_json": "{\"branch\":\"sesh/find-plugin-for-emdash-forms\",\"confidence\":85}"
+    },
+    {
+      "id": 305,
+      "change_id": "7ce5aacd-91d9-4d5b-bedb-678f0ce1abb3",
+      "node_type": "outcome",
+      "title": "Verified locally: browser submit stores, honeypot drops, anon can't list; checkbox defaultValue bug found+avoided",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-07T11:16:58.589049-08:00",
+      "updated_at": "2026-12-07T11:16:58.589049-08:00",
+      "metadata_json": "{\"branch\":\"sesh/find-plugin-for-emdash-forms\",\"confidence\":90}"
     }
   ],
   "edges": [
@@ -6524,6 +6568,50 @@
       "weight": 1.0,
       "rationale": "Deployed",
       "created_at": "2026-12-06T17:48:20.653668-08:00"
+    },
+    {
+      "id": 296,
+      "from_node_id": 301,
+      "to_node_id": 303,
+      "from_change_id": "e14c4452-69d2-4dda-8364-08a63864bce8",
+      "to_change_id": "4553342d-fb93-46b1-a0da-0a059daca59c",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "option",
+      "created_at": "2026-12-07T11:16:58.559169-08:00"
+    },
+    {
+      "id": 297,
+      "from_node_id": 303,
+      "to_node_id": 304,
+      "from_change_id": "4553342d-fb93-46b1-a0da-0a059daca59c",
+      "to_change_id": "9443b8fe-6bf8-43e6-9d23-c2257ae06f7d",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "chosen",
+      "created_at": "2026-12-07T11:16:58.566343-08:00"
+    },
+    {
+      "id": 298,
+      "from_node_id": 304,
+      "to_node_id": 302,
+      "from_change_id": "9443b8fe-6bf8-43e6-9d23-c2257ae06f7d",
+      "to_change_id": "eeebce55-86f5-4f31-808d-daa3289ce969",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "implementation",
+      "created_at": "2026-12-07T11:16:58.573270-08:00"
+    },
+    {
+      "id": 299,
+      "from_node_id": 302,
+      "to_node_id": 305,
+      "from_change_id": "eeebce55-86f5-4f31-808d-daa3289ce969",
+      "to_change_id": "7ce5aacd-91d9-4d5b-bedb-678f0ce1abb3",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "result",
+      "created_at": "2026-12-07T11:16:58.596546-08:00"
     }
   ]
 }
