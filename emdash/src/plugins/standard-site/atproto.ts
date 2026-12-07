@@ -1,10 +1,12 @@
 /**
  * The few atproto calls the sync makes, over the plugin's allowlisted HTTP.
  *
- * Signs in with an app password and keeps the session (access + refresh JWT)
- * in plugin KV, so the minute-by-minute retry doesn't create a session per
- * run (PDSes rate-limit createSession). An expired access token is refreshed;
- * a dead refresh token falls back to a fresh sign-in.
+ * Signs in with the app password (kept encrypted in the plugin's settings)
+ * and caches only the short-lived **access** JWT in plugin KV, so the
+ * minute-by-minute retry doesn't create a session per run (PDSes rate-limit
+ * createSession). Plugin KV is plain rows in D1, so the long-lived refresh
+ * JWT is never stored: an expired access token means a fresh sign-in, a
+ * dozen or so a day at most.
  */
 import type { Blob, StrongRef } from "./records";
 
@@ -27,7 +29,6 @@ export interface Account {
 
 interface Session {
 	accessJwt: string;
-	refreshJwt: string;
 	did: string;
 }
 
@@ -91,8 +92,9 @@ export class PdsClient {
 			body: { identifier: this.account.did, password: this.account.appPassword },
 		});
 		if (s.did !== this.account.did) throw new Error(`app password belongs to ${s.did}, not ${this.account.did}`);
-		await this.kv.set(SESSION_KEY, s);
-		return s;
+		const session: Session = { accessJwt: s.accessJwt, did: s.did };
+		await this.kv.set(SESSION_KEY, session);
+		return session;
 	}
 
 	private async session(): Promise<Session> {
@@ -100,25 +102,15 @@ export class PdsClient {
 		return saved && saved.did === this.account.did ? saved : this.signIn();
 	}
 
-	private async refreshed(old: Session): Promise<Session> {
-		try {
-			const s = await this.xrpc<Session>("com.atproto.server.refreshSession", { token: old.refreshJwt });
-			await this.kv.set(SESSION_KEY, s);
-			return s;
-		} catch {
-			await this.kv.delete(SESSION_KEY);
-			return this.signIn();
-		}
-	}
-
-	/** An authed call, retried once with a refreshed session if the token expired. */
+	/** An authed call, retried once with a fresh sign-in if the token expired. */
 	private async authed<T>(method: string, init: { body?: unknown; raw?: { bytes: ArrayBuffer; type: string } }): Promise<T> {
 		const s = await this.session();
 		try {
 			return await this.xrpc<T>(method, { ...init, token: s.accessJwt });
 		} catch (e) {
 			if (!isExpired(e)) throw e;
-			const fresh = await this.refreshed(s);
+			await this.kv.delete(SESSION_KEY);
+			const fresh = await this.signIn();
 			return this.xrpc<T>(method, { ...init, token: fresh.accessJwt });
 		}
 	}

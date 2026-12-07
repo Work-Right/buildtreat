@@ -1,11 +1,11 @@
 [
   {
-    "hash": "3c7234acd25c04773beaab0d968e244aa34b92f7",
-    "short_hash": "3c7234a",
+    "hash": "186216050d3c60a41ea7b8b0a334dff22698b409",
+    "short_hash": "1862160",
     "author": "Bryan Guffey",
-    "date": "2026-12-07T14:29:48-08:00",
-    "message": "fix(emdash): standard-site backfill never cross-posts a pending update\n\nA pending entry (a first publish that failed part-way) waits for the\nretry cron; a backfill run re-puts its document but doesn't post it.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 3
+    "date": "2026-12-07T14:32:41-08:00",
+    "message": "fix(emdash): standard-site edits keep a fresh post ref; retries skip withdrawn entries\n\n- refresh re-reads the state after the cover fetch, so a cross-post that\n  lands meanwhile keeps its bskyPostRef on the document.\n- The cron calls Syncer.retry, which does nothing for an entry withdrawn\n  after the cron read it (publish would have recreated its state).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 5
   },
   {
     "hash": "f3f54363986adc9cac2c300897e2946b7104f3dc",

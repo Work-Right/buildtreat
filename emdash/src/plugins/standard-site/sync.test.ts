@@ -220,6 +220,14 @@ describe("Syncer", () => {
 		expect(await s.state(ID)).toBeNull();
 	});
 
+	it("caches only the access token, never the refresh token", async () => {
+		const w = world({ verify: false });
+		const kv = kvStore();
+		const s = new Syncer({ http: w.http, kv, log, appPassword: "pw" }, CFG);
+		await s.publish(entry, { crosspost: true });
+		expect(kv.map.get("state:session")).toEqual({ accessJwt: "a", did: CFG.did });
+	});
+
 	it("withdraws the document and the cross-post", async () => {
 		const w = world({ verify: true });
 		const s = new Syncer({ http: w.http, kv: kvStore(), log, appPassword: "pw" }, CFG);
