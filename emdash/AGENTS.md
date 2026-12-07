@@ -18,18 +18,18 @@ worker has its own Workers Builds config (root directory `emdash`, branch
 - **Build command** `bash scripts/ci-build.sh`; **deploy command**
   `pnpm exec wrangler deploy`. pnpm is pinned by `packageManager` here.
 - **Build variables:** `SKIP_DEPENDENCY_INSTALL=1` (the script installs);
-  `ORGANIZER_DIDS`; `CONTRIBUTOR_DIDS` (secret, comma-separated: the same
-  DIDs as the local file, which can't be in a public repo); and
-  `GATHERING_REPO_TOKEN` (secret: a fine-grained GitHub token, Contents
-  read-only on `Work-Right/emdash-plugin-gathering` only).
-- **`ci-build.sh`** lets git clone that one private repo with the token,
-  installs, installs the root project and runs `svelte-kit sync` (the site
+  `ORGANIZER_DIDS`; and `CONTRIBUTOR_DIDS` (secret, comma-separated: the
+  same DIDs as the local file, which can't be in a public repo).
+- **`ci-build.sh`** installs, installs the root project and runs
+  `svelte-kit sync` (the site
   imports `../src/lib`, whose tsconfig extends the generated
   `.svelte-kit/tsconfig.json`), then `astro build`. `WORKERS_CI` makes the
   build refuse to run without organizers.
 - **Changing contributors** means editing the `CONTRIBUTOR_DIDS` build
   secret (`cf builds workers edit`) and redeploying, as well as the local
-  file. When the token expires, builds fail on the plugin clone.
+  file.
+- Both plugin repos are public (gathering since 2026-12-07), so the git
+  dependencies need no credentials.
 - Status: `cf builds list buildtreat-emdash` / `cf builds logs <uuid>`.
 
 A manual deploy from this machine still works, with the local contributor
@@ -171,8 +171,7 @@ the first request against an empty database.
 - **Plugins:** EmDash's forms plugin is an npm package, pinned exactly (see
   "Future-retreats list"). The others are git dependencies pinned to merged commits of
   `Work-Right/emdash-plugin-gathering` and `Work-Right/emdash-plugin-comail`.
-  Both repos are private, so a deploy needs Workers Builds access to them, or
-  needs them public. That's a cutover prerequisite.
+  Both repos are public, so Workers Builds fetches them without credentials.
 - **Mail.** comail is configured with the live site's `EMAIL_FROM`, and tags
   the gathering plugin's mail as `broadcast`. Its API key and DID go in Admin →
   Plugins → comail.
