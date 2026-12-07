@@ -10,6 +10,7 @@ declare const __CONTRIBUTOR_SIGNIN__: boolean;
 export const onRequest = defineMiddleware(async (context, next) => {
 	const blocked = await blockForSetup({
 		path: context.url.pathname,
+		routePattern: context.routePattern,
 		contributorSignin: __CONTRIBUTOR_SIGNIN__,
 		readSetupComplete: async () => {
 			const db = context.locals.emdash?.db;

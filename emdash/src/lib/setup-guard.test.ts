@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockForSetup, isAtmospherePath } from "./setup-guard";
+import { blockForSetup, isAtmospherePath, isAtmosphereRequest } from "./setup-guard";
 
 const CALLBACK = "/_emdash/api/auth/atproto/callback";
 
@@ -33,5 +33,25 @@ describe("blockForSetup", () => {
 		expect(isAtmospherePath("/_emdash/api/auth/atprotox")).toBe(false);
 		expect(isAtmospherePath("/_emdash/api/auth/passkey/options")).toBe(false);
 		expect(isAtmospherePath("/.well-known/atproto-client-metadata.json")).toBe(false);
+	});
+
+	it("isn't fooled by encoding, repeated slashes or dot segments", () => {
+		for (const path of [
+			"/_emdash/api/auth/atproto%2Fcallback",
+			"/_emdash/api/auth/%61tproto/callback",
+			"//_emdash//api/auth/atproto/callback",
+			"/_emdash/api/auth/x/../atproto/callback",
+			"/_emdash/./api/setup/atproto-admin",
+			"/_emdash/api/auth/atproto/callback%",
+			"/_emdash/api/auth/%2525",
+		]) {
+			expect(isAtmospherePath(path), path).toBe(true);
+		}
+		expect(isAtmospherePath("/updates/hello%20world")).toBe(false);
+	});
+
+	it("trusts the route Astro matched", () => {
+		expect(isAtmosphereRequest({ path: "/anything", routePattern: "/_emdash/api/auth/atproto/callback" })).toBe(true);
+		expect(isAtmosphereRequest({ path: "/", routePattern: "/" })).toBe(false);
 	});
 });
