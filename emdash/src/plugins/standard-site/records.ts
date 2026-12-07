@@ -176,6 +176,8 @@ export interface DocumentInput {
 	updatedAt?: string;
 	coverImage?: Blob;
 	bskyPostRef?: StrongRef;
+	/** Writers credited on the document (`site.standard.document#contributor`). */
+	contributors?: Array<{ did: string; role?: string }>;
 }
 
 export function buildDocument(d: DocumentInput): Record<string, unknown> {
@@ -192,6 +194,7 @@ export function buildDocument(d: DocumentInput): Record<string, unknown> {
 		publishedAt: d.publishedAt,
 		...(d.updatedAt && d.updatedAt !== d.publishedAt ? { updatedAt: d.updatedAt } : {}),
 		...(d.bskyPostRef ? { bskyPostRef: d.bskyPostRef } : {}),
+		...(d.contributors?.length ? { contributors: d.contributors } : {}),
 	};
 }
 

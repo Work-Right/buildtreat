@@ -8,16 +8,18 @@
  * Admin → Plugins → standard-site holds the app password (encrypted). Until
  * it's set, every hook is a no-op.
  */
+import { env } from "cloudflare:workers";
 import { definePlugin, type PluginContext } from "emdash";
 import { allowedHosts, CAPABILITIES, PLUGIN_ID, SETTINGS_SCHEMA, VERSION } from "./descriptor";
 import { type SiteConfig, Syncer, toEntry } from "./sync";
+import { type D1Like, writerResolver } from "./writers";
 
 const RETRY_TASK = "crosspost-retry";
 
 async function syncerFor(ctx: PluginContext, cfg: SiteConfig): Promise<Syncer | null> {
 	const appPassword = (await ctx.settings.get<string>("appPassword"))?.trim();
 	if (!appPassword || !ctx.http) return null;
-	return new Syncer({ http: ctx.http, kv: ctx.kv, log: ctx.log, appPassword }, cfg);
+	return new Syncer({ http: ctx.http, kv: ctx.kv, log: ctx.log, appPassword, writerDid: writerResolver((env as unknown as { DB?: D1Like }).DB) }, cfg);
 }
 
 /** Keep the retry cron running exactly while something is pending. */

@@ -157,6 +157,19 @@ describe("Syncer", () => {
 		expect(await s2.state(ID)).toBeNull();
 	});
 
+	it("credits the writer in contributors, and publishes anyway when the lookup fails", async () => {
+		const w = world({ verify: false });
+		const writerDid = async (userId: string) => (userId === "u1" ? "did:plc:aaaaaaaaaaaaaaaaaaaaaaaa" : null);
+		const s = new Syncer({ http: w.http, kv: kvStore(), log, appPassword: "pw", writerDid }, CFG);
+		await s.publish({ ...entry, authorId: "u1" }, { crosspost: false });
+		const doc = () => w.records.get(`site.standard.document/${entryRkey(ID)}`) as { contributors?: unknown };
+		expect(doc().contributors).toEqual([{ did: "did:plc:aaaaaaaaaaaaaaaaaaaaaaaa", role: "author" }]);
+
+		const broken = new Syncer({ http: w.http, kv: kvStore(), log, appPassword: "pw", writerDid: async () => { throw new Error("no table"); } }, CFG);
+		await broken.publish({ ...entry, authorId: "u1" }, { crosspost: false });
+		expect(doc()).not.toHaveProperty("contributors");
+	});
+
 	it("withdraws the document and the cross-post", async () => {
 		const w = world({ verify: true });
 		const s = new Syncer({ http: w.http, kv: kvStore(), log, appPassword: "pw" }, CFG);
@@ -167,7 +180,7 @@ describe("Syncer", () => {
 	});
 
 	it("reads hook content: the ULID keys the records, the slug addresses the page", () => {
-		expect(toEntry({ id: ID, slug: "hello", data: { title: "T", body: [] } })).toMatchObject({ id: ID, slug: "hello", title: "T" });
+		expect(toEntry({ id: ID, slug: "hello", authorId: "u1", data: { title: "T", body: [] } })).toMatchObject({ id: ID, slug: "hello", title: "T", authorId: "u1" });
 		expect(toEntry({ id: ID, slug: null, title: "T" })?.slug).toBe(ID);
 		expect(toEntry({ slug: "x", title: "T" })).toBeNull();
 	});

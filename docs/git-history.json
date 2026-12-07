@@ -1,5 +1,13 @@
 [
   {
+    "hash": "e20a0ffcb3c018bd71006f5c0a3647a6ba81f383",
+    "short_hash": "e20a0ff",
+    "author": "Bryan Guffey",
+    "date": "2026-12-07T14:10:15-08:00",
+    "message": "fix(emdash): standard-site edits can't skip a cross-post; guard withdraw races\n\n- afterSave only refreshes documents this plugin already published. EmDash\n  runs afterPublish deferred, so creating \"backfill\" state on save could\n  beat it and silently skip the first cross-post.\n- tryCrosspost re-reads the entry state after AppView verification and\n  after posting; if an unpublish withdrew it meanwhile, it takes back its\n  own writes. withdraw always deletes both records (a missing one is a\n  no-op on the PDS).\n- entryRkey uses the ULID's low random bits, so monotonic ULIDs minted in\n  one millisecond (a scripted import) get distinct keys.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 8
+  },
+  {
     "hash": "8e3764084193dd6f8ee00e0ada59cf660cff1772",
     "short_hash": "8e37640",
     "author": "Bryan Guffey",
@@ -8,12 +16,12 @@
     "files_changed": 18
   },
   {
-    "hash": "1886465fdbea7aea2ccca1fb6d8e5c4f38c83a43",
-    "short_hash": "1886465",
+    "hash": "8e3764084193dd6f8ee00e0ada59cf660cff1772",
+    "short_hash": "8e37640",
     "author": "Bryan Guffey",
-    "date": "2026-12-07T13:43:27-08:00",
-    "message": "fix(emdash): Preview renders draft updates instead of a 404\n\nThe update page dropped entries with no publishedAt, so a never-published\ndraft's preview link 404'd. In preview, a draft is dated today, and the\npage is private, no-store and noindex.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 4
+    "date": "2026-12-07T14:05:52-08:00",
+    "message": "feat(emdash): publish updates to standard.site and cross-post to Bluesky\n\nA site-local native plugin (emdash/src/plugins/standard-site) publishes\nevery public update from @buildersretre.at as a site.standard.document\nunder one site.standard.publication, and cross-posts it to Bluesky unless\nthe update is itself a Bluesky post.\n\nCovers what Bluesky's standard.site integration reads: the post carries\nassociatedRefs verified by the AppView's getEmbedExternalView (rich card,\nlikes, View publication), documents carry description, coverImage,\ntextContent (reading time) and bskyPostRef (Atmosphere activity), and the\npublication carries name, icon (the account avatar), basicTheme and\nshowInDiscover. Pages carry the site.standard <link>s, and\n/.well-known/site.standard.publication answers.\n\nRecords are keyed by a TID derived from the entry's ULID, so writes are\nidempotent; the document path uses the slug, matching the canonical URL.\nUnverified cross-posts retry each minute for a day. Edits never re-post;\nunpublish/delete withdraw both records. The app password lives in\nAdmin → Plugins → standard-site; until set, the plugin does nothing.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 18
   },
   {
     "hash": "dfa86e6650ab8bcc34f6c155d95942d6506a2aa9",

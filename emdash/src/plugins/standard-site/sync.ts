@@ -49,6 +49,12 @@ export interface SyncContext {
 	log: { info(m: string, d?: unknown): void; warn(m: string, d?: unknown): void; error(m: string, d?: unknown): void };
 	appPassword: string;
 	now?: () => Date;
+	/**
+	 * The DID of an EmDash user, to credit the writer in `contributors`.
+	 * Bluesky's card ignores it (its byline is the repo owner, the site
+	 * account); other standard.site readers may show it.
+	 */
+	writerDid?: (userId: string) => Promise<string | null>;
 }
 
 export type PostState = "pending" | "posted" | "skipped" | "failed";
@@ -71,6 +77,8 @@ export interface Entry {
 	body: Body;
 	publishedAt: string;
 	updatedAt?: string;
+	/** The EmDash user who created it. */
+	authorId?: string;
 }
 
 /** How long a cross-post waits for the AppView before giving up. */
@@ -88,6 +96,7 @@ export function toEntry(content: Record<string, unknown>): Entry | null {
 	if (typeof id !== "string" || typeof title !== "string") return null;
 	const updatedAt = pick("updatedAt") ?? pick("updated_at");
 	const slug = pick("slug");
+	const authorId = pick("authorId") ?? pick("author_id");
 	return {
 		id,
 		slug: typeof slug === "string" && slug ? slug : id,
@@ -95,6 +104,7 @@ export function toEntry(content: Record<string, unknown>): Entry | null {
 		body: pick("body") as Body,
 		publishedAt: typeof publishedAt === "string" ? publishedAt : new Date().toISOString(),
 		...(typeof updatedAt === "string" ? { updatedAt } : {}),
+		...(typeof authorId === "string" && authorId ? { authorId } : {}),
 	};
 }
 
@@ -168,11 +178,33 @@ export class Syncer {
 	}
 
 	private async putDocument(entry: Entry, cover: Blob | undefined, postRef?: StrongRef): Promise<StrongRef> {
+		const writer = await this.writer(entry);
 		return this.client.putRecord(
 			DOCUMENT_NSID,
 			entryRkey(entry.id),
-			buildDocument({ did: this.cfg.did, path: updatePath(entry.slug), title: entry.title, body: entry.body, publishedAt: entry.publishedAt, updatedAt: entry.updatedAt, coverImage: cover, bskyPostRef: postRef }),
+			buildDocument({
+				did: this.cfg.did,
+				path: updatePath(entry.slug),
+				title: entry.title,
+				body: entry.body,
+				publishedAt: entry.publishedAt,
+				updatedAt: entry.updatedAt,
+				coverImage: cover,
+				bskyPostRef: postRef,
+				...(writer ? { contributors: [{ did: writer, role: "author" }] } : {}),
+			}),
 		);
+	}
+
+	/** The writer's DID, or nothing: a failed lookup never blocks publishing. */
+	private async writer(entry: Entry): Promise<string | null> {
+		if (!entry.authorId || !this.ctx.writerDid) return null;
+		try {
+			return await this.ctx.writerDid(entry.authorId);
+		} catch (e) {
+			this.ctx.log.warn("standard-site: writer lookup failed", { id: entry.id, error: e instanceof Error ? e.message : String(e) });
+			return null;
+		}
 	}
 
 	/**

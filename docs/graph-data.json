@@ -3431,6 +3431,17 @@
       "created_at": "2026-12-07T14:06:22.293546-08:00",
       "updated_at": "2026-12-07T14:06:22.293546-08:00",
       "metadata_json": "{\"branch\":\"feat/emdash-standard-site\",\"commit\":\"8e37640\",\"confidence\":85}"
+    },
+    {
+      "id": 313,
+      "change_id": "684ef47e-9777-49ec-b295-8c29f2ad178a",
+      "node_type": "outcome",
+      "title": "PR #79 open: CI green, PR-Agent findings fixed (3) / declined (1)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-07T14:12:48.444635-08:00",
+      "updated_at": "2026-12-07T14:12:48.444635-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-standard-site\",\"commit\":\"e20a0ff\",\"confidence\":85}"
     }
   ],
   "edges": [
@@ -6755,6 +6766,17 @@
       "weight": 1.0,
       "rationale": "Implementation",
       "created_at": "2026-12-07T14:06:22.308674-08:00"
+    },
+    {
+      "id": 306,
+      "from_node_id": 312,
+      "to_node_id": 313,
+      "from_change_id": "80cc51fe-6bba-4fd8-8dba-e3bd65f02aa0",
+      "to_change_id": "684ef47e-9777-49ec-b295-8c29f2ad178a",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Result",
+      "created_at": "2026-12-07T14:12:48.450059-08:00"
     }
   ]
 }

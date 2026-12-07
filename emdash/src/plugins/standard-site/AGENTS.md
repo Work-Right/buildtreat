@@ -26,6 +26,18 @@ cover, text, icon or theme, and expects a `posts` collection.
 | Publication name, icon, colours, discovery | publication `name`, `description`, `icon` (the account's avatar blob), `basicTheme` (DESIGN.md ground/white; accent contrast ≥4.5), `preferences.showInDiscover` |
 | Spec's domain proof (Bluesky doesn't check it) | `pages/.well-known/site.standard.publication.ts` |
 
+**The byline.** Bluesky's card says "by @handle" for the account that owns
+the document record (`associatedProfiles` in the AppView's
+`views/external.ts`; `StandardSiteMetaRow.tsx` in social-app), and hides the
+domain when it matches that handle. Here that's always **@buildersretre.at**.
+Bluesky ignores the document's `contributors`; we still credit the writer
+there (`{ did, role: "author" }`) for other standard.site readers.
+`writers.ts` finds the DID in EmDash's `oauth_accounts` table (Atmosphere
+Login's record; the plugin API has no DIDs, and the first admin keeps a real
+email). Users without an atproto sign-in get no credit; a failed lookup
+never blocks publishing. Per-writer bylines would mean writing into each
+writer's own repo, which we don't do.
+
 **Never write refs the AppView hasn't verified.** It checks that
 `publication.url + document.path` equals the page URL exactly (https, same
 host), so `path` is the page's canonical `/updates/<slug>`, built from the
@@ -72,6 +84,7 @@ entry's slug (the ULID when there's none, as EmDash's loader does).
 
 ## Tests
 
-`records.test.ts` (record shapes, keys, Bluesky-post detection) and
+`records.test.ts` (record shapes, keys, Bluesky-post detection),
+`writers.test.ts` (the DID lookup) and
 `sync.test.ts` (a fake PDS, AppView and site: publish/cross-post order, the
 retry window, no re-post on edit, backfill, withdraw).
