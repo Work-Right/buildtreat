@@ -22,7 +22,8 @@
 export const BUILDERS_INFO = 'builders';
 export const BIO_FALLBACK_MAX = 200;
 const NAME_MAX = 64;
-const BIO_MAX = 500;
+/** A written bio's cap: room for a long paragraph in a two-up card. */
+export const BIO_MAX = 800;
 const AVATAR_CDN = 'https://cdn.bsky.app/';
 
 const HANDLE_RE = /^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/i;
