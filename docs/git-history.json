@@ -1,5 +1,45 @@
 [
   {
+    "hash": "0b9ddf3d8af88c6c534645ace3e9ea58c8403306",
+    "short_hash": "0b9ddf3",
+    "author": "Bryan Guffey",
+    "date": "2026-12-07T14:49:48-08:00",
+    "message": "ci(emdash): build and deploy the EmDash site from Workers Builds (#77)\n\n* ci(emdash): build and deploy the EmDash site from Workers Builds\n\nThe buildersretre.at worker (buildtreat-emdash) gets its own Workers\nBuilds config on main, root directory emdash/. scripts/ci-build.sh is the\nbuild command: it lets git fetch the private gathering plugin with a\nread-only token (build secret), installs, runs svelte-kit sync in the\nroot project (the site imports ../src/lib, whose tsconfig extends the\ngenerated .svelte-kit/tsconfig.json), then astro build.\n\npnpm is pinned to 10.33.0 here, as in the root project. Organizer and\ncontributor DIDs come from build variables.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* ci(emdash): drop the plugin token: emdash-plugin-gathering is public\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 5
+  },
+  {
+    "hash": "a58c5f1ab921f346cc2005c7d0a2110c1a5bed32",
+    "short_hash": "a58c5f1",
+    "author": "Bryan Guffey",
+    "date": "2026-12-07T14:38:26-08:00",
+    "message": "fix(emdash): standard-site never stores the refresh JWT\n\nPlugin KV is plain rows in D1, so the cached session now holds only the\nshort-lived access JWT; an expired one means a fresh sign-in with the\n(encrypted) app password instead of a refresh.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 3
+  },
+  {
+    "hash": "f3f54363986adc9cac2c300897e2946b7104f3dc",
+    "short_hash": "f3f5436",
+    "author": "Bryan Guffey",
+    "date": "2026-12-07T14:23:39-08:00",
+    "message": "feat(emdash): credit the writer in standard.site document contributors\n\nBluesky's card bylines the record's repo owner (@buildersretre.at) and\nignores `contributors`, but other standard.site readers can use it. Each\ndocument now lists its writer as `{ did, role: \"author\" }`.\n\nEmDash's plugin API exposes no DIDs and the first admin keeps a real\nemail, so writers.ts reads the DID Atmosphere Login recorded in\n`oauth_accounts` (one parameterized, read-only query on the DB binding).\nNo atproto sign-in, no credit; a failed lookup never blocks publishing.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 9
+  },
+  {
+    "hash": "e20a0ffcb3c018bd71006f5c0a3647a6ba81f383",
+    "short_hash": "e20a0ff",
+    "author": "Bryan Guffey",
+    "date": "2026-12-07T14:10:15-08:00",
+    "message": "fix(emdash): standard-site edits can't skip a cross-post; guard withdraw races\n\n- afterSave only refreshes documents this plugin already published. EmDash\n  runs afterPublish deferred, so creating \"backfill\" state on save could\n  beat it and silently skip the first cross-post.\n- tryCrosspost re-reads the entry state after AppView verification and\n  after posting; if an unpublish withdrew it meanwhile, it takes back its\n  own writes. withdraw always deletes both records (a missing one is a\n  no-op on the PDS).\n- entryRkey uses the ULID's low random bits, so monotonic ULIDs minted in\n  one millisecond (a scripted import) get distinct keys.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 8
+  },
+  {
+    "hash": "8e3764084193dd6f8ee00e0ada59cf660cff1772",
+    "short_hash": "8e37640",
+    "author": "Bryan Guffey",
+    "date": "2026-12-07T14:05:52-08:00",
+    "message": "feat(emdash): publish updates to standard.site and cross-post to Bluesky\n\nA site-local native plugin (emdash/src/plugins/standard-site) publishes\nevery public update from @buildersretre.at as a site.standard.document\nunder one site.standard.publication, and cross-posts it to Bluesky unless\nthe update is itself a Bluesky post.\n\nCovers what Bluesky's standard.site integration reads: the post carries\nassociatedRefs verified by the AppView's getEmbedExternalView (rich card,\nlikes, View publication), documents carry description, coverImage,\ntextContent (reading time) and bskyPostRef (Atmosphere activity), and the\npublication carries name, icon (the account avatar), basicTheme and\nshowInDiscover. Pages carry the site.standard <link>s, and\n/.well-known/site.standard.publication answers.\n\nRecords are keyed by a TID derived from the entry's ULID, so writes are\nidempotent; the document path uses the slug, matching the canonical URL.\nUnverified cross-posts retry each minute for a day. Edits never re-post;\nunpublish/delete withdraw both records. The app password lives in\nAdmin → Plugins → standard-site; until set, the plugin does nothing.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 18
+  },
+  {
     "hash": "dfa86e6650ab8bcc34f6c155d95942d6506a2aa9",
     "short_hash": "dfa86e6",
     "author": "Bryan Guffey",
@@ -22,14 +62,6 @@
     "date": "2026-12-07T11:16:28-08:00",
     "message": "feat(emdash): future-retreats sign-up with EmDash's forms plugin\n\nAdds @emdash-cms/plugin-forms (EmDash's first-party forms plugin) and a\n/future-retreats page where anyone can leave their details to hear about\nthe next retreat, linked from the home footer.\n\n- The page renders the plugin's <Form> in the registration page's frame,\n  restyled with the site's tokens; a missing or paused form shows a line\n  instead of an empty page (lib/future-form.ts).\n- The form definition lives in emdash/seed/future-retreats-form.json and\n  is created per database by scripts/emdash/future-retreats-form.ts\n  (idempotent by slug). No notification addresses are committed.\n- Contributors may call the forms plugin's public submit/definition\n  routes; every other plugin route stays refused below Editor.\n- Checkboxes carry no defaultValue: the plugin records only on/true/1 as\n  checked, so a custom value saved a ticked consent box as false.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 17
-  },
-  {
-    "hash": "86f05ef9a70b5e32ccead3bcce02f5dec446c0c4",
-    "short_hash": "86f05ef",
-    "author": "Bryan Guffey",
-    "date": "2026-12-06T17:47:27-08:00",
-    "message": "feat(emdash): limit Contributors and Authors to writing in Updates (#75)",
-    "files_changed": 6
   },
   {
     "hash": "86f05ef9a70b5e32ccead3bcce02f5dec446c0c4",

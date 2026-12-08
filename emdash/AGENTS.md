@@ -98,9 +98,13 @@ the first request against an empty database.
   `invitedPost`). Invite-only pages are `noindex` and `private, no-store`;
   anything unseen is a 404. The admin's **Preview** (a signed `_preview`
   token) renders the draft; an unpublished one is dated today, and a preview
-  is always `private, no-store` and `noindex`. Not ported: the standard.site
-  `<link>`s (live updates publish to standard.site; the EmDash site doesn't
-  yet).
+  is always `private, no-store` and `noindex`. Public update pages carry
+  `<link rel="site.standard.document">` (the home carries the publication's).
+- **standard.site + Bluesky** (`src/plugins/standard-site/`, its own
+  AGENTS.md): every public update is published from @buildersretre.at as a
+  standard.site document and cross-posted to Bluesky with a verified
+  standard.site card, unless the update is itself a Bluesky post. The app
+  password goes in Admin → Plugins → standard-site.
 - **Caching:** the home is never route-cached. Astro's route cache keys by
   URL alone and answers before the page renders, so a cached anonymous home
   would reach signed-in guests too. It is `private, no-store` for everyone.
