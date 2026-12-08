@@ -1,11 +1,19 @@
 [
   {
-    "hash": "186216050d3c60a41ea7b8b0a334dff22698b409",
-    "short_hash": "1862160",
+    "hash": "0b9ddf3d8af88c6c534645ace3e9ea58c8403306",
+    "short_hash": "0b9ddf3",
     "author": "Bryan Guffey",
-    "date": "2026-12-07T14:32:41-08:00",
-    "message": "fix(emdash): standard-site edits keep a fresh post ref; retries skip withdrawn entries\n\n- refresh re-reads the state after the cover fetch, so a cross-post that\n  lands meanwhile keeps its bskyPostRef on the document.\n- The cron calls Syncer.retry, which does nothing for an entry withdrawn\n  after the cron read it (publish would have recreated its state).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "date": "2026-12-07T14:49:48-08:00",
+    "message": "ci(emdash): build and deploy the EmDash site from Workers Builds (#77)\n\n* ci(emdash): build and deploy the EmDash site from Workers Builds\n\nThe buildersretre.at worker (buildtreat-emdash) gets its own Workers\nBuilds config on main, root directory emdash/. scripts/ci-build.sh is the\nbuild command: it lets git fetch the private gathering plugin with a\nread-only token (build secret), installs, runs svelte-kit sync in the\nroot project (the site imports ../src/lib, whose tsconfig extends the\ngenerated .svelte-kit/tsconfig.json), then astro build.\n\npnpm is pinned to 10.33.0 here, as in the root project. Organizer and\ncontributor DIDs come from build variables.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* ci(emdash): drop the plugin token: emdash-plugin-gathering is public\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 5
+  },
+  {
+    "hash": "a58c5f1ab921f346cc2005c7d0a2110c1a5bed32",
+    "short_hash": "a58c5f1",
+    "author": "Bryan Guffey",
+    "date": "2026-12-07T14:38:26-08:00",
+    "message": "fix(emdash): standard-site never stores the refresh JWT\n\nPlugin KV is plain rows in D1, so the cached session now holds only the\nshort-lived access JWT; an expired one means a fresh sign-in with the\n(encrypted) app password instead of a refresh.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 3
   },
   {
     "hash": "f3f54363986adc9cac2c300897e2946b7104f3dc",

@@ -3453,6 +3453,17 @@
       "created_at": "2026-12-07T14:23:58.261975-08:00",
       "updated_at": "2026-12-07T14:23:58.261975-08:00",
       "metadata_json": "{\"branch\":\"feat/emdash-standard-site\",\"commit\":\"f3f5436\",\"confidence\":85}"
+    },
+    {
+      "id": 315,
+      "change_id": "ed297e74-15bd-43dc-9dcb-200ea3c98c23",
+      "node_type": "outcome",
+      "title": "First Workers Build of buildtreat-emdash succeeded on merge of PR #77",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-07T14:53:04.395699-08:00",
+      "updated_at": "2026-12-07T14:53:04.395699-08:00",
+      "metadata_json": "{\"branch\":\"sesh/emdash-auto-deploy\",\"commit\":\"0b9ddf3\",\"confidence\":95}"
     }
   ],
   "edges": [
