@@ -17,16 +17,21 @@ import { type GatheringSections, invitedPost, updatePosts } from "../../lib/site
 const id = Astro.params.id ?? "";
 const guest = await getGuest(Astro.session);
 
-const { entry, error, cacheHint } = await getEmDashEntry("updates", id);
+const { entry, error, cacheHint, isPreview } = await getEmDashEntry("updates", id);
 if (error) console.error("update read failed", error.message);
 
+// A preview (the admin's Preview button: a signed `_preview` token for this
+// entry) shows the draft. A never-published draft has no date yet, so it
+// previews as if published now.
+const publishedAt = entry?.data.publishedAt ?? (isPreview ? new Date() : null);
 let post = entry
 	? (updatePosts(
-			[{ id: entry.id, title: entry.data.title, body: entry.data.body, publishedAt: entry.data.publishedAt ?? null }],
+			[{ id: entry.id, title: entry.data.title, body: entry.data.body, publishedAt }],
 			await loadProfilesFor([entry.data.body]),
 		)[0] ?? null)
 	: null;
-const isPublic = post !== null;
+// A preview is never public: no-store, noindex, no link-preview description.
+const isPublic = post !== null && !isPreview;
 // One URL per update: the canonical uses the id the posts stream links to.
 const canonicalId = entry ? entry.id : id;
 
