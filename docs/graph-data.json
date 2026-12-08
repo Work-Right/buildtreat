@@ -3464,6 +3464,17 @@
       "created_at": "2026-12-07T14:53:04.395699-08:00",
       "updated_at": "2026-12-07T14:53:04.395699-08:00",
       "metadata_json": "{\"branch\":\"sesh/emdash-auto-deploy\",\"commit\":\"0b9ddf3\",\"confidence\":95}"
+    },
+    {
+      "id": 316,
+      "change_id": "1b53a594-a7b1-4bfd-aa8f-bce1fb962fc9",
+      "node_type": "outcome",
+      "title": "standard-site live: PRs #78/#79 merged, Workers Builds deployed; publication link + well-known verified on buildersretre.at",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-07T17:52:26.826708-08:00",
+      "updated_at": "2026-12-07T17:52:26.826708-08:00",
+      "metadata_json": "{\"branch\":\"feat/emdash-standard-site\",\"confidence\":90}"
     }
   ],
   "edges": [
@@ -6810,6 +6821,17 @@
       "weight": 1.0,
       "rationale": "Follow-up: byline credit",
       "created_at": "2026-12-07T14:23:58.276297-08:00"
+    },
+    {
+      "id": 308,
+      "from_node_id": 312,
+      "to_node_id": 316,
+      "from_change_id": "80cc51fe-6bba-4fd8-8dba-e3bd65f02aa0",
+      "to_change_id": "1b53a594-a7b1-4bfd-aa8f-bce1fb962fc9",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Shipped",
+      "created_at": "2026-12-07T17:52:26.840704-08:00"
     }
   ]
 }

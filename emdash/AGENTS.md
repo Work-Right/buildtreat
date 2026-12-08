@@ -315,9 +315,17 @@ Two separate sign-ins:
   ```
   node scripts/emdash/future-retreats-form.ts --site https://buildersretre.at --token-file <admin-scoped token>
   ```
-  It skips a form whose slug exists, so admin edits survive. Notification
-  addresses aren't committed (public repo): add them in Admin → Forms, and
-  the mail goes out through comail.
+  It skips a form whose slug exists, so admin edits survive.
+- **Submission emails:** the admin's form editor has no field for the
+  plugin's `notifyEmails` (only the daily-digest toggle), and addresses
+  aren't committed (public repo). Set them with the same script:
+  ```
+  node scripts/emdash/future-retreats-form.ts --site https://buildersretre.at --token-file <admin-scoped token> --notify you@example.com[,…]
+  ```
+  (`--notify none` clears them). Only that setting changes, and saving the
+  form in the admin keeps it. One email per submission, reply-to the
+  submitter, sent through comail; the digest toggle in the admin batches
+  them daily instead.
 - **Checkbox values:** the plugin submits a checkbox's `defaultValue` as its
   value but records only `on`/`true`/`1` as checked, so a custom value saves
   a ticked box as `false`. Leave `defaultValue` off checkboxes (the seed test
