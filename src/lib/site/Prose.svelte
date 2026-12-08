@@ -134,11 +134,18 @@
 		opacity: 0.6;
 	}
 	/* ── builders block: people in a hairline grid (lib/markdown/builders.ts) ── */
+	/* One per row on phones, two per row from 40rem: the bio runs the card's
+	   full width under the avatar, name and handle. */
 	.prose :global(ul.builders) {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+		grid-template-columns: minmax(0, 1fr);
 		column-gap: var(--space-5);
 		max-width: none;
+	}
+	@media (min-width: 40rem) {
+		.prose :global(ul.builders) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 	}
 	.prose :global(li.builder) {
 		display: grid;
@@ -151,7 +158,8 @@
 		min-width: 0;
 	}
 	.prose :global(.builder-ring) {
-		grid-row: 1 / span 3;
+		grid-row: 1 / span 2;
+		align-self: center;
 		display: grid;
 		place-items: center;
 		width: 4.5rem;
@@ -204,7 +212,8 @@
 		text-decoration: underline;
 	}
 	.prose :global(.builder-bio) {
-		grid-column: 2;
+		grid-column: 1 / -1;
+		margin-top: 0.5rem;
 		font-size: 0.9375rem;
 		line-height: 1.4;
 		color: var(--ink-70);
