@@ -323,7 +323,8 @@ Two separate sign-ins:
   node scripts/emdash/future-retreats-form.ts --site https://buildersretre.at --token-file <admin-scoped token> --notify you@example.com[,…]
   ```
   (`--notify none` clears them). Only that setting changes, and saving the
-  form in the admin keeps it. One email per submission, reply-to the
+  form in the admin keeps it, as long as the editor was opened after the
+  script ran (an editor left open from before saves its older copy). One email per submission, reply-to the
   submitter, sent through comail; the digest toggle in the admin batches
   them daily instead.
 - **Checkbox values:** the plugin submits a checkbox's `defaultValue` as its
