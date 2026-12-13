@@ -8,9 +8,14 @@ import json
 import re
 import shlex
 import subprocess
+import time
 import sys
 import os
 import io
+
+sys.dont_write_bytecode = True  # no __pycache__ in the project's hooks dir
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import worktree_session  # noqa: E402
 
 # Fix Windows console encoding issues. Guard on platform so importing this
 # module (e.g. in a test) doesn't clobber the host process's stdout/stderr —
@@ -22,16 +27,45 @@ if sys.platform == "win32":
     if hasattr(sys.stderr, "buffer"):
         sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
 
+# Every subprocess this hook runs shares one budget, kept under the
+# `timeout` settings.json gives it (10s): Claude Code treats a hook it
+# kills as a non-blocking error, so overrunning would let the tool call
+# through. A check that runs out of budget blocks instead (HookTimeout).
+HOOK_BUDGET_SECONDS = 8
+# Set when main() starts; None (no shared budget) when imported by tests.
+_DEADLINE = None
+
+
+class HookTimeout(Exception):
+    """A check didn't finish within the hook's budget. Deliberately not a
+    SubprocessError, so the checks' `except SubprocessError` fallbacks
+    don't swallow it: main() turns it into a block ("couldn't verify")."""
+
+
+def _run(cmd, timeout):
+    """subprocess.run with capture, text, and a timeout cut to what's left
+    of the hook's budget. Raises HookTimeout when it runs out."""
+    if _DEADLINE is not None:
+        left = _DEADLINE - time.monotonic()
+        if left <= 0:
+            raise HookTimeout(cmd)
+        timeout = min(timeout, left)
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired as e:
+        raise HookTimeout(cmd) from e
+
+
 # Git commands that lose work or rewrite history. Blocked in every project:
 # hook-config.json's blocked_git_commands adds to these and can't remove
 # them, so the block message's "permanently" stays true.
 CORE_BLOCKED_GIT = [
     "git reset", "git rebase", "git clean",
     "git checkout .", "git restore .", "git branch -D",
-    "git push --force", "git push -f",
+    "git push --force", "git push -f", "git push --delete",
     # Skipping hooks: they're what stops commits, merges and pushes on main.
     "git commit --no-verify", "git commit -n",
-    "git merge --no-verify", "git push --no-verify",
+    "git merge --no-verify", "git pull --no-verify", "git push --no-verify",
     # Pointing core.hooksPath elsewhere (git -c, git config, GIT_CONFIG_*)
     # disables every hook; matched by _disables_hooks, not as a prefix.
     "git config core.hooksPath",
@@ -42,10 +76,15 @@ HOOKS_PATH_BLOCK = "git config core.hooksPath"
 HOOKS_MISSING = "hooks missing"
 # Not a command: what blocks a commit/push from main in a cloud session.
 CLOUD_ON_MAIN = "cloud commit on main"
+# Not a command: what blocks a commit/merge/push whose target checkout the
+# hook can't work out (`cd "$W"`, a `~` path, a wrapper, GIT_DIR), so it
+# can't check that checkout's hooks. Unlike the other blocks, the fix is
+# to rewrite the command with a literal path (#110).
+UNKNOWN_TARGET = "unknown git target"
 # Core blocks whose harm is skipping the hooks rather than losing work.
 _HOOK_SKIP_BLOCKS = frozenset((
     "git commit --no-verify", "git commit -n", "git merge --no-verify",
-    "git push --no-verify", HOOKS_PATH_BLOCK,
+    "git pull --no-verify", "git push --no-verify", HOOKS_PATH_BLOCK,
 ))
 
 # Defaults — overridden by .chainlink/hook-config.json if present
@@ -179,16 +218,16 @@ def find_chainlink_dir():
 
 
 def run_chainlink(args):
-    """Run a chainlink command and return output."""
+    """Run a chainlink command and return its output, or None if chainlink
+    isn't installed or fails. Raises HookTimeout when it doesn't
+    answer in time (a cold start, a locked DB), which strict mode must not
+    read as "chainlink isn't here"."""
     try:
-        result = subprocess.run(
-            ["chainlink"] + args,
-            capture_output=True,
-            text=True,
-            timeout=3
-        )
+        result = _run(["chainlink"] + args, timeout=5)
         return result.stdout.strip() if result.returncode == 0 else None
-    except (subprocess.TimeoutExpired, FileNotFoundError, Exception):
+    except HookTimeout:
+        raise
+    except Exception:
         return None
 
 
@@ -413,7 +452,59 @@ def _is_force_push(args):
 
 # Short options that take a value, per subcommand: in a cluster like
 # `-am"msg"`, everything after one of these is its value, not more flags.
-_SHORT_VALUE_OPTIONS = {"commit": set("mFcCtSu")}
+_SHORT_VALUE_OPTIONS = {"commit": set("mFcCtSu"), "checkout": set("bB"),
+                        "switch": set("cC"), "restore": set("s"), "push": set("o")}
+
+# Short flags' long forms, per subcommand, so a blocked `-d` also matches
+# `--delete` (and its abbreviations).
+_LONG_FORMS = {
+    "branch": {"-d": "--delete", "-f": "--force", "-m": "--move", "-c": "--copy"},
+}
+# Short flags that are shorthand for two others: `git branch -D` is
+# `--delete --force`, which git's own error for an unmerged branch
+# suggests, and `-df`/`-fd`/`-d -f` spell the same thing.
+_COMBINED_FLAGS = {
+    "branch": {"-D": ("-d", "-f"), "-M": ("-m", "-f"), "-C": ("-c", "-f")},
+}
+
+# Options whose value is the next word, per subcommand: that word is data
+# (`git commit -m "-n fix"` is a message, not -n), so flag matching skips it.
+_SEPARATE_VALUE_OPTIONS = {
+    "commit": frozenset(("-m", "--message", "-F", "--file", "-C", "--reuse-message",
+                         "-c", "--reedit-message", "-t", "--template", "--author",
+                         "--date", "--cleanup", "--fixup", "--squash", "--trailer")),
+    "merge": frozenset(("-m", "--message", "-F", "--file", "-s", "--strategy",
+                        "-X", "--strategy-option")),
+    "pull": frozenset(("-s", "--strategy", "-X", "--strategy-option")),
+    "push": frozenset(("-o", "--push-option", "--repo", "--receive-pack", "--exec")),
+}
+
+
+def _without_option_values(sub, args):
+    """`args` minus the values of options that take the next word."""
+    takes = _SEPARATE_VALUE_OPTIONS.get(sub, frozenset())
+    out, skip = [], False
+    for a in args:
+        if skip:
+            skip = False
+            continue
+        out.append(a)
+        if a in takes:
+            skip = True
+    return out
+
+
+def _is_force_delete(args):
+    """Whether `git branch` args force-delete: -D, or a delete flag (-d,
+    --delete) with a force flag (-f, --force), separately or in a cluster
+    (`-df`)."""
+    def short(flag):
+        return any(a.startswith("-") and not a.startswith("--") and flag in a[1:] for a in args)
+    if short("D"):
+        return True
+    deletes = short("d") or any(a == "--delete" or _long_prefix(a, "--delete") for a in args)
+    forces = short("f") or any(a == "--force" or _long_prefix(a, "--force") for a in args)
+    return deletes and forces
 
 
 def _long_prefix(arg, option):
@@ -438,21 +529,143 @@ def _cluster_has(arg, flag, sub):
     return False
 
 
-def _invocation_hits(pattern, invocations):
+def _has_flag(args, short, long, sub):
+    """Whether args set an option given as its short form (`-f`, also in a
+    cluster) or long form (`--force`, or an abbreviation of it)."""
+    return any(a == long or _long_prefix(a, long) or _cluster_has(a, short[1], sub)
+               for a in args)
+
+
+def _is_delete_push(args):
+    """Whether `git push` args delete a remote ref: --delete or --prune
+    (any form), a short-flag cluster with d (`-d`, `-fd`), or a `:ref`
+    refspec."""
+    for a in args:
+        if a in ("--delete", "--prune") or _long_prefix(a, "--delete") or _long_prefix(a, "--prune"):
+            return True
+        if _cluster_has(a, "d", "push"):
+            return True
+        if a.lstrip("+").startswith(":") and len(a.lstrip("+")) > 1:
+            return True
+    return False
+
+
+# Options of checkout/switch that take the next word as their value, so
+# that word isn't a pathspec.
+_CHECKOUT_VALUE_OPTIONS = frozenset(("-b", "-B", "--orphan", "-c", "-C", "--create",
+                                     "--force-create", "--conflict"))
+
+
+def _without_redirects(args):
+    """args minus redirections (`2>/dev/null`, `> log`), which _git_calls
+    leaves in but aren't git's."""
+    out = []
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in _REDIRECTS:
+            i += 2
+        elif a.isdigit() and i + 1 < len(args) and args[i + 1] in _REDIRECTS:
+            i += 3
+        else:
+            out.append(a)
+            i += 1
+    return out
+
+
+def _checkout_discards(sub, args, exists):
+    """Whether a `git checkout` (or `git switch`) overwrites uncommitted
+    edits: -f/--force (switch: also --discard-changes), any pathspec after
+    `--` or from --pathspec-from-file, or (checkout only) an argument that
+    names an existing file or folder, or a glob or `:(magic)` pathspec,
+    which no branch name can be. git reads a name that's both a branch and
+    a path as the branch; the hook doesn't ask git which refs exist, so
+    `git checkout docs` with a docs/ folder is refused even then. `git
+    switch` only ever takes a branch, so `git switch <branch>` is the way
+    to change branches and is never refused here."""
+    args = _without_redirects(args)
+    if _has_flag(args, "-f", "--force", sub):
+        return True
+    if sub == "switch":
+        return any(a == "--discard-changes" or _long_prefix(a, "--discard-changes")
+                   for a in args)
+    if any(a.startswith("--pathspec-from-file") for a in args):
+        return True
+    if "--" in args and args.index("--") < len(args) - 1:
+        return True
+    skip_next = False
+    for a in args:
+        if skip_next:
+            skip_next = False
+            continue
+        if a in _CHECKOUT_VALUE_OPTIONS:
+            skip_next = True
+            continue
+        if a.startswith("-") and not a.startswith("--"):
+            # `-qb name`: a cluster ending in -b/-B takes the next word.
+            skip_next = a[-1] in "bB"
+            continue
+        if a.startswith("-") or a == "--":
+            continue
+        # Ref names can't hold * ? [ or start with ':', so those are paths.
+        # (`:/text` could also be a commit-message search, but it's a
+        # top-relative pathspec too; `git switch --detach :/text` is the
+        # unambiguous way to the commit.)
+        if a.startswith(":") or re.search(r"[*?\[]", a):
+            return True
+        if os.path.normpath(a) == "." or exists(a):
+            return True
+    return False
+
+
+def _restore_discards(args):
+    """Whether a `git restore` overwrites working-tree files: every form
+    does except `--staged` (`-S`) on its own, which only unstages."""
+    staged = _has_flag(args, "-S", "--staged", "restore")
+    worktree = _has_flag(args, "-W", "--worktree", "restore")
+    return not staged or worktree
+
+
+def _invocation_hits(pattern, invocations, exists=os.path.exists):
     """Whether a blocked entry like "git branch -D" matches any invocation:
     same subcommand, and every further word of the entry among its args
-    (in any position; a short flag also inside a cluster like `-Df`)."""
+    (in any position; a short flag also inside a cluster like `-Df`, as its
+    long form, or spelled out: `-D` as `--delete --force`).
+
+    Some entries stand for what the command does rather than its words:
+    `git push --force` (any history overwrite, see _is_force_push), `git
+    push --delete` (see _is_delete_push), and `git checkout .` / `git
+    restore .` (any discard of uncommitted edits, see _checkout_discards
+    and _restore_discards). `exists` says whether a word names a file or
+    folder, for telling a checkout's pathspec from a branch."""
     words = pattern.split()
     if len(words) < 2 or words[0] != "git":
         return False
     sub, required = words[1], words[2:]
     for inv_sub, args in invocations:
+        if sub == "checkout" and required == ["."]:
+            if inv_sub in ("checkout", "switch") and _checkout_discards(inv_sub, args, exists):
+                return True
+            continue
         if inv_sub != sub:
+            continue
+        if sub == "restore" and required == ["."]:
+            if _restore_discards(args):
+                return True
             continue
         if sub == "push" and required and required[0] in ("--force", "-f"):
             if _is_force_push(args):
                 return True
             continue
+        if sub == "push" and required and required[0] in ("--delete", "-d"):
+            if _is_delete_push(args):
+                return True
+            continue
+        if sub == "branch" and required == ["-D"]:
+            if _is_force_delete(args):
+                return True
+            continue
+        args = _without_option_values(sub, args)
         def has(word):
             if word in args:
                 return True
@@ -465,7 +678,13 @@ def _invocation_hits(pattern, invocations):
             if word.startswith("--") and any(_long_prefix(a, word) for a in args):
                 return True
             if len(word) == 2 and word[0] == "-" and word[1] != "-":
-                return any(_cluster_has(a, word[1], sub) for a in args)
+                if any(_cluster_has(a, word[1], sub) for a in args):
+                    return True
+                long = _LONG_FORMS.get(sub, {}).get(word)
+                if long and any(a == long or _long_prefix(a, long) for a in args):
+                    return True
+                parts = _COMBINED_FLAGS.get(sub, {}).get(word)
+                return bool(parts) and all(has(p) for p in parts)
             return False
         if all(has(w) for w in required):
             return True
@@ -490,6 +709,24 @@ _CONFIG_WRITES = frozenset(("set", "unset", "edit", "--unset", "--unset-all", "-
                             "--remove-section"))
 
 
+def _opts_but_dir_values(opts):
+    """git's global option words minus the values of real `-C` options,
+    paired the way git reads them (`-c -C $X`: `-C` is -c's value, so $X is
+    an option word). `-C "$W"`'s value is only a directory, never config;
+    an unresolvable one is refused by the target check (#110) instead."""
+    out, k = [], 0
+    while k < len(opts):
+        opt = opts[k]
+        out.append(opt)
+        if opt in _GIT_VALUE_OPTIONS and k + 1 < len(opts):
+            if opt != "-C":
+                out.append(opts[k + 1])
+            k += 2
+        else:
+            k += 1
+    return out
+
+
 def _disables_hooks(command):
     """Whether a git command here could turn git hooks off: core.hooksPath
     or a config include set with `-c`/`--config-env` or written with `git
@@ -512,7 +749,7 @@ def _disables_hooks(command):
     for assigns, opts, sub, args in calls:
         if any(_CONFIG_ENV.match(a) or _GIT_OWN_ENV.match(a) for a in assigns):
             return True
-        if re.search(r"[$`]", sub) or any(re.search(r"[$`]", o) for o in opts):
+        if re.search(r"[$`]", sub) or any(re.search(r"[$`]", o) for o in _opts_but_dir_values(opts)):
             return True
         for j, opt in enumerate(opts):
             value = None
@@ -652,10 +889,7 @@ def _hooks_path_set(dirs=(".",)):
         return True
     for d in dict.fromkeys(dirs):
         try:
-            out = subprocess.run(
-                ["git", "-C", d, "config", "--get", "core.hooksPath"],
-                capture_output=True, text=True, timeout=5,
-            )
+            out = _run(["git", "-C", d, "config", "--get", "core.hooksPath"], timeout=5)
         except (OSError, subprocess.SubprocessError):
             return True  # can't tell: fail closed
         if out.returncode != 1:  # 0: set; anything else: an error
@@ -673,11 +907,8 @@ def _hooks_missing(dirs=(".",), hook_names=("pre-commit",)):
         return False
     for d in dict.fromkeys(dirs):
         try:
-            out = subprocess.run(
-                ["git", "-C", d, "rev-parse", "--path-format=absolute",
-                 "--show-toplevel", "--git-common-dir"],
-                capture_output=True, text=True, timeout=5,
-            )
+            out = _run(["git", "-C", d, "rev-parse", "--path-format=absolute",
+                        "--show-toplevel", "--git-common-dir"], timeout=5)
         except (OSError, subprocess.SubprocessError):
             continue
         lines = out.stdout.split("\n")
@@ -740,10 +971,7 @@ def _pushes_to_main(command):
 
 def _current_branch(directory="."):
     try:
-        out = subprocess.run(
-            ["git", "-C", directory, "branch", "--show-current"],
-            capture_output=True, text=True, timeout=5,
-        )
+        out = _run(["git", "-C", directory, "branch", "--show-current"], timeout=5)
         return out.stdout.strip() if out.returncode == 0 else ""
     except (OSError, subprocess.SubprocessError):
         return ""
@@ -766,12 +994,38 @@ def blocked_git_hit(input_data, blocked_list):
     if _disables_hooks(command):
         return HOOKS_PATH_BLOCK
     invocations = _git_invocations(command)
+    # For telling a checkout's pathspec from a branch name: a word that
+    # names a path in any directory the command's git runs in (following
+    # `cd`, `pushd` and `git -C`).
+    # When the directory can't be told (`(cd x && …)`, `cd "$D"`, env), any
+    # such word counts as a path: fail closed, `git switch` is the way.
+    cwd = input_data.get("cwd") or os.getcwd()
+    dirs = _git_target_dirs(command)
+
+    def exists(word):
+        if dirs is None:
+            return True
+        return any(os.path.lexists(os.path.join(cwd, d, word)) for d in dirs)
+
     for blocked in blocked_list:
         # Hooks turned off are matched above, so `git config --get
         # core.hooksPath` (a read) isn't refused as a prefix match.
-        if blocked != HOOKS_PATH_BLOCK and _invocation_hits(blocked, invocations):
+        if blocked != HOOKS_PATH_BLOCK and _invocation_hits(blocked, invocations, exists):
             return blocked
     return None
+
+
+# What a core entry covers beyond its literal words, for the block message.
+_CORE_SCOPE = {
+    "git checkout .": (
+        " (here: any checkout that discards uncommitted edits, i.e. a path, "
+        "`-- <path>`, `-f`, or `switch -f`/`--discard-changes`; to change "
+        "branches, `git switch <branch>` never touches edits)"
+    ),
+    "git restore .": " (here: any `git restore` except `--staged` alone, which only unstages)",
+    "git branch -D": " (also spelled `--delete --force` or `-df`)",
+    "git push --delete": " (also `-d` or a `:branch` refspec)",
+}
 
 
 def block_reason(hit, configured):
@@ -798,7 +1052,7 @@ def block_reason(hit, configured):
         )
     if hit in CORE_BLOCKED_GIT:
         return (
-            f"`{hit}` loses work or rewrites history, so it is PERMANENTLY "
+            f"`{hit}`{_CORE_SCOPE.get(hit, '')} loses work or rewrites history, so it is PERMANENTLY "
             "FORBIDDEN in every project; no project config can lift it. "
             "The human runs it if it's needed.\n\n"
         )
@@ -1114,7 +1368,28 @@ def is_claude_memory_path(input_data):
         return False
 
 
+NORMAL_MSG = (
+    "Reminder: No active chainlink issue. You should create one before making changes.\n\n"
+    "  chainlink issue quick \"<describe what you are about to do>\" -p <priority> -l <label>\n\n"
+    "Or pick an existing issue:\n"
+    "  chainlink issue list -s open\n"
+    "  chainlink session work <id>"
+)
+
+
+def emit_context(text):
+    """Add text to the model's context without blocking the tool call. A
+    PreToolUse hook's plain stdout only reaches the transcript view, not
+    the model; additionalContext does (#86)."""
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "additionalContext": text,
+    }}))
+
+
 def main():
+    global _DEADLINE
+    _DEADLINE = time.monotonic() + HOOK_BUDGET_SECONDS
     try:
         input_data = json.load(sys.stdin)
         tool_name = input_data.get('tool_name', '')
@@ -1155,7 +1430,10 @@ def main():
         subs = {sub for sub, _ in _git_invocations(command)}
         if subs & {"commit", "merge", "push", "rebase", "cherry-pick", "am"}:
             dirs = _git_target_dirs(command)
-            if _hooks_path_set(dirs):
+            if dirs is None:
+                # Still report hooks that are off right here as such.
+                hit = HOOKS_PATH_BLOCK if _hooks_path_set((".",)) else UNKNOWN_TARGET
+            elif _hooks_path_set(dirs):
                 hit = HOOKS_PATH_BLOCK
             elif _hooks_missing(dirs, ("pre-commit",)
                                 + (("pre-push",) if "push" in subs else ())
@@ -1171,6 +1449,22 @@ def main():
                                  for sub, args in _git_invocations(command))))
                     or _pushes_to_main(command)):
                 hit = CLOUD_ON_MAIN
+    if hit == UNKNOWN_TARGET:
+        # Not a forbidden command: the hook just can't check it. Say how to
+        # make it checkable rather than "don't retry".
+        print(
+            "This hook couldn't tell which checkout this git commit, merge or "
+            "push runs in, so it can't confirm that checkout's git hooks are "
+            "installed and active. That happens with a `cd` or `pushd` through "
+            "a variable (`cd \"$W\"`), a `~` path or a command substitution, "
+            "`-C` with a variable, GIT_DIR / --git-dir, or git run by another "
+            "program (env, sudo, xargs, a subshell).\n\n"
+            "Nothing was run. Retry with the checkout written out as a literal "
+            "path: run `cd \"/literal/path\"` as its own command first, or use "
+            "`git -C \"/literal/path\" commit ...`.",
+            file=sys.stderr,
+        )
+        sys.exit(2)
     if hit:
         why = block_reason(hit, configured=blocked_git_configured(chainlink_dir))
         # exit 2 → Claude Code reads the block reason from stderr; stdout
@@ -1203,13 +1497,39 @@ def main():
         sys.exit(0)
 
     # Check session status
-    status = run_chainlink(["session", "status"])
+    try:
+        status = run_chainlink(["session", "status", "--json"])
+    except HookTimeout:
+        if tracking_mode == "strict":
+            print(
+                "Couldn't check for an active chainlink issue: `chainlink session "
+                "status` didn't answer in time (a cold start or a locked database). "
+                "Retry the tool call; if it keeps happening, run `chainlink session "
+                "status` yourself to see what's wrong.",
+                file=sys.stderr,
+            )
+            sys.exit(2)
+        emit_context(NORMAL_MSG + "\n\n(chainlink didn't answer in time, so this "
+                     "couldn't check for an active issue.)")
+        sys.exit(0)
     if not status:
         # chainlink not available — don't block
         sys.exit(0)
+    try:
+        session_id, active_issue = worktree_session.parse_status(status)
+    except ValueError:
+        # Not output this hook understands (another chainlink version):
+        # treat it as no issue picked, so a format change can't open the gate.
+        session_id, active_issue = None, None
 
-    # If already working on an issue, allow
-    if "Working on: #" in status:
+    # If already working on an issue, allow. With the database shared
+    # between worktrees (#90), the session's "Working on" may have been set
+    # from another one, so only this worktree's own pick counts.
+    shared = worktree_session.db_is_shared(chainlink_dir)
+    if shared:
+        if worktree_session.working_on(chainlink_dir, session_id) is not None:
+            sys.exit(0)
+    elif active_issue is not None:
         sys.exit(0)
 
     # No active work item — behavior depends on mode
@@ -1232,24 +1552,37 @@ def main():
         "  chainlink session work <id>\n\n"
         "This is how the project tracks work. Comply, then continue."
     )
-
-    normal_msg = (
-        "Reminder: No active chainlink issue. You should create one before making changes.\n\n"
-        "  chainlink issue quick \"<describe what you are about to do>\" -p <priority> -l <label>\n\n"
-        "Or pick an existing issue:\n"
-        "  chainlink issue list -s open\n"
-        "  chainlink session work <id>"
-    )
+    if shared and active_issue is not None:
+        strict_msg += (
+            f"\n\n(The open chainlink session's \"Working on: #{active_issue}\" was set "
+            "from another worktree: this project's worktrees share one chainlink "
+            "database, and chainlink keeps one session for all of them. Picking an "
+            "issue here, as above, records it for this worktree.)"
+        )
 
     if tracking_mode == "strict":
         # exit 2 → block reason must go to stderr (stdout is invisible here).
         print(strict_msg, file=sys.stderr)
         sys.exit(2)
     else:
-        # normal mode: remind but allow (stdout is fine on exit 0).
-        print(normal_msg)
+        # normal mode: remind but allow.
+        emit_context(NORMAL_MSG)
         sys.exit(0)
 
 
+def run():
+    """main(), with any check that ran out of budget turned into a block."""
+    try:
+        main()
+    except HookTimeout as e:
+        print(
+            f"Couldn't verify this command is safe in time: `{' '.join(e.args[0])}` "
+            "didn't answer within the hook's budget. Retry the tool call; if it "
+            "keeps happening, run that command yourself to see what's wrong.",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+
+
 if __name__ == "__main__":
-    main()
+    run()

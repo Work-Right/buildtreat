@@ -6,35 +6,49 @@ An MCP (Model Context Protocol) server that provides sanitized web fetching.
 Filters out malicious strings that could disrupt Claude before returning content.
 
 Usage:
-    Registered in .claude/settings.json as an MCP server.
-    Claude calls mcp__chainlink-safe-fetch__safe_fetch(url, prompt) to fetch web content.
+    Registered in .mcp.json as an MCP server.
+    Claude calls mcp__chainlink-safe-fetch__safe_fetch(url) to fetch web content.
+
+Only public addresses are fetched: the host of the URL, and of every
+redirect it leads to, is resolved and refused if it points at loopback,
+private, link-local (cloud metadata), CGNAT, multicast or reserved space.
+The connection goes to the addresses that were checked. Through an
+HTTP(S)_PROXY the proxy resolves and connects instead, so there the check
+is on how the name resolves here: a blocked or unresolvable name is
+refused, but a name the proxy resolves differently isn't caught.
+Each fetch has one 30-second deadline covering every hop.
 """
 
+import base64
+import http.client
+import ipaddress
 import json
+import socket
+import ssl
 import sys
 import re
+import threading
+import time
 import io
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+import urllib.request
+from urllib.parse import quote, unquote, urljoin, urlsplit
 
-# Fix Windows encoding issues
-sys.stdin = io.TextIOWrapper(sys.stdin.buffer, encoding='utf-8')
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', line_buffering=True)
-sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
+# Redirects are followed by hand so every hop is checked; this caps them.
+MAX_REDIRECTS = 5
+# Bodies past this are cut off with a marker; it all ends up in context.
+MAX_BODY_BYTES = 2 * 1024 * 1024
+# Budget for the whole fetch: every hop, connect and read. A per-read
+# timeout alone lets a server that drips bytes hold the fetch open.
+TIMEOUT_SECONDS = 30
+READ_CHUNK = 64 * 1024
+REDIRECT_STATUSES = (301, 302, 303, 307, 308)
+NAT64_PREFIX = ipaddress.ip_network('64:ff9b::/96')
 
-# Try to import httpx, fall back to requests, then urllib
-try:
-    import httpx
-    HTTP_CLIENT = 'httpx'
-except ImportError:
-    try:
-        import requests
-        HTTP_CLIENT = 'requests'
-    except ImportError:
-        import urllib.request
-        import urllib.error
-        HTTP_CLIENT = 'urllib'
+
+class FetchRefused(Exception):
+    """The URL, or a redirect it led to, isn't one we'll fetch."""
 
 
 def log(message: str) -> None:
@@ -97,44 +111,318 @@ def sanitize(content: str, patterns: list[tuple[str, str]]) -> tuple[str, int]:
     return content, total_replacements
 
 
-def fetch_url(url: str) -> str:
-    """Fetch content from URL using available HTTP client."""
-    headers = {
-        'User-Agent': 'Mozilla/5.0 (compatible; ChainlinkSafeFetch/1.0)'
-    }
+def is_blocked_address(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    """True for anything that isn't a public unicast address: loopback,
+    private, link-local (incl. cloud metadata at 169.254.169.254), CGNAT,
+    multicast, reserved and unspecified. IPv6 forms that embed an IPv4
+    address (v4-mapped, NAT64) are judged by the address they embed."""
+    if isinstance(ip, ipaddress.IPv6Address):
+        if ip.ipv4_mapped is not None:
+            return is_blocked_address(ip.ipv4_mapped)
+        if ip in NAT64_PREFIX:
+            return is_blocked_address(ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF))
+    return (
+        not ip.is_global
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+    )
 
-    if HTTP_CLIENT == 'httpx':
-        with httpx.Client(follow_redirects=True, timeout=30) as client:
-            response = client.get(url, headers=headers)
-            response.raise_for_status()
-            return response.text
-    elif HTTP_CLIENT == 'requests':
-        response = requests.get(url, headers=headers, timeout=30, allow_redirects=True)
-        response.raise_for_status()
-        return response.text
-    else:
-        req = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(req, timeout=30) as response:
-            return response.read().decode('utf-8', errors='replace')
+
+def resolve_public(host: str, port: int) -> list[str]:
+    """Resolve host and return the addresses to connect to. Refuses the
+    host if any address it resolves to is blocked, so a name with one
+    public and one private record can't be used to reach the private one,
+    and refuses a name that doesn't resolve here (fail closed, even when a
+    proxy would resolve it)."""
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as e:
+        raise FetchRefused(f"cannot resolve {host}: {e}") from e
+    addresses = []
+    for info in infos:
+        # Drop any IPv6 zone ("fe80::1%en0") before parsing.
+        addr = ipaddress.ip_address(info[4][0].split('%', 1)[0])
+        if is_blocked_address(addr):
+            raise FetchRefused(
+                f"{host} resolves to {addr}, a local, private or reserved address"
+            )
+        if str(addr) not in addresses:
+            addresses.append(str(addr))
+    if not addresses:
+        raise FetchRefused(f"cannot resolve {host}")
+    return addresses
+
+
+class Fetch:
+    """One fetch's budget: a deadline over every hop, and the sockets it
+    has open, so the watchdog in fetch_url can shut them when it passes."""
+
+    def __init__(self) -> None:
+        self.deadline = time.monotonic() + TIMEOUT_SECONDS
+        self.sockets: list[socket.socket] = []
+        self.expired = False
+
+    def remaining(self) -> float:
+        left = self.deadline - time.monotonic()
+        if left <= 0 or self.expired:
+            raise FetchRefused(f"timed out after {TIMEOUT_SECONDS}s")
+        return left
+
+    def track(self, sock: socket.socket) -> socket.socket:
+        self.sockets.append(sock)
+        if self.expired:
+            self.abort()
+        return sock
+
+    def abort(self) -> None:
+        self.expired = True
+        for sock in self.sockets:
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+
+def connect_any(fetch: Fetch, addresses: list[str], port: int) -> socket.socket:
+    """Connect to the first of addresses that answers, like
+    socket.create_connection does for the addresses a name resolves to."""
+    last_error: OSError | None = None
+    for address in addresses:
+        try:
+            return fetch.track(socket.create_connection((address, port), fetch.remaining()))
+        except OSError as e:
+            last_error = e
+    raise last_error or OSError("no addresses to connect to")
+
+
+def ssl_context() -> ssl.SSLContext:
+    """Prefer certifi's CA bundle when it's installed (python.org builds on
+    macOS ship without system CAs wired up), else the system store."""
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
+class PinnedHTTPConnection(http.client.HTTPConnection):
+    """Connects only to addresses resolved and checked up front, so DNS
+    can't hand back a different (private) address between check and
+    connect."""
+
+    def __init__(self, fetch: Fetch, host: str, port: int, addresses: list[str]):
+        super().__init__(host, port, timeout=fetch.remaining())
+        self._fetch = fetch
+        self._addresses = addresses
+
+    def connect(self) -> None:
+        self.sock = connect_any(self._fetch, self._addresses, self.port)
+
+
+class PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """HTTPS twin of PinnedHTTPConnection. Certificate and SNI still use
+    the hostname from the URL."""
+
+    def __init__(self, fetch: Fetch, host: str, port: int, addresses: list[str]):
+        super().__init__(host, port, context=ssl_context(), timeout=fetch.remaining())
+        self._fetch = fetch
+        self._addresses = addresses
+
+    def connect(self) -> None:
+        sock = connect_any(self._fetch, self._addresses, self.port)
+        self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+
+
+class TrackedHTTPConnection(http.client.HTTPConnection):
+    """A connection to a proxy whose socket the watchdog can shut."""
+
+    def __init__(self, fetch: Fetch, host: str, port: int):
+        super().__init__(host, port, timeout=fetch.remaining())
+        # http.client sets this per instance, so assign rather than override.
+        self._create_connection = lambda *a, **kw: fetch.track(socket.create_connection(*a, **kw))
+
+
+class TrackedHTTPSConnection(http.client.HTTPSConnection):
+    """HTTPS (CONNECT tunnel) twin of TrackedHTTPConnection."""
+
+    def __init__(self, fetch: Fetch, host: str, port: int):
+        super().__init__(host, port, context=ssl_context(), timeout=fetch.remaining())
+        self._create_connection = lambda *a, **kw: fetch.track(socket.create_connection(*a, **kw))
+
+
+def proxy_for(scheme: str, host: str) -> tuple[str, int, dict[str, str]] | None:
+    """The proxy to use for scheme://host, from HTTP(S)_PROXY / NO_PROXY
+    (or the system settings), as (host, port, auth headers); None to go
+    direct. Cloud sessions only reach the internet this way."""
+    proxy = urllib.request.getproxies().get(scheme)
+    if not proxy or urllib.request.proxy_bypass(host):
+        return None
+    parsed = urlsplit(proxy if '://' in proxy else f'http://{proxy}')
+    if parsed.scheme != 'http':
+        # An https:// (or socks) proxy would need TLS to the proxy itself;
+        # refuse rather than send credentials to it in the clear.
+        raise FetchRefused(f"unsupported proxy scheme: {parsed.scheme}")
+    if not parsed.hostname:
+        return None
+    headers = {}
+    if parsed.username:
+        creds = f"{unquote(parsed.username)}:{unquote(parsed.password or '')}"
+        headers['Proxy-Authorization'] = 'Basic ' + base64.b64encode(creds.encode()).decode()
+    return parsed.hostname, parsed.port or 80, headers
 
 
 def validate_url(url: str) -> str | None:
     """Validate URL and return error message if invalid."""
     try:
-        parsed = urlparse(url)
+        parsed = urlsplit(url)
         if parsed.scheme not in ('http', 'https'):
             return f"Invalid URL scheme: {parsed.scheme}. Only http/https allowed."
-        if not parsed.netloc:
+        if not parsed.hostname:
             return "Invalid URL: missing host"
+        if parsed.username or parsed.password:
+            return "Invalid URL: credentials in URLs aren't allowed"
+        parsed.port  # raises ValueError on a bad port
+        parsed.hostname.encode('idna')  # raises UnicodeError on a bad name
         return None
     except Exception as e:
         return f"Invalid URL: {e}"
 
 
+def request_target(parsed: Any) -> str:
+    """Path and query, percent-encoded the way a browser would (http.client
+    rejects raw spaces and non-ASCII). Existing %XX escapes are kept."""
+    path = quote(parsed.path or '/', safe="/%;:@&=+$,!~*'()")
+    if parsed.query:
+        path += '?' + quote(parsed.query, safe="/%;:@&=+$,!~*'()?")
+    return path
+
+
+def read_capped(fetch: Fetch, response: http.client.HTTPResponse) -> tuple[bytes, bool]:
+    """Read at most MAX_BODY_BYTES. Returns (body, truncated)."""
+    chunks: list[bytes] = []
+    size = 0
+    while size <= MAX_BODY_BYTES:
+        fetch.remaining()
+        chunk = response.read1(READ_CHUNK)
+        if not chunk:
+            break
+        chunks.append(chunk)
+        size += len(chunk)
+    body = b''.join(chunks)
+    if len(body) > MAX_BODY_BYTES:
+        return body[:MAX_BODY_BYTES], True
+    return body, False
+
+
+def open_connection(fetch: Fetch, parsed: Any) -> tuple[http.client.HTTPConnection, str, dict[str, str]]:
+    """Check the URL's host and open a connection for it, direct or through
+    the configured proxy. Returns (connection, request target, extra
+    headers)."""
+    https = parsed.scheme == 'https'
+    host = parsed.hostname.encode('idna').decode('ascii')
+    port = parsed.port or (443 if https else 80)
+    target = request_target(parsed)
+    # Checked whether or not a proxy is used. Through a proxy we can't pin
+    # the address (the proxy resolves and connects), so there this is the
+    # whole check: a name the proxy resolves differently isn't caught.
+    addresses = resolve_public(host, port)
+    proxy = proxy_for(parsed.scheme, host)
+
+    if proxy is None:
+        conn_class = PinnedHTTPSConnection if https else PinnedHTTPConnection
+        return conn_class(fetch, host, port, addresses), target, {}
+
+    proxy_host, proxy_port, proxy_headers = proxy
+    if https:
+        conn = TrackedHTTPSConnection(fetch, proxy_host, proxy_port)
+        conn.set_tunnel(host, port, headers=proxy_headers)
+        return conn, target, {}
+    # Plain-http proxies take the absolute URL; http.client sets Host from it.
+    netloc = f"[{host}]" if ':' in host else host
+    if parsed.port is not None:
+        netloc += f":{port}"
+    conn = TrackedHTTPConnection(fetch, proxy_host, proxy_port)
+    return conn, f"http://{netloc}{target}", proxy_headers
+
+
+def fetch_hops(fetch: Fetch, url: str) -> str:
+    """Fetch url, following up to MAX_REDIRECTS redirects. Every hop is
+    validated and its host resolved and checked before connecting."""
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (compatible; ChainlinkSafeFetch/1.0)',
+        'Accept-Encoding': 'identity',
+    }
+
+    for _ in range(MAX_REDIRECTS + 1):
+        error = validate_url(url)
+        if error:
+            raise FetchRefused(error)
+        conn, target, extra_headers = open_connection(fetch, urlsplit(url))
+        try:
+            conn.request('GET', target, headers={**headers, **extra_headers})
+            response = conn.getresponse()
+
+            if response.status in REDIRECT_STATUSES:
+                location = response.getheader('Location')
+                if not location:
+                    raise FetchRefused(f"HTTP {response.status} redirect without a Location")
+                # http.client decodes headers as latin-1; most servers send UTF-8.
+                try:
+                    location = location.encode('latin-1').decode('utf-8')
+                except UnicodeError:
+                    pass
+                url = urljoin(url, location)
+                continue
+            if response.status >= 400:
+                raise FetchRefused(f"HTTP {response.status} {response.reason}")
+
+            body, truncated = read_capped(fetch, response)
+            charset = response.headers.get_content_charset() or 'utf-8'
+            try:
+                text = body.decode(charset, errors='replace')
+            except LookupError:
+                text = body.decode('utf-8', errors='replace')
+            if truncated:
+                text += f"\n\n[safe-fetch: truncated at {MAX_BODY_BYTES} bytes]"
+            return text
+        finally:
+            conn.close()
+
+    raise FetchRefused(f"more than {MAX_REDIRECTS} redirects")
+
+
+def fetch_url(url: str) -> str:
+    """fetch_hops under a hard TIMEOUT_SECONDS deadline. Socket timeouts
+    apply per read, so a server that drips bytes (in headers, TLS or the
+    body) or a slow DNS lookup could otherwise hold a fetch open far
+    longer. The fetch runs in a worker thread; when the deadline passes we
+    return, and shut its sockets so it unwinds."""
+    fetch = Fetch()
+    outcome: dict[str, Any] = {}
+
+    def run() -> None:
+        try:
+            outcome['text'] = fetch_hops(fetch, url)
+        except BaseException as e:
+            outcome['error'] = e
+
+    worker = threading.Thread(target=run, daemon=True)
+    worker.start()
+    worker.join(TIMEOUT_SECONDS)
+    if worker.is_alive():
+        fetch.abort()
+        raise FetchRefused(f"timed out after {TIMEOUT_SECONDS}s")
+    if 'error' in outcome:
+        if fetch.expired:
+            raise FetchRefused(f"timed out after {TIMEOUT_SECONDS}s")
+        raise outcome['error']
+    return outcome['text']
+
+
 def handle_safe_fetch(arguments: dict[str, Any]) -> dict[str, Any]:
     """Handle the safe_fetch tool call."""
     url = arguments.get('url', '')
-    prompt = arguments.get('prompt', 'Extract the main content')
 
     # Validate URL
     error = validate_url(url)
@@ -174,18 +462,18 @@ def handle_safe_fetch(arguments: dict[str, Any]) -> dict[str, Any]:
 
 TOOL_DEFINITION = {
     'name': 'safe_fetch',
-    'description': 'Fetch web content with sanitization of potentially malicious strings. Use this instead of WebFetch for safer web browsing.',
+    'description': (
+        'Fetch a public http(s) URL and return its body, with potentially '
+        'malicious strings sanitized. Use this instead of WebFetch for safer '
+        'web browsing. Local, private and cloud-metadata addresses are '
+        'refused (redirects included), and bodies are cut off at 2 MB.'
+    ),
     'inputSchema': {
         'type': 'object',
         'properties': {
             'url': {
                 'type': 'string',
                 'description': 'The URL to fetch content from'
-            },
-            'prompt': {
-                'type': 'string',
-                'description': 'Optional prompt describing what to extract from the page',
-                'default': 'Extract the main content'
             }
         },
         'required': ['url']
@@ -262,6 +550,12 @@ def handle_request(request: dict[str, Any]) -> dict[str, Any]:
 
 def main():
     """Main MCP server loop - reads JSON-RPC from stdin, writes to stdout."""
+    # Fix Windows encoding issues. Done here, not at import, so tests can
+    # import this module without rewrapping their own stdio.
+    sys.stdin = io.TextIOWrapper(sys.stdin.buffer, encoding='utf-8')
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', line_buffering=True)
+    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
+
     log("Starting safe-fetch MCP server")
 
     while True:
