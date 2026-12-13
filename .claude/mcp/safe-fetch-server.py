@@ -59,6 +59,17 @@ NUMERIC_LABEL = re.compile(r'(0x[0-9a-f]*|[0-9]+)', re.IGNORECASE)
 INTERNAL_NAMES = frozenset(('localhost', 'metadata', 'metadata.google.internal'))
 INTERNAL_SUFFIXES = ('.localhost', '.local', '.internal', '.lan', '.home.arpa',
                      '.svc', '.cluster.local')
+# Wildcard DNS services whose names resolve to the address spelled in them
+# (10.0.0.1.nip.io → 10.0.0.1). Through a proxy that resolves them, they
+# would reach its internal network (#129).
+ADDRESS_ECHO_DOMAINS = ('nip.io', 'sslip.io', 'xip.io', 'localtest.me', 'lvh.me')
+# An IPv4 address spelled in a name's labels, with dots or dashes.
+# A lookahead, so every start position is tried: in 1.10.0.0.1.example.com
+# the public 1.10.0.0 mustn't hide 10.0.0.1.
+EMBEDDED_IPV4 = re.compile(r'(?<![0-9])(?=([0-9]{1,3})[.-]([0-9]{1,3})[.-]([0-9]{1,3})[.-]([0-9]{1,3})(?![0-9]))')
+# A name the proxy may resolve: hostname characters only, ending in a
+# letters-first top-level label, as every public TLD does.
+PROXY_RESOLVABLE = re.compile(r'[a-z0-9.-]+\.[a-z][a-z0-9-]*', re.IGNORECASE)
 
 
 class FetchRefused(Exception):
@@ -181,9 +192,11 @@ def check_for_proxy(host: str, port: int) -> None:
     """The check when a proxy resolves and connects (#121). An IP literal,
     or a name that resolves here to any blocked address, is refused as in
     resolve_public, and so is a clearly internal name (is_internal_name).
-    Any other name that doesn't resolve here (no such name, or no DNS at
-    all, as in sandboxes whose DNS only works through the proxy), or that
-    resolves only to fake-IP addresses, is left to the proxy.
+    So is a host whose last label is numeric (an address in another
+    spelling). Any other name that doesn't resolve here (no such name, or
+    no DNS at all, as in sandboxes whose DNS only works through the proxy),
+    or that resolves only to fake-IP addresses, is left to the proxy if
+    check_proxy_may_resolve allows it.
 
     Accepted risk (#88, #121; Bryan, 2026-12-12; chainlink-only): a public
     name whose DNS only the proxy can see could still point at the proxy's
@@ -201,20 +214,45 @@ def check_for_proxy(host: str, port: int) -> None:
         return
     if is_internal_name(name):
         raise FetchRefused(f"{host} is an internal name; not fetched through the proxy")
+    # No public name ends in a numeric label: this is an address in another
+    # spelling (0177.1, 0x7f.1, 999.1.2.3), whatever DNS says here.
+    if NUMERIC_LABEL.fullmatch(name.rsplit('.', 1)[-1]):
+        raise FetchRefused(f"{host} looks like an IP address that couldn't be checked; not fetched")
     try:
         infos = socket.getaddrinfo(name, port, type=socket.SOCK_STREAM)
     except socket.gaierror:
-        # No public name ends in a numeric label, so one that didn't
-        # resolve here is an address in another spelling (0177.1, 0x7f.1):
-        # refuse it rather than let the proxy read it.
-        if NUMERIC_LABEL.fullmatch(name.rsplit('.', 1)[-1]):
-            raise FetchRefused(f"{host} looks like an IP address that couldn't be checked; not fetched")
+        check_proxy_may_resolve(host, name)
         return  # no DNS here (or no such name): the proxy resolves it
     addrs = [ipaddress.ip_address(info[4][0].split('%', 1)[0]) for info in infos]
     if addrs and all(isinstance(a, ipaddress.IPv4Address) and a in FAKE_IP_RANGE
                      for a in addrs):
+        check_proxy_may_resolve(host, name)
         return  # a local fake-IP resolver's stand-in: the proxy resolves it
-    resolve_public(host, port)
+    resolve_public(name, port)
+
+
+def check_proxy_may_resolve(host: str, name: str) -> None:
+    """Refuse a name we can't check here unless the proxy may resolve it:
+    an ordinary hostname under a letters-first TLD, not an address-echo
+    wildcard domain, and not spelling a blocked IPv4 address in its labels
+    (#129)."""
+    try:
+        # An internationalized name is checked in the punycode form the
+        # proxy will resolve (bücher.example → xn--bcher-kva.example).
+        lower = name.encode('idna').decode('ascii').lower()
+    except UnicodeError:
+        raise FetchRefused(f"{host} isn't a valid hostname; not fetched through the proxy")
+    if not PROXY_RESOLVABLE.fullmatch(lower):
+        raise FetchRefused(f"{host} isn't an ordinary public hostname; not fetched through the proxy")
+    if any(lower == d or lower.endswith('.' + d) for d in ADDRESS_ECHO_DOMAINS):
+        raise FetchRefused(f"{host} resolves to the address in its name; not fetched through the proxy")
+    for m in EMBEDDED_IPV4.finditer(lower):
+        try:
+            ip = ipaddress.IPv4Address('.'.join(str(int(g)) for g in m.groups()))
+        except ValueError:
+            continue
+        if is_blocked_address(ip):
+            raise FetchRefused(f"{host} names the private or reserved address {ip}; not fetched through the proxy")
 
 
 class Fetch:

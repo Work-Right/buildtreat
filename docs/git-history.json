@@ -1,10 +1,10 @@
 [
   {
-    "hash": "bb3d4bb485e13215fa6374eb20e3396a1d601bbc",
-    "short_hash": "bb3d4bb",
+    "hash": "9a5ea2503f3fe71edae3084ee54dbe44381e08af",
+    "short_hash": "9a5ea25",
     "author": "Bryan Guffey",
-    "date": "2026-12-12T21:43:10-08:00",
-    "message": "docs: exempt template-managed files from the file-size soft cap\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "date": "2026-12-12T21:49:16-08:00",
+    "message": "chore: pick up project-template #126 safe-fetch fix\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 2
   },
   {
