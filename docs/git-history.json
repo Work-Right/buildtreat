@@ -1,10 +1,10 @@
 [
   {
-    "hash": "db587b0aadb4ed1de6c0ac7aa7f22a327c01849b",
-    "short_hash": "db587b0",
+    "hash": "10997a7a8c7235970df271981db227c09f48c6f5",
+    "short_hash": "10997a7",
     "author": "Bryan Guffey",
-    "date": "2026-12-12T21:18:38-08:00",
-    "message": "docs: add /code-review and PR-Agent bullets; drop CodeRabbit guidance\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "date": "2026-12-12T21:32:05-08:00",
+    "message": "chore: pick up project-template #116 work-check fix\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
     "files_changed": 3
   },
   {

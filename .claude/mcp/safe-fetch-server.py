@@ -14,8 +14,12 @@ redirect it leads to, is resolved and refused if it points at loopback,
 private, link-local (cloud metadata), CGNAT, multicast or reserved space.
 The connection goes to the addresses that were checked. Through an
 HTTP(S)_PROXY the proxy resolves and connects instead, so there the check
-is on how the name resolves here: a blocked or unresolvable name is
-refused, but a name the proxy resolves differently isn't caught.
+is on how the name resolves here: an IP literal or a name that resolves
+to a blocked address is refused. A name that doesn't resolve here, or
+resolves only into the fake-IP range some proxy/TUN resolvers hand out
+(198.18.0.0/15), is left to the proxy to resolve (#121): sandboxes whose
+DNS only works through their proxy would otherwise refuse every fetch.
+A name the proxy resolves differently isn't caught (accepted for #88).
 Each fetch has one 30-second deadline covering every hop.
 """
 
@@ -45,6 +49,14 @@ TIMEOUT_SECONDS = 30
 READ_CHUNK = 64 * 1024
 REDIRECT_STATUSES = (301, 302, 303, 307, 308)
 NAT64_PREFIX = ipaddress.ip_network('64:ff9b::/96')
+# Where fake-IP DNS resolvers (some proxy/TUN setups) put their answers:
+# the address only stands for the name, and the proxy resolves it for real.
+FAKE_IP_RANGE = ipaddress.ip_network('198.18.0.0/15')
+# Names that only mean something on an internal network. Through a proxy
+# they're refused before the proxy could resolve them there (#121).
+INTERNAL_NAMES = frozenset(('localhost', 'metadata', 'metadata.google.internal'))
+INTERNAL_SUFFIXES = ('.localhost', '.local', '.internal', '.lan', '.home.arpa',
+                     '.svc', '.cluster.local')
 
 
 class FetchRefused(Exception):
@@ -152,6 +164,46 @@ def resolve_public(host: str, port: int) -> list[str]:
     if not addresses:
         raise FetchRefused(f"cannot resolve {host}")
     return addresses
+
+
+def is_internal_name(host: str) -> bool:
+    """A name that only resolves on an internal network: a single label
+    (`intranet`), localhost, an internal-use suffix, or a cloud metadata
+    name. Case-insensitive, trailing dot ignored."""
+    name = host.lower().rstrip('.')
+    return ('.' not in name or name in INTERNAL_NAMES
+            or name.endswith(INTERNAL_SUFFIXES))
+
+
+def check_for_proxy(host: str, port: int) -> None:
+    """The check when a proxy resolves and connects (#121). An IP literal,
+    or a name that resolves here to any blocked address, is refused as in
+    resolve_public, and so is a clearly internal name (is_internal_name).
+    Any other name that doesn't resolve here (no such name, or no DNS at
+    all, as in sandboxes whose DNS only works through the proxy), or that
+    resolves only to fake-IP addresses, is left to the proxy.
+
+    Accepted risk (#88, #121; Bryan, 2026-12-12; chainlink-only): a public
+    name whose DNS only the proxy can see could still point at the proxy's
+    internal network."""
+    try:
+        literal = ipaddress.ip_address(host)
+    except ValueError:
+        literal = None
+    if literal is not None:
+        resolve_public(host, port)
+        return
+    if is_internal_name(host):
+        raise FetchRefused(f"{host} is an internal name; not fetched through the proxy")
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except socket.gaierror:
+        return  # no DNS here (or no such name): the proxy resolves it
+    addrs = [ipaddress.ip_address(info[4][0].split('%', 1)[0]) for info in infos]
+    if addrs and all(isinstance(a, ipaddress.IPv4Address) and a in FAKE_IP_RANGE
+                     for a in addrs):
+        return  # a local fake-IP resolver's stand-in: the proxy resolves it
+    resolve_public(host, port)
 
 
 class Fetch:
@@ -323,15 +375,17 @@ def open_connection(fetch: Fetch, parsed: Any) -> tuple[http.client.HTTPConnecti
     host = parsed.hostname.encode('idna').decode('ascii')
     port = parsed.port or (443 if https else 80)
     target = request_target(parsed)
-    # Checked whether or not a proxy is used. Through a proxy we can't pin
-    # the address (the proxy resolves and connects), so there this is the
-    # whole check: a name the proxy resolves differently isn't caught.
-    addresses = resolve_public(host, port)
     proxy = proxy_for(parsed.scheme, host)
 
     if proxy is None:
+        addresses = resolve_public(host, port)
         conn_class = PinnedHTTPSConnection if https else PinnedHTTPConnection
         return conn_class(fetch, host, port, addresses), target, {}
+
+    # Through a proxy we can't pin the address (the proxy resolves and
+    # connects), so this is the whole check: a name the proxy resolves
+    # differently isn't caught.
+    check_for_proxy(host, port)
 
     proxy_host, proxy_port, proxy_headers = proxy
     if https:
