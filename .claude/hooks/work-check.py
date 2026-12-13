@@ -713,14 +713,19 @@ def _opts_but_dir_values(opts):
     """git's global option words minus the values of real `-C` options,
     paired the way git reads them (`-c -C $X`: `-C` is -c's value, so $X is
     an option word). `-C "$W"`'s value is only a directory, never config;
-    an unresolvable one is refused by the target check (#110) instead."""
+    an unresolvable one is refused by the target check (#110) instead. A
+    `-C` value with a command substitution is kept: it runs a command."""
     out, k = [], 0
     while k < len(opts):
         opt = opts[k]
         out.append(opt)
         if opt in _GIT_VALUE_OPTIONS and k + 1 < len(opts):
-            if opt != "-C":
-                out.append(opts[k + 1])
+            value = opts[k + 1]
+            # A plain variable (`-C "$W"`) is only a directory, but a command
+            # substitution (`-C "$(git -c core.hooksPath=… commit)"`) runs
+            # its own git, so it stays checked.
+            if opt != "-C" or "$(" in value or "`" in value:
+                out.append(value)
             k += 2
         else:
             k += 1
