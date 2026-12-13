@@ -31,6 +31,11 @@ STUB_PATTERNS = [
     (r'return\s+None\s*#.*stub', 'stub return'),
 ]
 
+# Linters share one budget, kept under the `timeout` settings.json gives
+# this hook (15s). A hook Claude Code kills loses all its output, the stub
+# and test findings included, so a slow linter is cut off instead.
+LINT_BUDGET_SECONDS = 10
+
 COMPILED_PATTERNS = [(re.compile(p, re.IGNORECASE | re.MULTILINE), desc) for p, desc in STUB_PATTERNS]
 
 
@@ -71,23 +76,43 @@ def find_project_root(file_path, marker_files):
     return None
 
 
-def run_linter(file_path, max_errors=10):
+def local_bin(project_root, name):
+    """An installed node binary (node_modules/.bin/<name>) in project_root
+    or a folder above it up to the repo root (a workspace install), or
+    None. Never above the repo (the folder holding .git) or
+    CLAUDE_PROJECT_DIR, so a stray ~/node_modules isn't run. The hook never
+    runs `npx` for a tool that isn't installed: resolving or downloading it
+    alone can outlast the hook."""
+    stop = os.environ.get('CLAUDE_PROJECT_DIR')
+    stop = os.path.realpath(stop) if stop else None
+    current = os.path.realpath(project_root)
+    for _ in range(10):
+        path = os.path.join(current, 'node_modules', '.bin', name)
+        if os.access(path, os.X_OK):
+            return path
+        parent = os.path.dirname(current)
+        if (current == stop or os.path.exists(os.path.join(current, '.git'))
+                or parent == current):
+            break
+        current = parent
+    return None
+
+
+def run_linter(file_path, max_errors=10, budget=LINT_BUDGET_SECONDS):
     """Run appropriate linter and return first N errors."""
     ext = os.path.splitext(file_path)[1].lower()
     errors = []
+
+    def run(cmd, **kwargs):
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=budget, **kwargs)
 
     try:
         if ext == '.rs':
             # Rust: run cargo clippy from project root
             project_root = find_project_root(file_path, ['Cargo.toml'])
             if project_root:
-                result = subprocess.run(
-                    ['cargo', 'clippy', '--message-format=short', '--quiet'],
-                    cwd=project_root,
-                    capture_output=True,
-                    text=True,
-                    timeout=30
-                )
+                result = run(['cargo', 'clippy', '--message-format=short', '--quiet'],
+                             cwd=project_root)
                 if result.stderr:
                     for line in result.stderr.split('\n'):
                         if line.strip() and ('error' in line.lower() or 'warning' in line.lower()):
@@ -98,12 +123,7 @@ def run_linter(file_path, max_errors=10):
         elif ext == '.py':
             # Python: try flake8, fall back to py_compile
             try:
-                result = subprocess.run(
-                    ['flake8', '--max-line-length=120', file_path],
-                    capture_output=True,
-                    text=True,
-                    timeout=10
-                )
+                result = run(['flake8', '--max-line-length=120', file_path])
                 for line in result.stdout.split('\n'):
                     if line.strip():
                         errors.append(line.strip()[:100])
@@ -111,46 +131,30 @@ def run_linter(file_path, max_errors=10):
                             break
             except FileNotFoundError:
                 # flake8 not installed, try py_compile
-                result = subprocess.run(
-                    ['python', '-m', 'py_compile', file_path],
-                    capture_output=True,
-                    text=True,
-                    timeout=10
-                )
+                result = run([sys.executable, '-m', 'py_compile', file_path])
                 if result.stderr:
                     errors.append(result.stderr.strip()[:200])
 
-        elif ext in ('.js', '.ts', '.tsx', '.jsx'):
-            # JavaScript/TypeScript: try eslint
-            project_root = find_project_root(file_path, ['package.json', '.eslintrc', '.eslintrc.js', '.eslintrc.json'])
-            if project_root:
-                try:
-                    result = subprocess.run(
-                        ['npx', 'eslint', '--format=compact', file_path],
-                        cwd=project_root,
-                        capture_output=True,
-                        text=True,
-                        timeout=30
-                    )
-                    for line in result.stdout.split('\n'):
-                        if line.strip() and (':' in line):
-                            errors.append(line.strip()[:100])
-                            if len(errors) >= max_errors:
-                                break
-                except FileNotFoundError:
-                    pass
+        elif ext in ('.js', '.ts', '.tsx', '.jsx', '.svelte', '.vue'):
+            # JavaScript/TypeScript/Svelte/Vue: the project's own eslint, if
+            # it has one (its config decides which of these it lints).
+            project_root = find_project_root(file_path, ['package.json'])
+            eslint = project_root and local_bin(project_root, 'eslint')
+            if eslint:
+                result = run([eslint, '--format=compact', file_path], cwd=project_root)
+                for line in result.stdout.split('\n'):
+                    # "File ignored because no matching configuration": the
+                    # project's eslint doesn't lint this file type.
+                    if line.strip() and (':' in line) and 'File ignored' not in line:
+                        errors.append(line.strip()[:100])
+                        if len(errors) >= max_errors:
+                            break
 
         elif ext == '.go':
             # Go: run go vet
             project_root = find_project_root(file_path, ['go.mod'])
             if project_root:
-                result = subprocess.run(
-                    ['go', 'vet', './...'],
-                    cwd=project_root,
-                    capture_output=True,
-                    text=True,
-                    timeout=30
-                )
+                result = run(['go', 'vet', './...'], cwd=project_root)
                 if result.stderr:
                     for line in result.stderr.split('\n'):
                         if line.strip():
@@ -159,7 +163,7 @@ def run_linter(file_path, max_errors=10):
                                 break
 
     except subprocess.TimeoutExpired:
-        errors.append("(linter timed out)")
+        errors.append(f"(linter skipped: still running after {budget}s; run it yourself)")
     except (OSError, Exception) as e:
         pass  # Linter not available, skip silently
 
@@ -239,7 +243,7 @@ def get_test_reminder(file_path, project_root):
         return None  # Editing a test file, no reminder needed
 
     ext = os.path.splitext(file_path)[1]
-    code_extensions = ('.rs', '.py', '.js', '.ts', '.tsx', '.jsx', '.go')
+    code_extensions = ('.rs', '.py', '.js', '.ts', '.tsx', '.jsx', '.svelte', '.vue', '.go')
 
     if ext not in code_extensions:
         return None
@@ -277,7 +281,7 @@ def get_test_reminder(file_path, project_root):
             test_cmd = 'pytest'
         elif project_root and os.path.exists(os.path.join(project_root, 'setup.py')):
             test_cmd = 'python -m pytest'
-    elif ext in ('.js', '.ts', '.tsx', '.jsx') and project_root:
+    elif ext in ('.js', '.ts', '.tsx', '.jsx', '.svelte', '.vue') and project_root:
         if os.path.exists(os.path.join(project_root, 'package.json')):
             test_cmd = 'npm test'
     elif ext == '.go' and project_root:
@@ -309,7 +313,7 @@ def main():
     file_path = tool_input.get("file_path", "")
 
     code_extensions = (
-        '.rs', '.py', '.js', '.ts', '.tsx', '.jsx', '.go', '.java',
+        '.rs', '.py', '.js', '.ts', '.tsx', '.jsx', '.svelte', '.vue', '.go', '.java',
         '.c', '.cpp', '.h', '.hpp', '.cs', '.rb', '.php', '.swift',
         '.kt', '.scala', '.zig', '.odin'
     )
@@ -353,11 +357,11 @@ def main():
         except OSError:
             pass
 
+    # The cheap checks run before the linter, so a slow linter can't cost them.
+    test_reminder = get_test_reminder(file_path, project_root)
+
     if should_lint:
         linter_errors = run_linter(file_path)
-
-    # Check for test reminder
-    test_reminder = get_test_reminder(file_path, project_root)
 
     # Build output
     messages = []

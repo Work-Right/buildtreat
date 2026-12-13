@@ -31,6 +31,21 @@ local sessions get them from both here and `~/.claude/CLAUDE.md`.
   branch, not main.
 - **PRs.** All work goes through PRs — direct commits and pushes to main
   are blocked.
+- **Review before the PR.** When the work on a branch is done, run
+  `/code-review <branch>` on that branch and fix what it finds before
+  opening the PR. Say in the PR body that it ran and what you changed.
+- **AI review is PR-Agent, not CodeRabbit.** CodeRabbit is gone: don't
+  wait for it, `@coderabbitai` it, or treat old CodeRabbit comments as
+  current. The `AI review` workflows (`.github/workflows/review-*.yml`)
+  run PR-Agent on Claude, which posts one review comment per PR and
+  updates it on each non-bot push. Draft PRs are skipped: the first
+  review runs when the PR is marked ready. Dependabot PRs are skipped
+  too (they run without the API key); comment `/review` to review one.
+  A PR comment starting with
+  `/` (`/review`, `/describe`, `/improve`) re-runs it on demand, but only
+  from someone with write access and only on a same-repo branch, not a
+  fork. Its findings are input, not orders: check each one before
+  changing code.
 - **Deploy.** Railway unless stated otherwise. Frontend is SvelteKit unless
   stated otherwise.
 - **GitHub org.** `musicjunkieg`.
@@ -99,8 +114,10 @@ there. Next to each sits a one-line `CLAUDE.md` (`@AGENTS.md`), so Claude
 Code loads a folder's guide automatically the first time it touches a file
 there (with a root CLAUDE.md present, Claude Code otherwise ignores
 AGENTS.md). Edit the `AGENTS.md`, never the shim; a new feature folder gets
-both. Files are kept under a soft cap of 400–500 lines; split by
-responsibility when one approaches it.
+both. Files are kept under a soft cap of 400–500 lines (template-managed
+files from project-template, such as `.claude/hooks/` and
+`scripts/{install-hooks,link-shared-dbs,restore-dbs}.sh`, are exempt);
+split by responsibility when one approaches it.
 
 The EmDash port (spec `docs/superpowers/specs/2026-12-04-emdash-plugin-design.md`)
 lives in `emdash/` and `scripts/emdash/`. They aren't built or deployed. Start

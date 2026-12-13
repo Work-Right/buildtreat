@@ -3,34 +3,59 @@
 Session start hook that loads chainlink context and auto-starts sessions.
 """
 
-import json
 import re
 import subprocess
 import sys
 import os
-from datetime import datetime, timezone
+import time
+
+sys.dont_write_bytecode = True  # no __pycache__ in the project's hooks dir
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import worktree_session  # noqa: E402
 
 
 # Sessions older than this (in hours) are considered stale and auto-ended
 STALE_SESSION_HOURS = 4
+# ...and one another worktree started, with a shared database (#90): that
+# worktree may still be at it, but may also be gone (Sesh removes merged
+# worktrees), leaving a session nobody else would end.
+STALE_JOINED_SESSION_HOURS = 24
+
+# All chainlink calls share one budget, kept under the `timeout`
+# settings.json gives this hook (15s): a hook Claude Code kills loses its
+# output. Calls past the budget are skipped, and the context says so.
+HOOK_BUDGET_SECONDS = 12
+_DEADLINE = None  # set in main(); None when imported by tests
+_skipped = []
 
 
 def run_chainlink(args):
-    """Run a chainlink command and return output."""
+    """Run a chainlink command and return output, or None (failed, not
+    installed, or out of budget)."""
+    timeout = 5
+    if _DEADLINE is not None:
+        left = _DEADLINE - time.monotonic()
+        if left <= 0.2:
+            _skipped.append(" ".join(args))
+            return None
+        timeout = min(timeout, left)
     try:
         result = subprocess.run(
             ["chainlink"] + args,
             capture_output=True,
             text=True,
-            timeout=5
+            timeout=timeout
         )
         return result.stdout.strip() if result.returncode == 0 else None
-    except (subprocess.TimeoutExpired, FileNotFoundError, Exception):
+    except subprocess.TimeoutExpired:
+        _skipped.append(" ".join(args))
+        return None
+    except Exception:
         return None
 
 
-def check_chainlink_initialized():
-    """Check if .chainlink directory exists.
+def find_chainlink_dir():
+    """The project's .chainlink directory, or None.
 
     Prefers the project root derived from the hook script's own path
     (reliable even when cwd is a subdirectory), falling back to walking
@@ -40,7 +65,7 @@ def check_chainlink_initialized():
     try:
         root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         if os.path.isdir(os.path.join(root, ".chainlink")):
-            return True
+            return os.path.join(root, ".chainlink")
     except (NameError, OSError):
         pass
 
@@ -49,52 +74,47 @@ def check_chainlink_initialized():
     while True:
         candidate = os.path.join(current, ".chainlink")
         if os.path.isdir(candidate):
-            return True
+            return candidate
         parent = os.path.dirname(current)
         if parent == current:
             break
         current = parent
 
-    return False
+    return None
 
 
-def get_session_age_minutes():
-    """Parse session status to get duration in minutes. Returns None if no active session."""
-    result = run_chainlink(["session", "status"])
-    if not result or "Session #" not in result:
+def session_id_of(status):
+    """The open session's id from `session status` output, or None."""
+    match = re.search(r'Session #(\d+)', status or "")
+    return int(match.group(1)) if match and is_active(status) else None
+
+
+def session_age_minutes(status):
+    """Duration in minutes from `session status` output, or None if no
+    session is active."""
+    if not status or "Session #" not in status:
         return None
-    match = re.search(r'Duration:\s*(\d+)\s*minutes', result)
+    match = re.search(r'Duration:\s*(\d+)\s*minutes', status)
     if match:
         return int(match.group(1))
     return None
 
 
-def has_active_session():
-    """Check if there's an active chainlink session."""
-    result = run_chainlink(["session", "status"])
-    if result and "Session #" in result and "(started" in result:
-        return True
-    return False
+def is_active(status):
+    """Whether `session status` output shows an active session."""
+    return bool(status) and "Session #" in status and "(started" in status
 
 
-def auto_end_stale_session():
-    """End session if it's been open longer than STALE_SESSION_HOURS."""
-    age_minutes = get_session_age_minutes()
-    if age_minutes is not None and age_minutes > STALE_SESSION_HOURS * 60:
+def auto_end_stale_session(status, hours=STALE_SESSION_HOURS):
+    """End the session if it's been open longer than `hours`."""
+    age_minutes = session_age_minutes(status)
+    if age_minutes is not None and age_minutes > hours * 60:
         run_chainlink([
             "session", "end", "--notes",
             f"Session auto-ended (stale after {age_minutes} minutes). No handoff notes provided."
         ])
         return True
     return False
-
-
-def detect_resume_event():
-    """Detect if this is a resume (context compression) vs fresh startup.
-
-    If there's already an active session, this is a resume event.
-    """
-    return has_active_session()
 
 
 def get_last_action_from_status(status_text):
@@ -107,15 +127,17 @@ def get_last_action_from_status(status_text):
     return None
 
 
-def auto_comment_on_resume(session_status):
-    """Add auto-comment on active issue when resuming after context compression."""
+def auto_comment_on_resume(session_status, issue_id=None):
+    """Add auto-comment on the issue being worked on when resuming after
+    context compression: issue_id when given (this worktree's own pick,
+    with a shared database), else the session's "Working on"."""
     if not session_status:
         return
-    # Extract working issue ID
-    match = re.search(r'Working on: #(\d+)', session_status)
-    if not match:
-        return
-    issue_id = match.group(1)
+    if issue_id is None:
+        match = re.search(r'Working on: #(\d+)', session_status)
+        if not match:
+            return
+        issue_id = match.group(1)
 
     last_action = get_last_action_from_status(session_status)
     if last_action:
@@ -123,43 +145,92 @@ def auto_comment_on_resume(session_status):
     else:
         comment = "[auto] Session resumed after context compression."
 
-    run_chainlink(["issue", "comment", issue_id, comment])
+    run_chainlink(["issue", "comment", str(issue_id), comment])
 
 
 def main():
-    if not check_chainlink_initialized():
+    global _DEADLINE
+    _DEADLINE = time.monotonic() + HOOK_BUDGET_SECONDS
+
+    chainlink_dir = find_chainlink_dir()
+    if not chainlink_dir:
         # No chainlink repo, skip
         sys.exit(0)
 
     context_parts = ["<chainlink-session-context>"]
 
-    is_resume = detect_resume_event()
+    # One `session status` read, reused, and re-read only after a start or
+    # end changes it. An active session at startup means a resume (context
+    # compression), unless the database is shared with other worktrees and
+    # this one didn't start it (#90): chainlink keeps one session per
+    # database, so then it's another worktree's, joined, never ended or
+    # commented on from here.
+    status = run_chainlink(["session", "status"])
+    shared = worktree_session.db_is_shared(chainlink_dir)
+    record = worktree_session.read(chainlink_dir)
+    session_id = session_id_of(status)
+    joined = False
+    if session_id is not None and shared:
+        joined = record["session_id"] != session_id or record["joined"]
+    is_resume = session_id is not None
 
-    # Check for stale session and auto-end it
-    stale_ended = False
-    if is_resume:
-        stale_ended = auto_end_stale_session()
-        if stale_ended:
-            is_resume = False
-            context_parts.append(
-                "## Stale Session Warning\nPrevious session was auto-ended (open > "
-                f"{STALE_SESSION_HOURS} hours). Handoff notes may be incomplete."
-            )
+    # Check for stale session and auto-end it (a joined one only much later)
+    stale_hours = STALE_JOINED_SESSION_HOURS if joined else STALE_SESSION_HOURS
+    if is_resume and auto_end_stale_session(status, stale_hours):
+        is_resume = False
+        joined = False
+        status = None
+        session_id = None
+        context_parts.append(
+            "## Stale Session Warning\nPrevious session was auto-ended (open > "
+            f"{stale_hours} hours). Handoff notes may be incomplete."
+        )
 
     # Get handoff notes from previous session before starting new one
     last_handoff = run_chainlink(["session", "last-handoff"])
 
     # Auto-start session if none active
-    if not has_active_session():
+    if session_id is None:
         run_chainlink(["session", "start"])
+        status = run_chainlink(["session", "status"])
+        session_id = session_id_of(status)
 
-    # If resuming, add breadcrumb comment and context
+    # Record this worktree's part in the session (see worktree_session).
+    if session_id is not None and session_id != record["session_id"]:
+        own_issue = None
+        if not shared:
+            match = re.search(r'Working on: #(\d+)', status or "")
+            own_issue = int(match.group(1)) if match else None
+        try:
+            worktree_session.write(chainlink_dir, session_id, own_issue, joined)
+        except OSError:
+            pass
+        record = worktree_session.read(chainlink_dir)
+
+    if joined:
+        context_parts.append(
+            "## Shared Session\n"
+            f"Session #{session_id} was started from another worktree. This project's "
+            "worktrees share one chainlink database, and chainlink keeps one session "
+            "for all of them, so this worktree joined it. Its \"Working on\" may be "
+            "another worktree's issue: pick this worktree's own with `chainlink "
+            "session work <id>` or `chainlink issue quick ...`, and the hooks record "
+            "it for this worktree."
+            + (f" This worktree is on #{record['working_on']}." if record["working_on"] else "")
+        )
+        is_resume = is_resume and record["session_id"] == session_id and record["working_on"] is not None
+
+    # If resuming, add breadcrumb comment and context. With a shared
+    # database, the session's "Working on" and last action may be another
+    # worktree's, so only this worktree's own pick gets the comment.
     if is_resume:
-        session_status = run_chainlink(["session", "status"])
-        auto_comment_on_resume(session_status)
+        if not shared:
+            auto_comment_on_resume(status)
+        elif record["session_id"] == session_id and record["working_on"] is not None:
+            auto_comment_on_resume(status, record["working_on"])
 
-        last_action = get_last_action_from_status(session_status)
-        if last_action:
+        last_action = get_last_action_from_status(status)
+        if last_action and not shared:
             context_parts.append(
                 f"## Context Compression Breadcrumb\n"
                 f"This session resumed after context compression.\n"
@@ -176,10 +247,8 @@ def main():
     if last_handoff and "No previous" not in last_handoff:
         context_parts.append(f"## Previous Session Handoff\n{last_handoff}")
 
-    # Try to get session status
-    session_status = run_chainlink(["session", "status"])
-    if session_status:
-        context_parts.append(f"## Current Session\n{session_status}")
+    if status:
+        context_parts.append(f"## Current Session\n{status}")
 
     # Get ready issues (unblocked work)
     ready_issues = run_chainlink(["issue", "ready"])
@@ -191,6 +260,13 @@ def main():
     if open_issues:
         context_parts.append(f"## Open Issues\n{open_issues}")
 
+    if _skipped:
+        context_parts.append(
+            "## Incomplete\nchainlink didn't answer in time for: "
+            + ", ".join(f"`chainlink {c}`" for c in _skipped)
+            + ". Run them yourself if you need that context."
+        )
+
     context_parts.append("""
 ## Chainlink Workflow Reminder
 - Use `chainlink session start` at the beginning of work
@@ -200,6 +276,7 @@ def main():
 - End with handoff notes: `chainlink session end --notes "..."`
 </chainlink-session-context>""")
 
+    # SessionStart stdout (exit 0) is added to the model's context as is.
     print("\n\n".join(context_parts))
     sys.exit(0)
 

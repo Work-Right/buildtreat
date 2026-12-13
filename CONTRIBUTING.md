@@ -292,10 +292,10 @@ schema has to be there first.
    `git add .`. That keeps local files out of the public repo.
 4. **Open a pull request against `main`.** Say what changed and why, how
    you tested it, and whether it includes a migration.
-5. **CodeRabbit,** an AI reviewer, reviews every PR automatically and
-   reviews again on each push. Reply on each of its comment threads:
-   either fix the issue and say so, or explain why you're not changing
-   it. Don't ask it for a full re-review, because it's rate-limited.
+5. **PR-Agent,** an AI reviewer, reviews every non-draft PR automatically
+   and updates its review on each push. Check each finding: fix the issue
+   and say so, or explain why you're not changing it. Someone with write
+   access can re-run it by commenting `/review`.
 6. **Bryan reviews and merges.** PRs are squash-merged.
 7. **Merging deploys.** Cloudflare Workers Builds builds `main` and
    deploys it to buildersretre.at within a minute or two. There's no

@@ -3475,6 +3475,28 @@
       "created_at": "2026-12-07T17:52:26.826708-08:00",
       "updated_at": "2026-12-07T17:52:26.826708-08:00",
       "metadata_json": "{\"branch\":\"feat/emdash-standard-site\",\"confidence\":90}"
+    },
+    {
+      "id": 317,
+      "change_id": "5233f23a-de05-4555-bf75-31f8719948a9",
+      "node_type": "action",
+      "title": "Template sync 2026-12 PR #82 (chainlink fixes, /code-review bullets)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-12T21:25:38.662128-08:00",
+      "updated_at": "2026-12-12T21:25:38.662128-08:00",
+      "metadata_json": "{\"branch\":\"chore/template-sync-2026-12\",\"commit\":\"db587b0\",\"confidence\":90}"
+    },
+    {
+      "id": 318,
+      "change_id": "79a74041-5dfc-4b55-b221-b55abffbd187",
+      "node_type": "goal",
+      "title": "Template sync 2026-12 (chainlink fixes, /code-review bullets)",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-12-12T21:25:43.876194-08:00",
+      "updated_at": "2026-12-12T21:25:43.876194-08:00",
+      "metadata_json": "{\"branch\":\"chore/template-sync-2026-12\",\"confidence\":90,\"prompt\":\"From the project-template coordinator session: one template sync PR for buildtreat (Work-Right/project-template#98, comment of 2026-12-12).\"}"
     }
   ],
   "edges": [
@@ -6832,6 +6854,17 @@
       "weight": 1.0,
       "rationale": "Shipped",
       "created_at": "2026-12-07T17:52:26.840704-08:00"
+    },
+    {
+      "id": 309,
+      "from_node_id": 318,
+      "to_node_id": 317,
+      "from_change_id": "79a74041-5dfc-4b55-b221-b55abffbd187",
+      "to_change_id": "5233f23a-de05-4555-bf75-31f8719948a9",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Implementation",
+      "created_at": "2026-12-12T21:25:44.008264-08:00"
     }
   ]
 }
