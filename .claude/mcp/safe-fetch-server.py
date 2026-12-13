@@ -54,6 +54,8 @@ NAT64_PREFIX = ipaddress.ip_network('64:ff9b::/96')
 FAKE_IP_RANGE = ipaddress.ip_network('198.18.0.0/15')
 # Names that only mean something on an internal network. Through a proxy
 # they're refused before the proxy could resolve them there (#121).
+# The last label of a host that's really an address: decimal, octal or hex.
+NUMERIC_LABEL = re.compile(r'(0x[0-9a-f]*|[0-9]+)', re.IGNORECASE)
 INTERNAL_NAMES = frozenset(('localhost', 'metadata', 'metadata.google.internal'))
 INTERNAL_SUFFIXES = ('.localhost', '.local', '.internal', '.lan', '.home.arpa',
                      '.svc', '.cluster.local')
@@ -186,18 +188,27 @@ def check_for_proxy(host: str, port: int) -> None:
     Accepted risk (#88, #121; Bryan, 2026-12-12; chainlink-only): a public
     name whose DNS only the proxy can see could still point at the proxy's
     internal network."""
+    # `127.0.0.1.` is an IP literal to the proxy but not to ipaddress, and
+    # getaddrinfo may refuse it, so every check reads the host without
+    # trailing dots.
+    name = host.rstrip('.')
     try:
-        literal = ipaddress.ip_address(host)
+        literal = ipaddress.ip_address(name)
     except ValueError:
         literal = None
     if literal is not None:
-        resolve_public(host, port)
+        resolve_public(name, port)
         return
-    if is_internal_name(host):
+    if is_internal_name(name):
         raise FetchRefused(f"{host} is an internal name; not fetched through the proxy")
     try:
-        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+        infos = socket.getaddrinfo(name, port, type=socket.SOCK_STREAM)
     except socket.gaierror:
+        # No public name ends in a numeric label, so one that didn't
+        # resolve here is an address in another spelling (0177.1, 0x7f.1):
+        # refuse it rather than let the proxy read it.
+        if NUMERIC_LABEL.fullmatch(name.rsplit('.', 1)[-1]):
+            raise FetchRefused(f"{host} looks like an IP address that couldn't be checked; not fetched")
         return  # no DNS here (or no such name): the proxy resolves it
     addrs = [ipaddress.ip_address(info[4][0].split('%', 1)[0]) for info in infos]
     if addrs and all(isinstance(a, ipaddress.IPv4Address) and a in FAKE_IP_RANGE
