@@ -114,8 +114,10 @@ there. Next to each sits a one-line `CLAUDE.md` (`@AGENTS.md`), so Claude
 Code loads a folder's guide automatically the first time it touches a file
 there (with a root CLAUDE.md present, Claude Code otherwise ignores
 AGENTS.md). Edit the `AGENTS.md`, never the shim; a new feature folder gets
-both. Files are kept under a soft cap of 400–500 lines; split by
-responsibility when one approaches it.
+both. Files are kept under a soft cap of 400–500 lines (template-managed
+files from project-template, such as `.claude/hooks/` and
+`scripts/{install-hooks,link-shared-dbs,restore-dbs}.sh`, are exempt);
+split by responsibility when one approaches it.
 
 The EmDash port (spec `docs/superpowers/specs/2026-12-04-emdash-plugin-design.md`)
 lives in `emdash/` and `scripts/emdash/`. They aren't built or deployed. Start

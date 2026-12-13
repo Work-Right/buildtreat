@@ -8,12 +8,12 @@
     "files_changed": 3
   },
   {
-    "hash": "220c5b11c36124a21b27469043afbb896945c879",
-    "short_hash": "220c5b1",
+    "hash": "db587b0aadb4ed1de6c0ac7aa7f22a327c01849b",
+    "short_hash": "db587b0",
     "author": "Bryan Guffey",
-    "date": "2026-12-12T21:18:25-08:00",
-    "message": "chore: sync template-managed files from project-template main (bd4de5f)\n\nPicks up work-check destructive-git spellings (#85), hook output/timeouts\n(#86/#87), safe-fetch SSRF limits (#88), pre-push Node type check (#89),\nper-worktree chainlink sessions (#90), deciduous workflows (#91),\nlink-shared-dbs creating the primary's .deciduous/ (#101), the\nsettings.json deny list (#108) and the unresolvable-target message (#110).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 22
+    "date": "2026-12-12T21:18:38-08:00",
+    "message": "docs: add /code-review and PR-Agent bullets; drop CodeRabbit guidance\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 3
   },
   {
     "hash": "0b9ddf3d8af88c6c534645ace3e9ea58c8403306",
