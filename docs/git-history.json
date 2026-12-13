@@ -1,11 +1,11 @@
 [
   {
-    "hash": "0820279e553a34829cb9115ca3f96e3a520ec210",
-    "short_hash": "0820279",
+    "hash": "3669d0d08af18340465e53139f58f62c9c3161a1",
+    "short_hash": "3669d0d",
     "author": "Bryan Guffey",
-    "date": "2026-12-07T21:54:12-08:00",
-    "message": "feat(emdash): set the future-retreats form's notification emails (#80)\n\n* feat(emdash): set the future-retreats form's notification emails from the script\n\nThe forms plugin emails each submission to its notifyEmails, but the\nadmin's form editor has no field for them. future-retreats-form.ts gains\n--notify <emails>|none, which updates only that setting through the\nplugin's forms/update route; addresses stay on the command line, out of\nthe public repo.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* docs(emdash): an open form editor saves its older notify list\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
-    "files_changed": 5
+    "date": "2026-12-07T22:55:25-08:00",
+    "message": "feat: builders block two per row, bios across the full card (#81)\n\n- Two cards per row from 40rem (one on phones), instead of auto-fill.\n- The bio runs the card's full width under the avatar, name and handle,\n  rather than in the narrow column beside the avatar.\n- A written bio may run to 800 characters (was 500), so longer original\n  bios fit.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+    "files_changed": 2
   },
   {
     "hash": "0b9ddf3d8af88c6c534645ace3e9ea58c8403306",
